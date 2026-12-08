@@ -685,59 +685,72 @@ async function carregarMesesEPagamentos() {
   }
 }
 
-// Garante que todos os meses vencidos a partir do cadastro (criado_em) existam,
-// caso o robô diário falhe ou atrase. Nunca altera meses já existentes nem pagamentos.
+// Determina a data inicial de cobrança automática do empréstimo.
+// Para clientes que já tinham meses anteriores a out/2026 (importados da planilha)
+// ou cadastrados em out/2026, considera a partir de 01/10/2026 para não pular outubro
+// de quem vence antes da data de importação (ex: dia 1, como SORVETE).
+function inicioCobrancaEmp(e) {
+  let inicioData = e.criado_em ? String(e.criado_em).slice(0, 10) : '';
+  const mesesCli = mesesDe(e.id);
+  const primeiroMes = mesesCli.length ? ym(mesesCli[0].competencia) : '';
+  if ((primeiroMes && primeiroMes < '2026-10') || inicioData.startsWith('2026-10')) {
+    inicioData = '2026-10-01';
+  }
+  return /^\d{4}-\d{2}-\d{2}$/.test(inicioData) ? inicioData : '';
+}
+
+// Garante que todos os meses vencidos a partir do início da cobrança existam,
+// sem nunca alterar meses já existentes nem pagamentos registrados.
 async function garantirMesesVencidos() {
   if (!DB.tabelasOk) return;
   const hoje = hojeISO();
   const mesAtual = hoje.slice(0, 7);
-  const novos = [];
-  const afetados = new Set();
 
   for (const e of DB.emprestimos) {
-    if (e.quitado || !e.criado_em) continue;
-    const inicioData = String(e.criado_em).slice(0, 10);
+    if (e.quitado || !(r2(e.valor_cobranca) > 0)) continue;
+    const inicioData = inicioCobrancaEmp(e);
+    if (!inicioData) continue;
+
     let cursor = inicioData.slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(cursor) || mesesEntre(cursor, mesAtual) > 120) continue;
 
+    const novosCli = [];
     while (cursor <= mesAtual) {
       const diaVenc = Math.min(Number(e.dia_cobranca) || 1, ultimoDiaDoMes(cursor));
       const venc = cursor + '-' + String(diaVenc).padStart(2, '0');
       if (venc >= inicioData && venc <= hoje) {
         const jaExiste = DB.meses.some(m => m.emprestimo_id === e.id && ym(m.competencia) === cursor);
         if (!jaExiste) {
-          novos.push({
+          novosCli.push({
             emprestimo_id: e.id,
             competencia: cursor + '-01',
             valor_devido: r2(e.valor_cobranca),
             valor_pago: 0
           });
-          afetados.add(e.id);
         }
       }
       cursor = addMes(cursor, 1);
     }
-  }
 
-  if (!novos.length) return;
-  try {
-    const criadas = await sbFetch('emprestimo_meses', {
-      method: 'POST',
-      prefer: 'return=representation,resolution=ignore-duplicates',
-      body: JSON.stringify(novos)
-    });
-    if (Array.isArray(criadas) && criadas.length) {
-      for (const m of criadas) {
-        if (!DB.meses.some(x => x.id === m.id)) DB.meses.push(m);
+    if (!novosCli.length) continue;
+    try {
+      const criadas = await sbFetch('emprestimo_meses', {
+        method: 'POST',
+        prefer: 'return=representation,resolution=ignore-duplicates',
+        body: JSON.stringify(novosCli)
+      });
+      if (Array.isArray(criadas) && criadas.length) {
+        for (const m of criadas) {
+          if (!DB.meses.some(x => x.id === m.id)) DB.meses.push(m);
+        }
+      } else {
+        const atualizados = await sbFetch('emprestimo_meses?emprestimo_id=eq.' + e.id + '&select=*');
+        DB.meses = DB.meses.filter(m => m.emprestimo_id !== e.id).concat(atualizados);
       }
-    } else {
-      await carregarMesesEPagamentos();
+      await sincronizarEmp(e.id);
+    } catch (err) {
+      console.warn('Não foi possível sincronizar meses vencidos de ' + e.identificacao + ':', err);
     }
-    for (const id of afetados) {
-      await sincronizarEmp(id);
-    }
-  } catch (err) {
-    console.warn('Não foi possível sincronizar meses vencidos automaticamente:', err);
   }
 }
 async function recarregarEmprestimos() {
@@ -1019,10 +1032,11 @@ function renderEmpDetail() {
 // O robô cria sozinho os meses cujo vencimento é a partir da data do cadastro.
 // Só esses não podem ser removidos à mão (voltariam no dia seguinte).
 function geradoPeloRobo(e, m) {
-  if (!e.criado_em) return false;
+  const inicioData = inicioCobrancaEmp(e);
+  if (!inicioData) return false;
   const c = ym(m.competencia);
   const venc = c + '-' + String(Math.min(Number(e.dia_cobranca), ultimoDiaDoMes(c))).padStart(2, '0');
-  return venc >= String(e.criado_em).slice(0, 10);
+  return venc >= inicioData;
 }
 
 async function quitarEmp(id) {
