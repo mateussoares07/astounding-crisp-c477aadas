@@ -534,6 +534,7 @@ async function loadAll() {
     const [emps, imovs, pags] = await Promise.all([sbGetAll('emprestimos'), sbGet('imoveis'), sbGet('alug_pags')]);
     DB.emprestimos = emps;
     await carregarMesesEPagamentos();
+    await garantirMesesVencidos();
     DB.imoveis = imovs.map(i => ({ ...i, end: i.endereco }));
     DB.alugPags = pags.map(p => ({ ...p, imovelId: p.imovel_id, data: p.data_pag }));
   } catch(e) { alert('Erro ao carregar dados: ' + e.message); }
@@ -681,6 +682,62 @@ async function carregarMesesEPagamentos() {
   } catch (e) {
     console.warn('Tabelas de meses/pagamentos indisponíveis:', e);
     DB.meses = []; DB.pagamentos = []; DB.tabelasOk = false;
+  }
+}
+
+// Garante que todos os meses vencidos a partir do cadastro (criado_em) existam,
+// caso o robô diário falhe ou atrase. Nunca altera meses já existentes nem pagamentos.
+async function garantirMesesVencidos() {
+  if (!DB.tabelasOk) return;
+  const hoje = hojeISO();
+  const mesAtual = hoje.slice(0, 7);
+  const novos = [];
+  const afetados = new Set();
+
+  for (const e of DB.emprestimos) {
+    if (e.quitado || !e.criado_em) continue;
+    const inicioData = String(e.criado_em).slice(0, 10);
+    let cursor = inicioData.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(cursor) || mesesEntre(cursor, mesAtual) > 120) continue;
+
+    while (cursor <= mesAtual) {
+      const diaVenc = Math.min(Number(e.dia_cobranca) || 1, ultimoDiaDoMes(cursor));
+      const venc = cursor + '-' + String(diaVenc).padStart(2, '0');
+      if (venc >= inicioData && venc <= hoje) {
+        const jaExiste = DB.meses.some(m => m.emprestimo_id === e.id && ym(m.competencia) === cursor);
+        if (!jaExiste) {
+          novos.push({
+            emprestimo_id: e.id,
+            competencia: cursor + '-01',
+            valor_devido: r2(e.valor_cobranca),
+            valor_pago: 0
+          });
+          afetados.add(e.id);
+        }
+      }
+      cursor = addMes(cursor, 1);
+    }
+  }
+
+  if (!novos.length) return;
+  try {
+    const criadas = await sbFetch('emprestimo_meses', {
+      method: 'POST',
+      prefer: 'return=representation,resolution=ignore-duplicates',
+      body: JSON.stringify(novos)
+    });
+    if (Array.isArray(criadas) && criadas.length) {
+      for (const m of criadas) {
+        if (!DB.meses.some(x => x.id === m.id)) DB.meses.push(m);
+      }
+    } else {
+      await carregarMesesEPagamentos();
+    }
+    for (const id of afetados) {
+      await sincronizarEmp(id);
+    }
+  } catch (err) {
+    console.warn('Não foi possível sincronizar meses vencidos automaticamente:', err);
   }
 }
 async function recarregarEmprestimos() {
