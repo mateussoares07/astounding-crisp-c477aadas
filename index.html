@@ -2,7 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f8f7f4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gestão Fin.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <title>Gestão Financeira</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
@@ -16,9 +24,10 @@
     --amber:#BA7517;--amber-bg:#faeeda;--amber-text:#633806;
     --radius:8px;--radius-lg:12px;
   }
-  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
-  .page{display:none;padding:1.5rem;max-width:860px;margin:0 auto}.page.active{display:block}
-  .home-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;min-height:100dvh;font-size:14px;overscroll-behavior-y:contain;-webkit-tap-highlight-color:transparent}
+  button,.btn,.tab,.home-card,.emp-card,.item-card,.nav-back{touch-action:manipulation}
+  .page{display:none;padding:calc(1.5rem + env(safe-area-inset-top)) calc(1.5rem + env(safe-area-inset-right)) calc(1.5rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left));max-width:860px;margin:0 auto}.page.active{display:block}
+  .home-wrap{min-height:calc(100dvh - 3rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem 0}
   .home-logo{font-size:28px;font-weight:600;margin-bottom:6px;letter-spacing:-0.5px}
   .home-sub{color:var(--text2);margin-bottom:3rem;font-size:15px}
   .home-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;width:100%;max-width:500px}
@@ -181,10 +190,13 @@
   @media(max-width:500px){.resumo-linha{grid-template-columns:1.3fr 1fr 1fr 1fr;gap:4px;padding:.7rem .6rem;font-size:12px}.resumo-linha .rl-mes{font-size:12.5px}}
 
   /* aviso rápido */
-  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:13px 20px;border-radius:10px;font-size:15px;z-index:1000;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+  #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:13px 20px;border-radius:10px;font-size:15px;z-index:1000;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25)}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   #toast.erro{background:#8d2f12}
-  .login-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem}
+  .login-wrap{min-height:calc(100dvh - 3rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem 0}
+  .inst-passos{display:flex;flex-direction:column;gap:10px;margin:1rem 0}
+  .inst-passo{display:flex;gap:12px;align-items:flex-start;background:var(--surface2);border-radius:var(--radius);padding:12px 14px;font-size:14px;line-height:1.45}
+  .inst-num{width:26px;height:26px;border-radius:50%;background:var(--text);color:#fff;font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
   .login-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:2rem 1.5rem;width:100%;max-width:380px;box-shadow:0 8px 30px rgba(0,0,0,.05)}
   .login-logo{font-size:24px;font-weight:600;text-align:center;margin-bottom:4px;letter-spacing:-.4px}
   .login-sub{font-size:13.5px;color:var(--text2);text-align:center;margin-bottom:1.5rem}
@@ -227,6 +239,9 @@
         <button class="btn btn-primary btn-lg" id="l-btn" type="submit" style="width:100%;margin-top:.5rem">Entrar</button>
       </form>
       <p class="dica" style="text-align:center;margin-top:1rem">O acesso fica salvo automaticamente neste aparelho.</p>
+      <div style="text-align:center;margin-top:.75rem">
+        <button type="button" class="btn btn-sm hidden js-btn-instalar" onclick="abrirInstalarApp()">📲 Instalar como aplicativo</button>
+      </div>
     </div>
   </div>
 </div>
@@ -247,6 +262,7 @@
       </div>
     </div>
     <div class="home-actions">
+      <button class="btn btn-primary hidden js-btn-instalar" onclick="abrirInstalarApp()">📲 Instalar aplicativo</button>
       <button class="btn" onclick="abrirBackup()">💾 Exportar backup</button>
       <button class="btn" onclick="sairConta()">🚪 Sair</button>
     </div>
@@ -544,6 +560,19 @@
     <div id="backup-info" class="dica"></div>
     <div class="modal-footer">
       <button class="btn btn-lg" onclick="closeModal('backup')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL INSTALAR APLICATIVO (PWA / iOS) -->
+<div id="modal-instalar" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <h2>Instalar como aplicativo</h2>
+    <p class="dica" id="inst-intro" style="margin:-.75rem 0 .75rem"></p>
+    <div id="inst-passos" class="inst-passos"></div>
+    <p class="dica">Depois de adicionar o ícone, abra o aplicativo pela Tela de Início e faça login <b>1 única vez</b> — ele vai continuar logado sempre que você abrir.</p>
+    <div class="modal-footer">
+      <button class="btn btn-primary btn-lg" onclick="closeModal('instalar')">Entendi</button>
     </div>
   </div>
 </div>
@@ -2040,6 +2069,75 @@ document.addEventListener('visibilitychange', () => {
     renovarSessao(false).catch(() => {});
   }
 });
+
+// ─── MODO APP (PWA / iPHONE & ANDROID) ───
+let deferredInstallPrompt = null;
+
+function estaNoModoApp() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function ehIOS() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function ehSafariIOS() {
+  const ua = navigator.userAgent;
+  return ehIOS() && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+}
+
+function atualizarBotoesInstalar() {
+  const mostrar = !estaNoModoApp() && (Boolean(deferredInstallPrompt) || ehIOS());
+  document.querySelectorAll('.js-btn-instalar').forEach(btn => btn.classList.toggle('hidden', !mostrar));
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  atualizarBotoesInstalar();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  atualizarBotoesInstalar();
+  aviso('Aplicativo instalado na Tela de Início!');
+});
+
+async function abrirInstalarApp() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    const res = await deferredInstallPrompt.userChoice.catch(() => null);
+    if (res && res.outcome === 'accepted') {
+      deferredInstallPrompt = null;
+      atualizarBotoesInstalar();
+    }
+    return;
+  }
+  const intro = document.getElementById('inst-intro');
+  const passos = document.getElementById('inst-passos');
+  if (ehIOS() && !ehSafariIOS()) {
+    intro.textContent = 'No iPhone, a instalação do ícone precisa ser feita pelo navegador Safari.';
+    passos.innerHTML = `
+      <div class="inst-passo"><span class="inst-num">1</span><div>Copie o endereço deste site e abra no <b>Safari</b> do iPhone.</div></div>
+      <div class="inst-passo"><span class="inst-num">2</span><div>No Safari, toque no botão <b>Compartilhar</b> (quadrado com seta para cima, na barra inferior).</div></div>
+      <div class="inst-passo"><span class="inst-num">3</span><div>Role para baixo, toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.</div></div>`;
+  } else {
+    intro.textContent = 'Siga os 3 passos abaixo no Safari para deixar o sistema com ícone próprio e tela cheia no seu iPhone:';
+    passos.innerHTML = `
+      <div class="inst-passo"><span class="inst-num">1</span><div>Toque no botão <b>Compartilhar</b> (ícone de quadrado com seta para cima na barra inferior do Safari).</div></div>
+      <div class="inst-passo"><span class="inst-num">2</span><div>Role as opções e toque em <b>Adicionar à Tela de Início</b>.</div></div>
+      <div class="inst-passo"><span class="inst-num">3</span><div>Toque em <b>Adicionar</b> no canto superior direito. O ícone <b>Gestão Fin.</b> vai aparecer na sua tela!</div></div>`;
+  }
+  openModal('instalar');
+}
+
+atualizarBotoesInstalar();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+  });
+}
 
 // Inicializar
 (async () => {
