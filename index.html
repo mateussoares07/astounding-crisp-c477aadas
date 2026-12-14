@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.14.2">
+<meta name="app-version" content="2026.12.14.3">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -80,13 +80,18 @@
   .icon-btn:hover{background:var(--surface-hover)}
   .icon-btn.sq{width:38px;padding:0}
 
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px;border-radius:11px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);transition:all .14s;white-space:nowrap}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px;border-radius:11px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);transition:all .14s;white-space:nowrap;text-decoration:none}
   .btn:hover{background:var(--surface-hover)}
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn-primary{background:var(--text);color:var(--bg);border-color:transparent;box-shadow:var(--shadow-sm)}
   .btn-primary:hover{opacity:.9;background:var(--text)}
   .btn-brand,.btn-success{background:var(--brand);color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(15,157,112,0.26)}
   .btn-brand:hover,.btn-success:hover{filter:brightness(1.04);background:var(--brand)}
+  .btn-wa{background:#25D366;color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(37,211,102,0.24)}
+  .btn-wa:hover{filter:brightness(1.04);background:#20BD5A}
+  .btn-wa-soft{background:rgba(37,211,102,0.12);color:#128C43;border-color:rgba(37,211,102,0.28)}
+  .btn-wa-soft:hover{filter:brightness(.96)}
+  .theme-dark .btn-wa-soft{background:rgba(37,211,102,0.16);color:#5CE693;border-color:rgba(37,211,102,0.32)}
   .btn-danger{background:var(--danger-soft);color:var(--danger-text);border-color:var(--danger-border)}
   .btn-danger:hover{filter:brightness(.96)}
   .btn-info{background:var(--info-soft);color:var(--info-text);border-color:var(--info-border)}
@@ -684,6 +689,7 @@
     <h2>Cadastrar imóvel</h2>
     <div class="field"><label for="i-end">Endereço / identificação *</label><input id="i-end" type="text" placeholder="Ex: Rua das Flores, 123"></div>
     <div class="field"><label for="i-inq">Nome do inquilino *</label><input id="i-inq" type="text" placeholder="Ex: Maria Souza"></div>
+    <div class="field"><label for="i-tel">Telefone com DDD (opcional)</label><input id="i-tel" type="tel" inputmode="numeric" placeholder="Ex: 71999998888"></div>
     <div class="field"><label for="i-valor">Valor do aluguel (R$) *</label><input id="i-valor" type="number" inputmode="decimal" min="0" step="0.01"></div>
     <div class="field"><label for="i-dia">Dia de vencimento *</label><input id="i-dia" type="number" inputmode="numeric" min="1" max="31" placeholder="Ex: 10"></div>
     <div class="field"><label for="i-inicio">Início do contrato *</label><input id="i-inicio" type="date"></div>
@@ -1114,7 +1120,61 @@ function renderHome() {
           <div>Atrasado<strong class="red">${fmt(alugAtraso)}</strong></div>
         </div>
       </div>
+    </div>${renderHomeHoje(ativosEmp, ativosImov, mesAtual)}`;
+}
+
+function renderHomeHoje(ativosEmp, ativosImov, mesAtual) {
+  const empHoje = [];
+  for (const e of ativosEmp) {
+    if (!venceHojeDia(e.dia_cobranca)) continue;
+    const totParc = totalParcelasDe(e);
+    const r = DB.tabelasOk ? resumoEmp(e.id) : { ms: [], abertos: [], total: Number(e.saldo_devedor_juros || 0) };
+    const linhaHoje = r.ms.find(m => ym(m.competencia) === mesAtual);
+    if (totParc > 0 && !linhaHoje && r.ms.length >= totParc) continue;
+    const pago = !!linhaHoje && falta(linhaHoje) <= 0.004;
+    const valorHoje = linhaHoje ? (pago ? Number(linhaHoje.valor_devido) : falta(linhaHoje)) : Number(e.valor_cobranca || 0);
+    empHoje.push({ e, pago, valorHoje, total: r.total });
+  }
+  empHoje.sort((a, b) => Number(a.pago) - Number(b.pago) || String(a.e.identificacao || '').localeCompare(String(b.e.identificacao || ''), 'pt-BR'));
+
+  const alugHoje = ativosImov
+    .filter(i => String(i.inicio || '').slice(0, 7) <= mesAtual && venceHojeDia(i.dia))
+    .map(i => ({ i, pago: DB.alugPags.some(p => p.imovelId === i.id && p.mes === mesAtual && p.pago) }))
+    .sort((a, b) => Number(a.pago) - Number(b.pago) || String(a.i.inq || '').localeCompare(String(b.i.inq || ''), 'pt-BR'));
+
+  const totalHoje = empHoje.length + alugHoje.length;
+  if (!totalHoje) return '';
+  const pendentesHoje = empHoje.filter(x => !x.pago).length + alugHoje.filter(x => !x.pago).length;
+
+  const linhasEmp = empHoje.map(({ e, pago, valorHoje, total }) => {
+    const { nome, resp } = splitIdent(e.identificacao);
+    const waUrl = !pago ? urlWhatsApp(e.telefone, msgWhatsAppEmp(e)) : '';
+    const extraAtraso = (!pago && total > valorHoje + 0.004) ? ` · total ${fmt(total)}` : '';
+    return `<div class="row-card ${pago ? 'paid' : ''}">
+      <div style="cursor:pointer;min-width:0" onclick="openDetail('${e.id}')">
+        <div class="row-title">${esc(nome)}</div>
+        <div class="row-sub">Empréstimo${resp ? ' · Resp.: ' + esc(resp) : ''} · ${fmt(valorHoje)}${extraAtraso}</div>
+      </div>
+      <div class="row-right" style="display:flex;align-items:center;gap:6px">
+        ${pago ? '<span class="chip chip-green">Pago</span>' : (waUrl ? btnWhatsAppHtml(waUrl, 'WhatsApp', 'btn btn-wa btn-sm') : '<span class="chip chip-red">Pendente</span>')}
+      </div>
     </div>`;
+  }).join('');
+
+  const linhasAlug = alugHoje.map(({ i, pago }) => {
+    const waUrl = !pago ? urlWhatsApp(i.telefone, msgWhatsAppImov(i, mesAtual)) : '';
+    return `<div class="row-card ${pago ? 'paid' : ''}">
+      <div style="cursor:pointer;min-width:0" onclick="openImovDetail('${i.id}')">
+        <div class="row-title">${esc(i.inq)}</div>
+        <div class="row-sub">Aluguel · ${esc(i.end)} · ${fmt(i.valor)}</div>
+      </div>
+      <div class="row-right" style="display:flex;align-items:center;gap:6px">
+        ${pago ? '<span class="chip chip-green">Pago</span>' : (waUrl ? btnWhatsAppHtml(waUrl, 'WhatsApp', 'btn btn-wa btn-sm') : '<span class="chip chip-red">Pendente</span>')}
+      </div>
+    </div>`;
+  }).join('');
+
+  return `<div class="sec-head"><span>Cobranças de hoje</span><small>${pendentesHoje === 0 ? 'Tudo pago' : `${pendentesHoje} pendente${pendentesHoje === 1 ? '' : 's'} de ${totalHoje}`}</small></div>${linhasEmp}${linhasAlug}`;
 }
 
 // ─── EMPRÉSTIMOS ───────────────────────────────────────────────
@@ -1155,6 +1215,115 @@ function montarIdent(nome, resp) {
   nome = nome.trim().replace(/\s+/g, ' ');
   resp = resp.trim().replace(/\s+/g, ' ');
   return (resp && resp.toLowerCase() !== nome.toLowerCase()) ? nome + ' - ' + resp : nome;
+}
+
+// ─── WHATSAPP 1-TOQUE (wa.me) ───
+const WA_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
+
+function normalizarTelefoneWA(tel) {
+  let d = String(tel || '').replace(/\D/g, '').replace(/^0+/, '');
+  if (!d) return '';
+  if (d.length === 10 || d.length === 11) d = '55' + d;
+  if (d.length < 12 || d.length > 15) return '';
+  return d;
+}
+
+function urlWhatsApp(tel, texto) {
+  const num = normalizarTelefoneWA(tel);
+  if (!num) return '';
+  return 'https://wa.me/' + num + '?text=' + encodeURIComponent(texto);
+}
+
+function venceHojeDia(dia) {
+  const h = hojeISO();
+  const dHoje = Number(h.slice(8, 10));
+  const ult = ultimoDiaDoMes(h.slice(0, 7));
+  const d = Number(dia);
+  return d === dHoje || (dHoje === ult && d > dHoje);
+}
+
+function msgWhatsAppEmp(e, mesEspecifico) {
+  const { nome, resp } = splitIdent(e.identificacao);
+  const saudacao = resp ? 'Olá! Tudo bem?' : `Olá, ${nome}! Tudo bem?`;
+  const ref = resp ? ` de ${nome}` : '';
+  const dia2 = String(Number(e.dia_cobranca) || 1).padStart(2, '0');
+  if (mesEspecifico) {
+    const f = falta(mesEspecifico);
+    return `${saudacao} Passando para lembrar da pendência${ref} de ${mesLabel(mesEspecifico.competencia)} (vencimento dia ${dia2}), no valor de ${fmt(f)}.`;
+  }
+  const r = DB.tabelasOk ? resumoEmp(e.id) : { ms: [], abertos: [], total: Number(e.saldo_devedor_juros || 0) };
+  const h = hojeISO();
+  const compHoje = h.slice(0, 7);
+  const dataCurta = h.slice(8, 10) + '/' + h.slice(5, 7);
+  const ehHoje = venceHojeDia(e.dia_cobranca);
+  const idxHoje = r.ms.findIndex(m => ym(m.competencia) === compHoje);
+  const linhaHoje = idxHoje >= 0 ? r.ms[idxHoje] : null;
+  const faltaHoje = linhaHoje ? falta(linhaHoje) : (ehHoje ? r2(e.valor_cobranca) : 0);
+
+  if (ehHoje && faltaHoje > 0.004) {
+    const totParc = totalParcelasDe(e);
+    const parcInfo = (totParc > 0 && idxHoje >= 0) ? ` (${idxHoje + 1}/${totParc})` : '';
+    const assunto = e.modalidade === 'PARCELADO'
+      ? `da parcela${parcInfo}${ref} com vencimento hoje (${dataCurta})`
+      : `do vencimento de hoje (${dataCurta})${ref}`;
+    let msg = `${saudacao} Passando para lembrar ${assunto}, no valor de ${fmt(faltaHoje)}.`;
+    const anteriores = r.abertos.filter(m => ym(m.competencia) < compHoje);
+    const atrasoAnt = r2(anteriores.reduce((s, m) => s + falta(m), 0));
+    if (atrasoAnt > 0.004) {
+      const mesesTxt = textoMeses(anteriores.map(m => m.competencia));
+      msg += ` Com os meses anteriores (${mesesTxt}), o total em aberto está em ${fmt(r.total)}.`;
+    }
+    return msg;
+  }
+  if (r.abertos.length === 1) {
+    return `${saudacao} Passando para lembrar da pendência${ref} de ${mesLabel(r.abertos[0].competencia)} (vencimento dia ${dia2}), no valor de ${fmt(falta(r.abertos[0]))}.`;
+  }
+  if (r.abertos.length > 1) {
+    const mesesTxt = textoMeses(r.abertos.map(m => m.competencia));
+    return `${saudacao} Passando para lembrar das pendências${ref} em aberto (${mesesTxt}), no valor total de ${fmt(r.total)}.`;
+  }
+  return saudacao;
+}
+
+function msgWhatsAppImov(imov, mesEspecifico) {
+  const nome = String(imov.inq || '').trim();
+  const end = String(imov.end || imov.endereco || '').trim();
+  const local = end ? ` (${end})` : '';
+  const saudacao = nome ? `Olá, ${nome}! Tudo bem?` : 'Olá! Tudo bem?';
+  const h = hojeISO();
+  const hojeMes = h.slice(0, 7);
+  const dataCurta = h.slice(8, 10) + '/' + h.slice(5, 7);
+  const ehHoje = venceHojeDia(imov.dia);
+  const dia2 = String(Number(imov.dia) || 1).padStart(2, '0');
+
+  if (mesEspecifico) {
+    if (mesEspecifico === hojeMes && ehHoje) {
+      return `${saudacao} Passando para lembrar do aluguel${local} com vencimento hoje (${dataCurta}), no valor de ${fmt(imov.valor)}.`;
+    }
+    if (mesVenceuImov(imov, mesEspecifico)) {
+      return `${saudacao} Passando para lembrar do aluguel${local} de ${mesLabel(mesEspecifico + '-01')} (vencimento dia ${dia2}), no valor de ${fmt(imov.valor)}, que ainda consta em aberto.`;
+    }
+    return `${saudacao} Passando para lembrar do aluguel${local} de ${mesLabel(mesEspecifico + '-01')}, com vencimento dia ${dia2}, no valor de ${fmt(imov.valor)}.`;
+  }
+
+  const atrasados = getAtrasadosImov(imov);
+  if (atrasados.length === 1) {
+    if (atrasados[0] === hojeMes && ehHoje) {
+      return `${saudacao} Passando para lembrar do aluguel${local} com vencimento hoje (${dataCurta}), no valor de ${fmt(imov.valor)}.`;
+    }
+    return `${saudacao} Passando para lembrar do aluguel${local} de ${mesLabel(atrasados[0] + '-01')} (vencimento dia ${dia2}), no valor de ${fmt(imov.valor)}, que ainda consta em aberto.`;
+  }
+  if (atrasados.length > 1) {
+    const mesesTxt = textoMeses(atrasados.map(m => m + '-01'));
+    const total = r2(atrasados.length * Number(imov.valor));
+    return `${saudacao} Passando para lembrar dos aluguéis em aberto${end ? ` (${end} — ${mesesTxt})` : ` (${mesesTxt})`}, no valor total de ${fmt(total)}.`;
+  }
+  return saudacao;
+}
+
+function btnWhatsAppHtml(url, rotulo, cls = 'btn btn-wa-soft btn-sm') {
+  if (!url) return '';
+  return `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${WA_ICON_SVG}${esc(rotulo)}</a>`;
 }
 
 const ym = d => String(d).slice(0, 7);
@@ -1549,6 +1718,7 @@ function renderEmp() {
     const pagTag = (e.congelado && !e.quitado)
       ? '<span class="meta-tag"><strong>Juros pausados</strong></span>'
       : `<span class="meta-tag">${totParc > 0 ? 'Parcela' : 'Mensal'} <strong>${fmt(e.valor_cobranca)}</strong></span>`;
+    const waUrl = (!e.quitado && saldo > 0.004) ? urlWhatsApp(e.telefone, msgWhatsAppEmp(e)) : '';
 
     return `<div class="entity-card ${stCls}" onclick="openDetail('${e.id}')">
       <div class="ec-top">
@@ -1561,6 +1731,7 @@ function renderEmp() {
         ${pagTag}
         <span class="meta-tag">Capital <strong>${fmt(e.capital)}</strong></span>
       </div>
+      ${waUrl ? `<div class="ec-actions">${btnWhatsAppHtml(waUrl, 'Cobrar no WhatsApp')}</div>` : ''}
     </div>`;
   }).join('');
 }
@@ -1636,6 +1807,7 @@ function renderEmpDetail() {
 
     ${e.quitado ? '' : `<div class="action-row">
       <button class="btn btn-brand btn-xl" onclick="abrirPagamento()" ${devendo ? '' : 'disabled'}>Registrar pagamento</button>
+      ${btnWhatsAppHtml(urlWhatsApp(e.telefone, msgWhatsAppEmp(e)), devendo ? 'Cobrar no WhatsApp' : 'WhatsApp', devendo ? 'btn btn-wa btn-lg' : 'btn btn-wa-soft btn-lg')}
       <button class="btn btn-lg" onclick="abrirLancarMes()">+ Lançar mês</button>
     </div>`}
 
@@ -1912,6 +2084,7 @@ function renderEmpMes() {
 
   const linha = m => {
     const e = empMap.get(m.emprestimo_id), { nome, resp } = splitIdent(e.identificacao), f = falta(m), pagou = Number(m.valor_pago) > 0.004, ok = f <= 0.004;
+    const waUrl = !ok ? urlWhatsApp(e.telefone, msgWhatsAppEmp(e, m)) : '';
     return `<div class="row-card ${ok ? 'paid' : ''}">
       <div style="cursor:pointer;min-width:0" onclick="openDetail('${e.id}')">
         <div class="row-title">${esc(nome)}</div>
@@ -1919,7 +2092,7 @@ function renderEmpMes() {
       </div>
       <div class="row-right">
         <span class="chip ${ok ? 'chip-green' : pagou ? 'chip-amber' : 'chip-red'}">${ok ? 'Pago' : pagou ? 'Parcial' : 'Em aberto'}</span>
-        ${ok ? '' : `<div class="row-falta">Falta ${fmt(f)}</div><button class="btn btn-brand btn-sm" style="margin-top:6px" onclick="abrirPagamentoMes('${m.id}')">Dar baixa</button>`}
+        ${ok ? '' : `<div class="row-falta">Falta ${fmt(f)}</div><div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px">${btnWhatsAppHtml(waUrl, 'WhatsApp')}<button class="btn btn-brand btn-sm" onclick="abrirPagamentoMes('${m.id}')">Dar baixa</button></div>`}
       </div>
     </div>`;
   };
@@ -2154,6 +2327,7 @@ function renderAtrasadosAlug(el) {
     <div class="list-stack">${atrasados.map(({ i, atr }) => {
       const valAtr = r2(atr.length * Number(i.valor));
       const mesesTxt = textoMeses(atr.map(m => m + '-01'));
+      const waUrl = urlWhatsApp(i.telefone, msgWhatsAppImov(i));
       return `<div class="entity-card st-danger" onclick="openImovDetail('${i.id}')">
         <div class="ec-top">
           <div><div class="ec-name">${esc(i.inq)}</div><div class="ec-sub">${esc(i.end)}${i.ativo === false ? ' · desligado' : ''}</div></div>
@@ -2163,6 +2337,7 @@ function renderAtrasadosAlug(el) {
           <span class="meta-tag">Vence <strong>dia ${esc(i.dia)}</strong></span>
           <span class="meta-tag">Meses <strong>${esc(mesesTxt)}</strong></span>
         </div>
+        ${waUrl ? `<div class="ec-actions">${btnWhatsAppHtml(waUrl, 'Cobrar no WhatsApp')}</div>` : ''}
       </div>`;
     }).join('')}</div>`;
 }
@@ -2196,6 +2371,7 @@ function renderImovDetail() {
   const sorted = [...atrasados, ...aVencer, ...pagos];
   const totalPago = r2(pagos.reduce((s, x) => s + Number(x.pag.valor), 0));
   const totalAtraso = r2(atrasados.length * Number(imov.valor));
+  const waUrlImov = urlWhatsApp(imov.telefone, msgWhatsAppImov(imov));
 
   elx('imov-detail-body').innerHTML = `
     <div class="detail-hero ${atrasados.length > 0 ? 'danger' : 'brand'}">
@@ -2203,6 +2379,7 @@ function renderImovDetail() {
       <div class="dh-val">${fmt(totalAtraso)}</div>
       <div class="dh-sub">${atrasados.length > 0 ? `${atrasados.length} ${atrasados.length === 1 ? 'mês vencido' : 'meses vencidos'} sem baixa` : 'Nenhuma mensalidade vencida em aberto.'}</div>
     </div>
+    ${waUrlImov ? `<div class="action-row">${btnWhatsAppHtml(waUrlImov, atrasados.length > 0 ? 'Cobrar no WhatsApp' : 'Enviar mensagem no WhatsApp', atrasados.length > 0 ? 'btn btn-wa btn-lg btn-block' : 'btn btn-wa-soft btn-lg btn-block')}</div>` : ''}
     <div class="kpi-grid cols-3">
       <div class="kpi"><div class="kpi-label">Aluguel</div><div class="kpi-val" style="font-size:15.5px">${fmt(imov.valor)}</div></div>
       <div class="kpi"><div class="kpi-label">Vencimento</div><div class="kpi-val" style="font-size:15.5px">Dia ${esc(imov.dia)}</div></div>
@@ -2296,7 +2473,7 @@ function renderPagMes(el) {
           ${pag ? `<span class="meta-tag">Pago em <strong>${fmtDate(pag.data)}</strong></span><span class="meta-tag">Recebido <strong>${fmt(pag.valor)}</strong></span>` : ''}
         </div>
         <div class="ec-actions">
-          ${!pag ? `<button class="btn btn-brand btn-sm" onclick="abrirAlugPag('${i.id}','${mesF}')">Confirmar pagamento</button>` :
+          ${!pag ? `<button class="btn btn-brand btn-sm" onclick="abrirAlugPag('${i.id}','${mesF}')">Confirmar pagamento</button>${btnWhatsAppHtml(urlWhatsApp(i.telefone, msgWhatsAppImov(i, mesF)), 'WhatsApp')}` :
           `<button class="btn btn-danger btn-sm" onclick="estornarAlugPagMes('${i.id}','${mesF}')">Estornar</button>`}
         </div>
       </div>`;
@@ -2346,6 +2523,7 @@ function renderHistAlug(el) {
 async function salvarImov() {
   const end = elx('i-end').value.trim();
   const inq = elx('i-inq').value.trim();
+  const tel = (elx('i-tel') ? elx('i-tel').value : '').replace(/\D/g, '');
   const valor = elx('i-valor').value;
   const dia = elx('i-dia').value;
   const inicio = elx('i-inicio').value;
@@ -2353,10 +2531,11 @@ async function salvarImov() {
   loading(true);
   try {
     const rec = { id: uid(), endereco: end, inq, valor: Number(valor), dia: Number(dia), inicio, ativo: true };
+    if (tel) rec.telefone = tel;
     await sbInsert('imoveis', rec);
     DB.imoveis.push({ ...rec, end });
     closeModal('imov');
-    ['i-end', 'i-inq', 'i-valor', 'i-dia'].forEach(x => elx(x).value = '');
+    ['i-end', 'i-inq', 'i-tel', 'i-valor', 'i-dia'].forEach(x => { if (elx(x)) elx(x).value = ''; });
     renderAlugStats(); renderAlug();
     aviso('Imóvel cadastrado.');
   } catch (e) { alert('Erro ao salvar: ' + e.message); }
