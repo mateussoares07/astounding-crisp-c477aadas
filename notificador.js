@@ -109,20 +109,16 @@ function linkWhatsApp(telefone, texto) {
   return `https://wa.me/${num}?text=${encodeURIComponent(texto)}`;
 }
 
-// Textos prontos para cobrança 1-toque (e reutilizáveis futuramente na API Oficial da Meta)
+// Textos prontos para cobrança 1-toque (sem citar nome da pessoa, focado nos valores pendentes)
 function montarMensagemWhatsAppEmp(e, hoje, { atrasadoNoMes = false } = {}) {
-  const { nome, resp } = splitIdent(e.identificacao);
-  const saudacao = resp ? 'Olá! Tudo bem?' : `Olá, ${nome}! Tudo bem?`;
-  const ref = resp ? ` de ${nome}` : '';
-
   if (atrasadoNoMes) {
     const compMes = `${hoje.ano}-${pad2(hoje.mes)}-01`;
     const dia2 = pad2(e.venceu || e.dia_cobranca || 1);
     const valMes = e.restanteMes > 0.004 ? e.restanteMes : e.cobranca;
-    let msg = `${saudacao} Passando para lembrar da pendência${ref} de ${mesLabel(compMes)} (vencimento dia ${dia2}), no valor de ${brl(valMes)}.`;
+    let msg = `Olá! Tudo bem? Passando para lembrar do valor pendente referente a ${mesLabel(compMes)} (vencimento dia ${dia2}), no valor de ${brl(valMes)}.`;
     if (e.atrasoAnterior > 0.004) {
-      const mesesTxt = e.mesesAtrasoAnterior ? ` (${e.mesesAtrasoAnterior})` : '';
-      msg += ` Com os meses anteriores${mesesTxt}, o total em aberto está em ${brl(e.total)}.`;
+      const mesesTxt = e.mesesAtrasoAnterior ? `${e.mesesAtrasoAnterior} — ` : '';
+      msg += ` Somando os meses anteriores em aberto (${mesesTxt}${brl(e.atrasoAnterior)}), o total pendente está em ${brl(e.total)}.`;
     }
     return msg;
   }
@@ -130,27 +126,23 @@ function montarMensagemWhatsAppEmp(e, hoje, { atrasadoNoMes = false } = {}) {
   const dataCurta = `${pad2(hoje.dia)}/${pad2(hoje.mes)}`;
   const valorHoje = e.restanteHoje > 0.004 ? e.restanteHoje : e.cobranca;
   const assunto = e.modalidade === 'PARCELADO'
-    ? `da parcela${e.parcelaInfo || ''}${ref} com vencimento hoje (${dataCurta})`
-    : `do vencimento de hoje (${dataCurta})${ref}`;
-  let msg = `${saudacao} Passando para lembrar ${assunto}, no valor de ${brl(valorHoje)}.`;
+    ? `da parcela${e.parcelaInfo || ''} com vencimento hoje (${dataCurta})`
+    : `do pagamento com vencimento hoje (${dataCurta})`;
+  let msg = `Olá! Tudo bem? Passando para lembrar ${assunto}, no valor de ${brl(valorHoje)}.`;
   if (e.atraso > 0.004) {
     const mesesTxt = e.mesesAtrasoAnterior ? ` (${e.mesesAtrasoAnterior})` : '';
-    msg += ` Com os meses anteriores${mesesTxt}, o total em aberto está em ${brl(e.total)}.`;
+    msg += ` Além disso, constam valores pendentes de meses anteriores${mesesTxt} no valor de ${brl(e.atraso)}, totalizando ${brl(e.total)} em aberto.`;
   }
   return msg;
 }
 
 function montarMensagemWhatsAppAlug(imovel, hoje, { atrasado = false } = {}) {
-  const nome = String(imovel.inq || '').trim();
-  const end = String(imovel.endereco || '').trim();
-  const local = end ? ` (${end})` : '';
-  const saudacao = nome ? `Olá, ${nome}! Tudo bem?` : 'Olá! Tudo bem?';
   if (atrasado) {
     const diaVenc = `${pad2(imovel.venceu)}/${pad2(hoje.mes)}`;
-    return `${saudacao} Passando para lembrar do aluguel${local} que venceu dia ${diaVenc}, no valor de ${brl(imovel.valor)}, que ainda consta em aberto.`;
+    return `Olá! Tudo bem? Passando para lembrar do aluguel pendente com vencimento em ${diaVenc}, no valor de ${brl(imovel.valor)}.`;
   }
   const dataCurta = `${pad2(hoje.dia)}/${pad2(hoje.mes)}`;
-  return `${saudacao} Passando para lembrar do aluguel${local} com vencimento hoje (${dataCurta}), no valor de ${brl(imovel.valor)}.`;
+  return `Olá! Tudo bem? Passando para lembrar do aluguel com vencimento hoje (${dataCurta}), no valor de ${brl(imovel.valor)}.`;
 }
 
 // ─── Meses de cobrança (tabela emprestimo_meses) ────────────

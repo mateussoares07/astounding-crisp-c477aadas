@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.14.4">
+<meta name="app-version" content="2026.12.14.5">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1263,13 +1263,10 @@ function venceHojeDia(dia) {
 }
 
 function msgWhatsAppEmp(e, mesEspecifico) {
-  const { nome, resp } = splitIdent(e.identificacao);
-  const saudacao = resp ? 'Olá! Tudo bem?' : `Olá, ${nome}! Tudo bem?`;
-  const ref = resp ? ` de ${nome}` : '';
   const dia2 = String(Number(e.dia_cobranca) || 1).padStart(2, '0');
   if (mesEspecifico) {
     const f = falta(mesEspecifico);
-    return `${saudacao} Passando para lembrar da pendência${ref} de ${mesLabel(mesEspecifico.competencia)} (vencimento dia ${dia2}), no valor de ${fmt(f)}.`;
+    return `Olá! Tudo bem? Passando para lembrar do valor pendente referente a ${mesLabel(mesEspecifico.competencia)} (vencimento dia ${dia2}), no valor de ${fmt(f)}.`;
   }
   const r = DB.tabelasOk ? resumoEmp(e.id) : { ms: [], abertos: [], total: Number(e.saldo_devedor_juros || 0) };
   const h = hojeISO();
@@ -1284,32 +1281,28 @@ function msgWhatsAppEmp(e, mesEspecifico) {
     const totParc = totalParcelasDe(e);
     const parcInfo = (totParc > 0 && idxHoje >= 0) ? ` (${idxHoje + 1}/${totParc})` : '';
     const assunto = e.modalidade === 'PARCELADO'
-      ? `da parcela${parcInfo}${ref} com vencimento hoje (${dataCurta})`
-      : `do vencimento de hoje (${dataCurta})${ref}`;
-    let msg = `${saudacao} Passando para lembrar ${assunto}, no valor de ${fmt(faltaHoje)}.`;
+      ? `da parcela${parcInfo} com vencimento hoje (${dataCurta})`
+      : `do pagamento com vencimento hoje (${dataCurta})`;
+    let msg = `Olá! Tudo bem? Passando para lembrar ${assunto}, no valor de ${fmt(faltaHoje)}.`;
     const anteriores = r.abertos.filter(m => ym(m.competencia) < compHoje);
     const atrasoAnt = r2(anteriores.reduce((s, m) => s + falta(m), 0));
     if (atrasoAnt > 0.004) {
       const mesesTxt = textoMeses(anteriores.map(m => m.competencia));
-      msg += ` Com os meses anteriores (${mesesTxt}), o total em aberto está em ${fmt(r.total)}.`;
+      msg += ` Além disso, constam valores pendentes de meses anteriores (${mesesTxt}) no valor de ${fmt(atrasoAnt)}, totalizando ${fmt(r.total)} em aberto.`;
     }
     return msg;
   }
   if (r.abertos.length === 1) {
-    return `${saudacao} Passando para lembrar da pendência${ref} de ${mesLabel(r.abertos[0].competencia)} (vencimento dia ${dia2}), no valor de ${fmt(falta(r.abertos[0]))}.`;
+    return `Olá! Tudo bem? Passando para lembrar do valor pendente referente a ${mesLabel(r.abertos[0].competencia)} (vencimento dia ${dia2}), no valor de ${fmt(falta(r.abertos[0]))}.`;
   }
   if (r.abertos.length > 1) {
     const mesesTxt = textoMeses(r.abertos.map(m => m.competencia));
-    return `${saudacao} Passando para lembrar das pendências${ref} em aberto (${mesesTxt}), no valor total de ${fmt(r.total)}.`;
+    return `Olá! Tudo bem? Passando para lembrar dos valores pendentes em aberto (${mesesTxt}), no valor total de ${fmt(r.total)}.`;
   }
-  return saudacao;
+  return 'Olá! Tudo bem?';
 }
 
 function msgWhatsAppImov(imov, mesEspecifico) {
-  const nome = String(imov.inq || '').trim();
-  const end = String(imov.end || imov.endereco || '').trim();
-  const local = end ? ` (${end})` : '';
-  const saudacao = nome ? `Olá, ${nome}! Tudo bem?` : 'Olá! Tudo bem?';
   const h = hojeISO();
   const hojeMes = h.slice(0, 7);
   const dataCurta = h.slice(8, 10) + '/' + h.slice(5, 7);
@@ -1318,27 +1311,27 @@ function msgWhatsAppImov(imov, mesEspecifico) {
 
   if (mesEspecifico) {
     if (mesEspecifico === hojeMes && ehHoje) {
-      return `${saudacao} Passando para lembrar do aluguel${local} com vencimento hoje (${dataCurta}), no valor de ${fmt(imov.valor)}.`;
+      return `Olá! Tudo bem? Passando para lembrar do aluguel com vencimento hoje (${dataCurta}), no valor de ${fmt(imov.valor)}.`;
     }
     if (mesVenceuImov(imov, mesEspecifico)) {
-      return `${saudacao} Passando para lembrar do aluguel${local} de ${mesLabel(mesEspecifico + '-01')} (vencimento dia ${dia2}), no valor de ${fmt(imov.valor)}, que ainda consta em aberto.`;
+      return `Olá! Tudo bem? Passando para lembrar do aluguel pendente referente a ${mesLabel(mesEspecifico + '-01')} (vencimento dia ${dia2}), no valor de ${fmt(imov.valor)}.`;
     }
-    return `${saudacao} Passando para lembrar do aluguel${local} de ${mesLabel(mesEspecifico + '-01')}, com vencimento dia ${dia2}, no valor de ${fmt(imov.valor)}.`;
+    return `Olá! Tudo bem? Passando para lembrar do aluguel referente a ${mesLabel(mesEspecifico + '-01')}, com vencimento dia ${dia2}, no valor de ${fmt(imov.valor)}.`;
   }
 
   const atrasados = getAtrasadosImov(imov);
   if (atrasados.length === 1) {
     if (atrasados[0] === hojeMes && ehHoje) {
-      return `${saudacao} Passando para lembrar do aluguel${local} com vencimento hoje (${dataCurta}), no valor de ${fmt(imov.valor)}.`;
+      return `Olá! Tudo bem? Passando para lembrar do aluguel com vencimento hoje (${dataCurta}), no valor de ${fmt(imov.valor)}.`;
     }
-    return `${saudacao} Passando para lembrar do aluguel${local} de ${mesLabel(atrasados[0] + '-01')} (vencimento dia ${dia2}), no valor de ${fmt(imov.valor)}, que ainda consta em aberto.`;
+    return `Olá! Tudo bem? Passando para lembrar do aluguel pendente referente a ${mesLabel(atrasados[0] + '-01')} (vencimento dia ${dia2}), no valor de ${fmt(imov.valor)}.`;
   }
   if (atrasados.length > 1) {
     const mesesTxt = textoMeses(atrasados.map(m => m + '-01'));
     const total = r2(atrasados.length * Number(imov.valor));
-    return `${saudacao} Passando para lembrar dos aluguéis em aberto${end ? ` (${end} — ${mesesTxt})` : ` (${mesesTxt})`}, no valor total de ${fmt(total)}.`;
+    return `Olá! Tudo bem? Passando para lembrar dos aluguéis pendentes em aberto (${mesesTxt}), no valor total de ${fmt(total)}.`;
   }
-  return saudacao;
+  return 'Olá! Tudo bem?';
 }
 
 function btnWhatsAppHtml(url, rotulo, cls = 'btn btn-wa-soft btn-sm') {
