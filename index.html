@@ -184,7 +184,12 @@
   #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:13px 20px;border-radius:10px;font-size:15px;z-index:1000;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25)}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   #toast.erro{background:#8d2f12}
-  @media(max-width:500px){.duas{grid-template-columns:1fr}.hero-valor{font-size:30px}.emp-deve strong{font-size:16px}}
+  .home-actions{margin-top:2rem;display:flex;justify-content:center}
+  .backup-sec{background:var(--surface2);border-radius:var(--radius);padding:1rem;margin-bottom:1rem}
+  .backup-sec h3{font-size:14px;font-weight:600;margin-bottom:4px}
+  .backup-sec p{font-size:13px;color:var(--text2);line-height:1.45;margin-bottom:.85rem}
+  .backup-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media(max-width:500px){.duas{grid-template-columns:1fr}.backup-grid{grid-template-columns:1fr}.hero-valor{font-size:30px}.emp-deve strong{font-size:16px}}
 </style>
 </head>
 <body>
@@ -209,6 +214,9 @@
         <div class="icon">🏠</div><div class="label">Aluguéis</div>
         <div class="desc">Gerencie imóveis, inquilinos e mensalidades</div>
       </div>
+    </div>
+    <div class="home-actions">
+      <button class="btn" onclick="abrirBackup()">💾 Exportar backup</button>
     </div>
   </div>
 </div>
@@ -472,6 +480,37 @@
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('alug-pag')">Cancelar</button>
       <button class="btn btn-primary" onclick="confirmarAlugPag()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BACKUP -->
+<div id="modal-backup" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <h2>Exportar backup</h2>
+    <p class="dica" style="margin:-.75rem 0 1.1rem">Baixa uma cópia atualizada diretamente do banco de dados, sem alterar nenhum registro.</p>
+
+    <div class="backup-sec">
+      <h3>Backup completo (JSON)</h3>
+      <p>Salva todas as 5 tabelas em um único arquivo. Ideal para guardar cópia de segurança e restauração completa.</p>
+      <button class="btn btn-primary btn-lg" style="width:100%" onclick="exportarBackupJSON()">💾 Baixar backup completo (.json)</button>
+    </div>
+
+    <div class="backup-sec">
+      <h3>Planilhas para Excel (CSV)</h3>
+      <p>Arquivos prontos para abrir no Excel ou Google Planilhas com acentos e colunas separadas.</p>
+      <div class="backup-grid">
+        <button class="btn btn-sm" onclick="exportarBackupCSV('emprestimos')">💰 Empréstimos</button>
+        <button class="btn btn-sm" onclick="exportarBackupCSV('emprestimo_meses')">📅 Meses de empréstimos</button>
+        <button class="btn btn-sm" onclick="exportarBackupCSV('emprestimo_pagamentos')">💵 Pagamentos empréstimos</button>
+        <button class="btn btn-sm" onclick="exportarBackupCSV('imoveis')">🏠 Imóveis</button>
+        <button class="btn btn-sm" onclick="exportarBackupCSV('alug_pags')">🧾 Pagamentos aluguéis</button>
+      </div>
+    </div>
+
+    <div id="backup-info" class="dica"></div>
+    <div class="modal-footer">
+      <button class="btn btn-lg" onclick="closeModal('backup')">Fechar</button>
     </div>
   </div>
 </div>
@@ -1620,6 +1659,171 @@ async function confirmarAlugPag() {
 document.querySelectorAll('.modal-overlay').forEach(overlay => {
   overlay.addEventListener('click', e => { if (e.target===overlay) overlay.classList.add('hidden'); });
 });
+
+// ─── BACKUP (JSON / CSV) ───
+function abrirBackup() {
+  const info = elx('backup-info');
+  if (info) {
+    info.textContent = `Carregados na tela: ${DB.emprestimos.length} empréstimos · ${DB.meses.length} meses · ${DB.pagamentos.length} pagamentos · ${DB.imoveis.length} imóveis · ${DB.alugPags.length} pag. de aluguel.`;
+  }
+  openModal('backup');
+}
+
+async function coletarDadosBackup() {
+  const [emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags] = await Promise.all([
+    sbGetAll('emprestimos'),
+    sbGetAll('emprestimo_meses'),
+    sbGetAll('emprestimo_pagamentos'),
+    sbGetAll('imoveis'),
+    sbGetAll('alug_pags')
+  ]);
+  return { emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags };
+}
+
+function baixarArquivo(nome, conteudo, tipoMime) {
+  const blob = new Blob([conteudo], { type: tipoMime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function csvCelula(v) {
+  if (v === null || v === undefined) return '';
+  const s = typeof v === 'object' ? JSON.stringify(v) : String(v);
+  return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function gerarCSV(colunas, linhas) {
+  const cabecalho = colunas.map(c => csvCelula(c.titulo)).join(';');
+  const corpo = linhas.map(row => colunas.map(c => csvCelula(c.valor(row))).join(';'));
+  return '\uFEFF' + [cabecalho, ...corpo].join('\r\n');
+}
+
+async function exportarBackupJSON() {
+  loading(true);
+  try {
+    const dados = await coletarDadosBackup();
+    const dataStr = hojeISO();
+    const payload = {
+      sistema: 'Gestão Financeira (Empréstimos e Aluguéis)',
+      versao_backup: 1,
+      gerado_em: new Date().toISOString(),
+      data_local: dataStr,
+      totais: {
+        emprestimos: dados.emprestimos.length,
+        emprestimo_meses: dados.emprestimo_meses.length,
+        emprestimo_pagamentos: dados.emprestimo_pagamentos.length,
+        imoveis: dados.imoveis.length,
+        alug_pags: dados.alug_pags.length
+      },
+      tabelas: dados
+    };
+    baixarArquivo(`backup-gestao-financeira-${dataStr}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+    const info = elx('backup-info');
+    if (info) {
+      info.textContent = `Último backup baixado agora: ${dados.emprestimos.length} empréstimos · ${dados.emprestimo_meses.length} meses · ${dados.emprestimo_pagamentos.length} pagamentos · ${dados.imoveis.length} imóveis · ${dados.alug_pags.length} pag. de aluguel.`;
+    }
+    aviso('Backup completo (JSON) baixado.');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível exportar o backup.');
+  } finally {
+    loading(false);
+  }
+}
+
+async function exportarBackupCSV(tipo) {
+  loading(true);
+  try {
+    const dataStr = hojeISO();
+    let colunas = [], linhas = [];
+
+    if (tipo === 'emprestimos') {
+      linhas = await sbGetAll('emprestimos');
+      colunas = [
+        { titulo: 'id', valor: r => r.id },
+        { titulo: 'identificacao', valor: r => r.identificacao },
+        { titulo: 'telefone', valor: r => r.telefone },
+        { titulo: 'capital', valor: r => r.capital },
+        { titulo: 'dia_cobranca', valor: r => r.dia_cobranca },
+        { titulo: 'valor_cobranca', valor: r => r.valor_cobranca },
+        { titulo: 'modalidade', valor: r => r.modalidade },
+        { titulo: 'meses_em_atraso', valor: r => r.meses_em_atraso },
+        { titulo: 'pagamento_parcial', valor: r => r.pagamento_parcial },
+        { titulo: 'saldo_devedor_juros', valor: r => r.saldo_devedor_juros },
+        { titulo: 'quitado', valor: r => r.quitado },
+        { titulo: 'criado_em', valor: r => r.criado_em }
+      ];
+    } else if (tipo === 'emprestimo_meses') {
+      const [meses, emps] = await Promise.all([sbGetAll('emprestimo_meses'), sbGetAll('emprestimos')]);
+      const empNome = new Map(emps.map(e => [e.id, e.identificacao || '']));
+      linhas = meses;
+      colunas = [
+        { titulo: 'id', valor: r => r.id },
+        { titulo: 'emprestimo_id', valor: r => r.emprestimo_id },
+        { titulo: 'identificacao', valor: r => empNome.get(r.emprestimo_id) || '' },
+        { titulo: 'competencia', valor: r => r.competencia },
+        { titulo: 'valor_devido', valor: r => r.valor_devido },
+        { titulo: 'valor_pago', valor: r => r.valor_pago },
+        { titulo: 'em_aberto', valor: r => r2(Number(r.valor_devido) - Number(r.valor_pago)) }
+      ];
+    } else if (tipo === 'emprestimo_pagamentos') {
+      const [pags, emps] = await Promise.all([sbGetAll('emprestimo_pagamentos'), sbGetAll('emprestimos')]);
+      const empNome = new Map(emps.map(e => [e.id, e.identificacao || '']));
+      linhas = pags;
+      colunas = [
+        { titulo: 'id', valor: r => r.id },
+        { titulo: 'emprestimo_id', valor: r => r.emprestimo_id },
+        { titulo: 'identificacao', valor: r => empNome.get(r.emprestimo_id) || '' },
+        { titulo: 'data_pagamento', valor: r => r.data_pagamento },
+        { titulo: 'valor', valor: r => r.valor },
+        { titulo: 'observacao', valor: r => r.observacao },
+        { titulo: 'distribuicao', valor: r => r.distribuicao },
+        { titulo: 'created_at', valor: r => r.created_at }
+      ];
+    } else if (tipo === 'imoveis') {
+      linhas = await sbGetAll('imoveis');
+      colunas = [
+        { titulo: 'id', valor: r => r.id },
+        { titulo: 'endereco', valor: r => r.endereco },
+        { titulo: 'inq', valor: r => r.inq },
+        { titulo: 'telefone', valor: r => r.telefone },
+        { titulo: 'valor', valor: r => r.valor },
+        { titulo: 'dia', valor: r => r.dia },
+        { titulo: 'inicio', valor: r => r.inicio },
+        { titulo: 'ativo', valor: r => r.ativo },
+        { titulo: 'fim', valor: r => r.fim }
+      ];
+    } else if (tipo === 'alug_pags') {
+      const [pags, imovs] = await Promise.all([sbGetAll('alug_pags'), sbGetAll('imoveis')]);
+      const imovMap = new Map(imovs.map(i => [i.id, i]));
+      linhas = pags;
+      colunas = [
+        { titulo: 'id', valor: r => r.id },
+        { titulo: 'imovel_id', valor: r => r.imovel_id },
+        { titulo: 'inq', valor: r => (imovMap.get(r.imovel_id) || {}).inq || '' },
+        { titulo: 'endereco', valor: r => (imovMap.get(r.imovel_id) || {}).endereco || '' },
+        { titulo: 'mes', valor: r => r.mes },
+        { titulo: 'data_pag', valor: r => r.data_pag },
+        { titulo: 'valor', valor: r => r.valor },
+        { titulo: 'pago', valor: r => r.pago }
+      ];
+    } else {
+      return;
+    }
+
+    baixarArquivo(`backup-${tipo}-${dataStr}.csv`, gerarCSV(colunas, linhas), 'text/csv;charset=utf-8');
+    aviso(`Planilha ${tipo}.csv baixada (${linhas.length} registros).`);
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível exportar a planilha CSV.');
+  } finally {
+    loading(false);
+  }
+}
 
 // Inicializar
 (async () => {
