@@ -65,6 +65,10 @@ function inicioCobrancaEmp(e, mesesDoEmp, hojeISO) {
   if ((primeiroMes && primeiroMes < '2026-10') || inicioData.startsWith('2026-10')) {
     inicioData = '2026-10-01';
   }
+  const retomado = e.retomado_em ? String(e.retomado_em).slice(0, 10) : '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(retomado) && (!inicioData || retomado > inicioData)) {
+    inicioData = retomado;
+  }
   return /^\d{4}-\d{2}-\d{2}$/.test(inicioData) ? inicioData : hojeISO;
 }
 
@@ -84,7 +88,7 @@ async function garantirMeses(emprestimosAtivos, hoje) {
   const idsAtualizados = new Set();
 
   for (const e of emprestimosAtivos) {
-    if (!(r2(e.valor_cobranca) > 0)) continue;
+    if (e.congelado || !(r2(e.valor_cobranca) > 0)) continue;
     const inicioData = inicioCobrancaEmp(e, porEmp.get(e.id) || [], hojeISO);
     let c = { ano: Number(inicioData.slice(0, 4)), mes: Number(inicioData.slice(5, 7)) };
     while (c.ano < hoje.ano || (c.ano === hoje.ano && c.mes <= hoje.mes)) {
@@ -131,7 +135,7 @@ function textoMeses(comps) {
 async function buscarEmprestimosHoje(hoje) {
   const venceHoje = dia => Number(dia) === hoje.dia || (hoje.dia === ultimoDiaDoMes(hoje.ano, hoje.mes) && Number(dia) > hoje.dia);
 
-  const ativos = await sbTodas('emprestimos', '&quitado=eq.false');
+  const ativos = (await sbTodas('emprestimos', '&quitado=eq.false')).filter(e => !e.congelado);
   const doDia = ativos.filter(e => venceHoje(e.dia_cobranca));
   const competenciaHoje = `${hoje.ano}-${pad2(hoje.mes)}`;
 

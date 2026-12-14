@@ -68,6 +68,9 @@
   .badge-quitado{background:var(--surface2);color:var(--text2)}
   .badge-pendente{background:var(--amber-bg);color:var(--amber-text)}
   .badge-pago{background:var(--green-bg);color:var(--green-text)}
+  .badge-atraso{background:var(--red-bg);color:var(--red-text)}
+  .badge-congelado{background:var(--blue-bg);color:var(--blue-text)}
+  .stat-sub{font-size:11px;color:var(--text2);margin-top:3px}
   .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem}
   .modal-overlay.hidden{display:none}
   .modal{background:var(--surface);border-radius:var(--radius-lg);padding:1.5rem;width:100%;max-width:420px;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.15)}
@@ -101,6 +104,7 @@
   .btn-sm{padding:6px 12px;font-size:13px;min-height:34px}
 
   .banner-aviso{background:var(--amber-bg);color:var(--amber-text);border:1px solid rgba(186,117,23,.35);border-radius:var(--radius);padding:12px 14px;margin-bottom:1rem;font-size:14px;line-height:1.5}
+  .banner-info{background:var(--blue-bg);color:var(--blue-text);border:1px solid rgba(24,95,165,.25);border-radius:var(--radius);padding:11px 14px;margin-bottom:1rem;font-size:13.5px;line-height:1.45}
 
   /* lista */
   .emp-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.1rem 1.25rem;cursor:pointer;transition:border-color .12s}
@@ -113,6 +117,7 @@
   .emp-deve strong{font-size:18px;color:var(--red);font-weight:600}
   .emp-deve .em-dia{display:inline-block;background:var(--green-bg);color:var(--green-text);font-size:13px;font-weight:600;padding:5px 12px;border-radius:20px}
   .emp-deve .quit{display:inline-block;background:var(--surface2);color:var(--text2);font-size:13px;font-weight:600;padding:5px 12px;border-radius:20px}
+  .emp-deve .cong{display:inline-block;background:var(--blue-bg);color:var(--blue-text);font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;margin-bottom:3px}
   .emp-meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;color:var(--text2)}
   .emp-meta strong{color:var(--text);font-weight:500}
 
@@ -170,7 +175,7 @@
   .atalhos{display:flex;gap:8px;flex-wrap:wrap;margin:-.3rem 0 1rem}
 
   /* pagamentos do mês */
-  #p-emprestimos .tabs{flex-wrap:wrap;width:auto;max-width:100%}
+  #p-emprestimos .tabs,#p-alugueis .tabs{flex-wrap:wrap;width:auto;max-width:100%}
   .sel-mes{padding:11px 14px;border:1px solid var(--border2);border-radius:var(--radius);font-size:16px;font-family:inherit;background:var(--surface);color:var(--text);cursor:pointer;min-height:46px}
   .barra{height:10px;background:var(--surface2);border-radius:6px;overflow:hidden;margin:2px 0 1.2rem}
   .barra div{height:100%;background:var(--green);border-radius:6px;transition:width .3s}
@@ -284,6 +289,7 @@
     <button class="tab" onclick="empTab('devendo',this)">Devendo</button>
     <button class="tab" onclick="empTab('quitados',this)">Quitados</button>
     <button class="tab" onclick="empTab('todos',this)">Todos</button>
+    <button class="tab" onclick="empTab('congelados',this)">Congelados</button>
     <button class="tab" onclick="empTab('mes',this)">Pagamentos do mês</button>
   </div>
   <div class="toolbar" id="emp-toolbar">
@@ -314,6 +320,7 @@
     <button class="tab active" onclick="alugTab('imoveis',this)">Imóveis</button>
     <button class="tab" onclick="alugTab('pagamentos',this)">Pagamentos do mês</button>
     <button class="tab" onclick="alugTab('historico',this)">Histórico</button>
+    <button class="tab" onclick="alugTab('atrasados',this)">Atrasados</button>
   </div>
   <div id="alug-body"></div>
 </div>
@@ -973,6 +980,10 @@ function inicioCobrancaEmp(e) {
   if ((primeiroMes && primeiroMes < '2026-10') || inicioData.startsWith('2026-10')) {
     inicioData = '2026-10-01';
   }
+  const retomado = e.retomado_em ? String(e.retomado_em).slice(0, 10) : '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(retomado) && (!inicioData || retomado > inicioData)) {
+    inicioData = retomado;
+  }
   return /^\d{4}-\d{2}-\d{2}$/.test(inicioData) ? inicioData : '';
 }
 
@@ -984,7 +995,7 @@ async function garantirMesesVencidos() {
   const mesAtual = hoje.slice(0, 7);
 
   for (const e of DB.emprestimos) {
-    if (e.quitado || !(r2(e.valor_cobranca) > 0)) continue;
+    if (e.quitado || e.congelado || !(r2(e.valor_cobranca) > 0)) continue;
     const inicioData = inicioCobrancaEmp(e);
     if (!inicioData) continue;
 
@@ -1169,14 +1180,18 @@ function empTab(f, el) {
 }
 
 function renderEmpStats() {
-  const ativos = DB.emprestimos.filter(e => !e.quitado);
-  const captado = ativos.reduce((s, e) => s + Number(e.capital), 0);
-  const receber = r2(ativos.reduce((s, e) => s + saldoDe(e), 0));
-  const devendo = ativos.filter(e => saldoDe(e) > 0.004).length;
+  const ativosTodos = DB.emprestimos.filter(e => !e.quitado);
+  const ativosNormais = ativosTodos.filter(e => !e.congelado);
+  const congelados = ativosTodos.filter(e => e.congelado);
+  const captado = ativosTodos.reduce((s, e) => s + Number(e.capital), 0);
+  const receber = r2(ativosTodos.reduce((s, e) => s + saldoDe(e), 0));
+  const devendo = ativosTodos.filter(e => saldoDe(e) > 0.004).length;
+  const mensal = r2(ativosNormais.reduce((s, e) => s + Number(e.valor_cobranca || 0), 0));
   elx('emp-stats').innerHTML = `
-    <div class="stat-card"><div class="stat-label">Empréstimos ativos</div><div class="stat-val">${ativos.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Empréstimos ativos</div><div class="stat-val">${ativosNormais.length}</div>${congelados.length ? `<div class="stat-sub">+ ${congelados.length} ${congelados.length === 1 ? 'congelado' : 'congelados'}</div>` : ''}</div>
     <div class="stat-card"><div class="stat-label">Valor emprestado</div><div class="stat-val">${fmt(captado)}</div></div>
-    <div class="stat-card"><div class="stat-label">Total atrasado (${devendo})</div><div class="stat-val" style="color:var(--red)">${fmt(receber)}</div></div>`;
+    <div class="stat-card"><div class="stat-label">Total atrasado (${devendo})</div><div class="stat-val" style="color:var(--red)">${fmt(receber)}</div></div>
+    <div class="stat-card"><div class="stat-label">Valor mensal</div><div class="stat-val" style="color:var(--green-text)">${fmt(mensal)}</div></div>`;
   const av = elx('aviso-tabelas');
   av.classList.toggle('hidden', DB.tabelasOk);
   if (!DB.tabelasOk) av.innerHTML = '<b>Atenção:</b> as tabelas de meses e pagamentos ainda não foram criadas no Supabase (ou não puderam ser lidas). Rode o arquivo <b>setup_emprestimos.sql</b> no Supabase e recarregue a página.';
@@ -1190,19 +1205,25 @@ function renderEmp() {
   if (abaMes) { renderEmpMes(); return; }
   const q = (elx('emp-search').value || '').toLowerCase().trim();
   let list = DB.emprestimos.filter(e => !q || (e.identificacao || '').toLowerCase().includes(q) || (e.telefone || '').includes(q));
-  if (empFilter === 'ativos') list = list.filter(e => !e.quitado);
+  if (empFilter === 'ativos') list = list.filter(e => !e.quitado && !e.congelado);
+  if (empFilter === 'congelados') list = list.filter(e => !e.quitado && !!e.congelado);
   if (empFilter === 'quitados') list = list.filter(e => e.quitado);
   if (empFilter === 'devendo') list = list.filter(e => !e.quitado && saldoDe(e) > 0.004);
   list = list.slice().sort((a, b) => (a.dia_cobranca - b.dia_cobranca) || (a.identificacao || '').localeCompare(b.identificacao || ''));
 
   const el = elx('emp-list');
-  if (!list.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">💸</div>Nenhum empréstimo encontrado</div>'; return; }
+  if (!list.length) { el.innerHTML = `<div class="empty"><div class="empty-icon">${empFilter === 'congelados' ? '❄️' : '💸'}</div>${empFilter === 'congelados' ? 'Nenhum empréstimo congelado' : 'Nenhum empréstimo encontrado'}</div>`; return; }
   el.innerHTML = list.map(e => {
     const { nome, resp } = splitIdent(e.identificacao);
     const saldo = saldoDe(e);
-    const lado = e.quitado ? '<span class="quit">Quitado</span>'
-      : saldo > 0.004 ? `<small>Está devendo</small><strong>${fmt(saldo)}</strong>`
-      : '<span class="em-dia">Em dia</span>';
+    let lado;
+    if (e.quitado) {
+      lado = '<span class="quit">Quitado</span>';
+    } else if (e.congelado) {
+      lado = `<span class="cong">❄️ Congelado</span>${saldo > 0.004 ? `<small>Saldo em aberto</small><strong>${fmt(saldo)}</strong>` : ''}`;
+    } else {
+      lado = saldo > 0.004 ? `<small>Está devendo</small><strong>${fmt(saldo)}</strong>` : '<span class="em-dia">Em dia</span>';
+    }
     const modTxt = e.modalidade === 'PARCELADO' ? 'Parcelas fixas' : 'Só juros';
     return `<div class="emp-card" onclick="openDetail('${e.id}')">
       <div class="emp-card-top">
@@ -1211,7 +1232,7 @@ function renderEmp() {
       </div>
       <div class="emp-meta">
         <span>Vence dia <strong>${esc(e.dia_cobranca)}</strong></span>
-        <span>Paga por mês <strong>${fmt(e.valor_cobranca)}</strong> <span style="color:var(--text3)">(${modTxt})</span></span>
+        <span>${e.congelado && !e.quitado ? 'Juros <strong>congelados</strong>' : `Paga por mês <strong>${fmt(e.valor_cobranca)}</strong> <span style="color:var(--text3)">(${modTxt})</span>`}</span>
         <span>Emprestado <strong>${fmt(e.capital)}</strong></span>
       </div>
     </div>`;
@@ -1263,6 +1284,7 @@ function renderEmpDetail() {
       <div class="mes-dir"><span class="chip chip-pago">Pago</span></div></div>`;
 
   body.innerHTML = `
+    ${(!e.quitado && e.congelado) ? `<div class="banner-info"><b>❄️ Juros congelados${e.congelado_em ? ' desde ' + fmtDate(e.congelado_em) : ''}:</b> novos meses não estão mais sendo somados e o robô do Telegram não cobra este cliente. Você ainda pode registrar pagamentos para abater o saldo em aberto.</div>` : ''}
     <div class="hero ${cls}">
       <div class="hero-label">${rotulo}</div>
       <div class="hero-valor">${e.quitado ? '' : fmt(r.total)}</div>
@@ -1298,9 +1320,10 @@ function renderEmpDetail() {
       ${resp ? `<div class="detail-row"><span>Responsável</span><span>${esc(resp)}</span></div>` : ''}
       <div class="detail-row"><span>Telefone</span><span>${e.telefone ? `<a href="tel:${esc(e.telefone)}" style="color:inherit">${esc(e.telefone)}</a>` : '—'}</span></div>
       <div class="detail-row"><span>Como paga</span><span>${modTxt}</span></div>
-      <div class="detail-row"><span>Situação</span><span>${e.quitado ? '✅ Quitado' : '🟡 Em andamento'}</span></div>
+      <div class="detail-row"><span>Situação</span><span>${e.quitado ? '✅ Quitado' : e.congelado ? '❄️ Congelado (juros pausados)' : '🟡 Em andamento'}</span></div>
     </div>
     <div style="display:flex;gap:8px;margin-top:1.25rem;flex-wrap:wrap">
+      ${!e.quitado ? `<button class="btn btn-lg" onclick="toggleCongelarEmp('${e.id}')">${e.congelado ? '🔥 Descongelar juros' : '❄️ Congelar juros'}</button>` : ''}
       ${!e.quitado ? `<button class="btn btn-lg" onclick="quitarEmp('${e.id}')">✓ Marcar como quitado</button>` : ''}
       <button class="btn btn-danger btn-lg" onclick="excluirEmp('${e.id}')">🗑 Excluir empréstimo</button>
     </div>`;
@@ -1309,11 +1332,34 @@ function renderEmpDetail() {
 // O robô cria sozinho os meses cujo vencimento é a partir da data do cadastro.
 // Só esses não podem ser removidos à mão (voltariam no dia seguinte).
 function geradoPeloRobo(e, m) {
+  if (e.congelado) return false;
   const inicioData = inicioCobrancaEmp(e);
   if (!inicioData) return false;
   const c = ym(m.competencia);
   const venc = c + '-' + String(Math.min(Number(e.dia_cobranca), ultimoDiaDoMes(c))).padStart(2, '0');
   return venc >= inicioData;
+}
+
+async function toggleCongelarEmp(id) {
+  const e = DB.emprestimos.find(x => x.id === id);
+  if (!e || e.quitado) return;
+  const nome = splitIdent(e.identificacao).nome;
+  const vaiCongelar = !e.congelado;
+  const msg = vaiCongelar
+    ? `Congelar os juros de "${nome}"?\n\nOs meses já em aberto continuam salvos, mas nenhum novo mês de juros será somado e o robô deixará de cobrar automaticamente.`
+    : `Descongelar os juros de "${nome}"?\n\nOs juros mensais voltarão a ser somados a partir de hoje (sem gerar os meses em que ficou congelado).`;
+  if (!confirm(msg)) return;
+  loading(true);
+  try {
+    const patch = vaiCongelar
+      ? { congelado: true, congelado_em: hojeISO() }
+      : { congelado: false, congelado_em: null, retomado_em: hojeISO() };
+    await sbUpdate('emprestimos', id, patch);
+    Object.assign(e, patch);
+    renderEmpDetail(); renderEmpStats();
+    aviso(vaiCongelar ? 'Juros congelados.' : 'Juros descongelados.');
+  } catch (err) { erroAmigavel(err, 'Não foi possível alterar o congelamento.'); }
+  loading(false);
 }
 
 async function quitarEmp(id) {
@@ -1613,15 +1659,42 @@ async function salvarEdicao() {
   loading(false);
 }
 // ─── ALUGUÉIS ───
+function ordenarImoveisPorDia(lista) {
+  return lista.slice().sort((a, b) => (Number(a.dia) - Number(b.dia)) || String(a.inq || '').localeCompare(String(b.inq || ''), 'pt-BR'));
+}
+
+// Retorna apenas os meses pendentes cujo vencimento JÁ PASSOU
+// (meses anteriores ao mês atual + mês atual somente depois que passa o dia do vencimento).
+function getAtrasadosImov(imov) {
+  const h = hojeISO();
+  const hojeMes = h.slice(0, 7);
+  const hojeDia = Number(h.slice(8, 10));
+  return getPendentesImov(imov).filter(mes => {
+    if (mes < hojeMes) return true;
+    if (mes > hojeMes) return false;
+    const venc = Math.min(Number(imov.dia) || 31, ultimoDiaDoMes(mes));
+    return hojeDia > venc;
+  });
+}
+
 function renderAlugStats() {
   const ativos = DB.imoveis.filter(i => i.ativo!==false).length;
   const mensal = DB.imoveis.filter(i => i.ativo!==false).reduce((s,i) => s+Number(i.valor), 0);
-  const mes = today().slice(0,7);
+  const mes = hojeISO().slice(0,7);
   const pgMes = DB.alugPags.filter(p => p.mes===mes && p.pago).length;
+  let qtdAtraso = 0, totalAtraso = 0;
+  DB.imoveis.forEach(i => {
+    const atr = getAtrasadosImov(i);
+    if (atr.length > 0) {
+      qtdAtraso++;
+      totalAtraso = r2(totalAtraso + atr.length * Number(i.valor));
+    }
+  });
   document.getElementById('alug-stats').innerHTML = `
     <div class="stat-card"><div class="stat-label">Imóveis ativos</div><div class="stat-val">${ativos}</div></div>
     <div class="stat-card"><div class="stat-label">Receita mensal</div><div class="stat-val">${fmt(mensal)}</div></div>
-    <div class="stat-card"><div class="stat-label">Pagos este mês</div><div class="stat-val">${pgMes}/${ativos}</div></div>`;
+    <div class="stat-card"><div class="stat-label">Pagos este mês</div><div class="stat-val">${pgMes}/${ativos}</div></div>
+    <div class="stat-card"><div class="stat-label">Valor em atraso (${qtdAtraso})</div><div class="stat-val" style="color:var(--red)">${fmt(totalAtraso)}</div></div>`;
 }
 
 function alugTab(f, el) {
@@ -1634,12 +1707,13 @@ function renderAlug() {
   const el = document.getElementById('alug-body');
   if (alugFilter==='imoveis') renderImoveis(el);
   else if (alugFilter==='pagamentos') renderPagMes(el);
+  else if (alugFilter==='atrasados') renderAtrasadosAlug(el);
   else renderHistAlug(el);
 }
 
 // Último mês que conta como devido: imóvel ativo = mês atual; desligado = mês do desligamento (sem data = nenhum)
 function mesFinalImov(imov) {
-  const hoje = today().slice(0,7);
+  const hoje = hojeISO().slice(0,7);
   if (imov.ativo !== false) return hoje;
   if (!imov.fim) return '';
   const f = String(imov.fim).slice(0,7);
@@ -1659,7 +1733,7 @@ function getPendentesImov(imov) {
 }
 
 function renderImoveis(el) {
-  const list = DB.imoveis;
+  const list = ordenarImoveisPorDia(DB.imoveis);
   if (!list.length) { el.innerHTML='<div class="empty"><div class="empty-icon">🏚</div>Nenhum imóvel cadastrado</div>'; return; }
   el.innerHTML = '<div class="card-list">'+list.map(i => {
     const pendentes = getPendentesImov(i);
@@ -1675,6 +1749,37 @@ function renderImoveis(el) {
       </div>
     </div>`;
   }).join('')+'</div>';
+}
+
+function renderAtrasadosAlug(el) {
+  const atrasados = ordenarImoveisPorDia(DB.imoveis)
+    .map(i => ({ i, atr: getAtrasadosImov(i) }))
+    .filter(x => x.atr.length > 0);
+  if (!atrasados.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">✅</div>Nenhum aluguel em atraso</div>';
+    return;
+  }
+  const somaTotal = r2(atrasados.reduce((s, x) => s + x.atr.length * Number(x.i.valor), 0));
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+      <span class="badge badge-atraso">${atrasados.length} ${atrasados.length === 1 ? 'imóvel em atraso' : 'imóveis em atraso'}</span>
+      <span style="font-size:13px;font-weight:600;color:var(--red-text)">Total vencido: ${fmt(somaTotal)}</span>
+    </div>
+    <div class="card-list">${atrasados.map(({ i, atr }) => {
+      const valAtr = r2(atr.length * Number(i.valor));
+      const mesesTxt = textoMeses(atr.map(m => m + '-01'));
+      return `<div class="item-card" onclick="openImovDetail('${i.id}')">
+        <div class="item-header">
+          <div><div class="item-name">${esc(i.inq)}</div><div class="item-sub">${esc(i.end)}${i.ativo===false?' · desligado':''}</div></div>
+          <span class="badge badge-atraso">${atr.length} ${atr.length === 1 ? 'mês atrasado' : 'meses atrasados'}</span>
+        </div>
+        <div class="item-meta">
+          <div class="meta-item">Em atraso<strong style="color:var(--red)">${fmt(valAtr)}</strong></div>
+          <div class="meta-item">Vencimento<strong>Dia ${esc(i.dia)}</strong></div>
+          <div class="meta-item">Meses<strong>${esc(mesesTxt)}</strong></div>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
 }
 
 function openImovDetail(id) {
@@ -1762,8 +1867,8 @@ function renderPagMes(el) {
   if (!alugMesFiltro || alugMesFiltro > atual) alugMesFiltro = atual;
   const mesF = alugMesFiltro.slice(0,7);
   const imoveis = DB.imoveis.filter(i => i.ativo!==false && i.inicio.slice(0,7)<=mesF);
-  const pendentes = imoveis.filter(i => !DB.alugPags.find(p => p.imovelId===i.id && p.mes===mesF && p.pago));
-  const pagos = imoveis.filter(i => DB.alugPags.find(p => p.imovelId===i.id && p.mes===mesF && p.pago));
+  const pendentes = ordenarImoveisPorDia(imoveis.filter(i => !DB.alugPags.find(p => p.imovelId===i.id && p.mes===mesF && p.pago)));
+  const pagos = ordenarImoveisPorDia(imoveis.filter(i => DB.alugPags.find(p => p.imovelId===i.id && p.mes===mesF && p.pago)));
   const sorted = [...pendentes, ...pagos];
   const totalRecebido = pagos.reduce((s,i) => { const p=DB.alugPags.find(p=>p.imovelId===i.id&&p.mes===mesF&&p.pago); return s+(p?Number(p.valor):0); }, 0);
   el.innerHTML = `
@@ -1994,6 +2099,8 @@ async function exportarBackupCSV(tipo) {
         { titulo: 'pagamento_parcial', valor: r => r.pagamento_parcial },
         { titulo: 'saldo_devedor_juros', valor: r => r.saldo_devedor_juros },
         { titulo: 'quitado', valor: r => r.quitado },
+        { titulo: 'congelado', valor: r => !!r.congelado },
+        { titulo: 'congelado_em', valor: r => r.congelado_em || '' },
         { titulo: 'criado_em', valor: r => r.criado_em }
       ];
     } else if (tipo === 'emprestimo_meses') {
