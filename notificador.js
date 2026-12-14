@@ -41,9 +41,16 @@ async function sbTodas(tabela, filtro = '') {
 }
 
 // ─── Datas, formatação e WhatsApp (wa.me) ───────────────────
+const NOMES_MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const r2 = v => Math.round((Number(v) || 0) * 100) / 100;
 const brl = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pad2 = n => String(n).padStart(2, '0');
+
+function mesLabel(comp) {
+  const [y, m] = String(comp || '').split('-');
+  const idx = Number(m) - 1;
+  return (idx >= 0 && idx < 12) ? `${NOMES_MESES[idx]}/${y}` : String(comp || '');
+}
 
 function escHtml(s) {
   return String(s == null ? '' : s)
@@ -103,11 +110,21 @@ function linkWhatsApp(telefone, texto) {
 }
 
 // Textos prontos para cobrança 1-toque (e reutilizáveis futuramente na API Oficial da Meta)
-function montarMensagemWhatsAppEmp(e, hoje) {
+function montarMensagemWhatsAppEmp(e, hoje, { atrasadoOutroDia = false } = {}) {
   const { nome, resp } = splitIdent(e.identificacao);
-  const dataCurta = `${pad2(hoje.dia)}/${pad2(hoje.mes)}`;
   const saudacao = resp ? 'Olá! Tudo bem?' : `Olá, ${nome}! Tudo bem?`;
   const ref = resp ? ` de ${nome}` : '';
+
+  if (atrasadoOutroDia) {
+    const dia2 = pad2(Number(e.dia_cobranca) || 1);
+    if (e.qtdMesesAbertos === 1 && e.primeiroMesAberto) {
+      return `${saudacao} Passando para lembrar da pendência${ref} de ${mesLabel(e.primeiroMesAberto)} (vencimento dia ${dia2}), no valor de ${brl(e.total)}.`;
+    }
+    const mesesTxt = e.mesesAbertosTxt ? ` (${e.mesesAbertosTxt})` : '';
+    return `${saudacao} Passando para lembrar das pendências${ref} em aberto${mesesTxt}, no valor total de ${brl(e.total)}.`;
+  }
+
+  const dataCurta = `${pad2(hoje.dia)}/${pad2(hoje.mes)}`;
   const valorHoje = e.restanteHoje > 0.004 ? e.restanteHoje : e.cobranca;
   const assunto = e.modalidade === 'PARCELADO'
     ? `da parcela${e.parcelaInfo || ''}${ref} com vencimento hoje (${dataCurta})`
@@ -216,12 +233,13 @@ function textoMeses(comps) {
   return saida.join(', ');
 }
 
-// ─── Empréstimos do dia ─────────────────────────────────────
-async function buscarEmprestimosHoje(hoje) {
+// ─── Empréstimos (vencimentos do dia + atrasados de outros dias) ───
+async function buscarEmprestimos(hoje) {
   const venceHoje = dia => Number(dia) === hoje.dia || (hoje.dia === ultimoDiaDoMes(hoje.ano, hoje.mes) && Number(dia) > hoje.dia);
 
   const ativos = (await sbTodas('emprestimos', '&quitado=eq.false')).filter(e => !e.congelado);
   const doDia = ativos.filter(e => venceHoje(e.dia_cobranca));
+  const doDiaIds = new Set(doDia.map(e => e.id));
   const competenciaHoje = `${hoje.ano}-${pad2(hoje.mes)}`;
 
   let temMeses = true, meses = [], idsComNovosMeses = new Set();
@@ -249,7 +267,6 @@ async function buscarEmprestimosHoje(hoje) {
 
   // Sincroniza também empréstimos de outros dias que receberam meses retroativos hoje.
   if (temMeses && idsComNovosMeses.size) {
-    const doDiaIds = new Set(doDia.map(e => e.id));
     for (const empId of idsComNovosMeses) {
       if (doDiaIds.has(empId)) continue;
       const emAberto = meses.filter(m => m.emprestimo_id === empId && r2(m.valor_devido - m.valor_pago) > 0.004);
@@ -258,7 +275,7 @@ async function buscarEmprestimosHoje(hoje) {
     }
   }
 
-  const resultado = [];
+  const listaHoje = [];
   for (const e of doDia) {
     const totParc = (e.modalidade === 'PARCELADO' && Number(e.total_parcelas) > 0) ? Number(e.total_parcelas) : 0;
     let atraso, total, mesAtualPago = false, parcelaInfo = '', restanteHoje = r2(e.valor_cobranca), pagoHoje = 0, mesesAtrasoAnterior = '';
@@ -291,6 +308,7 @@ async function buscarEmprestimosHoje(hoje) {
       identificacao: e.identificacao,
       telefone: e.telefone || '',
       modalidade: e.modalidade || 'JUROS_SIMPLES',
+      dia_cobranca: Number(e.dia_cobranca),
       capital: Number(e.capital),
       cobranca: Number(e.valor_cobranca),
       pagoHoje,
@@ -303,9 +321,47 @@ async function buscarEmprestimosHoje(hoje) {
     };
     item.mensagemWhatsApp = montarMensagemWhatsAppEmp(item, hoje);
     item.whatsappUrl = linkWhatsApp(item.telefone, item.mensagemWhatsApp);
-    resultado.push(item);
+    listaHoje.push(item);
   }
-  return resultado.sort((a, b) => a.identificacao.localeCompare(b.identificacao, 'pt-BR'));
+  listaHoje.sort((a, b) => a.identificacao.localeCompare(b.identificacao, 'pt-BR'));
+
+  // Empréstimos ativos (não congelados) de outros dias que possuem saldo em aberto / atraso.
+  const listaAtrasados = [];
+  for (const e of ativos) {
+    if (doDiaIds.has(e.id)) continue;
+    let total = 0, qtdMesesAbertos = 0, primeiroMesAberto = '', mesesAbertosTxt = '';
+    if (temMeses) {
+      const doEmp = meses.filter(m => m.emprestimo_id === e.id).sort((a, b) => String(a.competencia).localeCompare(String(b.competencia)));
+      const emAberto = doEmp.filter(m => r2(m.valor_devido - m.valor_pago) > 0.004);
+      total = r2(emAberto.reduce((s, m) => s + (m.valor_devido - m.valor_pago), 0));
+      qtdMesesAbertos = emAberto.length;
+      primeiroMesAberto = emAberto.length ? String(emAberto[0].competencia) : '';
+      mesesAbertosTxt = textoMeses(emAberto.map(m => m.competencia));
+    } else {
+      total = r2(e.saldo_devedor_juros);
+      mesesAbertosTxt = String(e.meses_em_atraso || '');
+    }
+    if (total <= 0.004) continue;
+    const item = {
+      id: e.id,
+      identificacao: e.identificacao,
+      telefone: e.telefone || '',
+      modalidade: e.modalidade || 'JUROS_SIMPLES',
+      dia_cobranca: Number(e.dia_cobranca),
+      capital: Number(e.capital),
+      cobranca: Number(e.valor_cobranca),
+      total,
+      qtdMesesAbertos,
+      primeiroMesAberto,
+      mesesAbertosTxt
+    };
+    item.mensagemWhatsApp = montarMensagemWhatsAppEmp(item, hoje, { atrasadoOutroDia: true });
+    item.whatsappUrl = linkWhatsApp(item.telefone, item.mensagemWhatsApp);
+    listaAtrasados.push(item);
+  }
+  listaAtrasados.sort((a, b) => (a.dia_cobranca - b.dia_cobranca) || a.identificacao.localeCompare(b.identificacao, 'pt-BR'));
+
+  return { hoje: listaHoje, atrasados: listaAtrasados };
 }
 
 // ─── Aluguéis ───────────────────────────────────────────────
@@ -367,6 +423,14 @@ function blocoEmprestimo(e, { compacto = false } = {}) {
   return linhas.join('\n');
 }
 
+function blocoEmprestimoAtrasado(e) {
+  return [
+    `• <b>${escHtml(e.identificacao)}</b> (vence dia ${pad2(e.dia_cobranca)})`,
+    `  Em aberto${e.mesesAbertosTxt ? ` (${escHtml(e.mesesAbertosTxt)})` : ''}: ${brl(e.total)}`,
+    `  ${linkWaHtml(e.whatsappUrl)}`
+  ].join('\n');
+}
+
 function blocoAluguelHoje(i) {
   const linhas = [
     `• <b>${escHtml(i.inq)}</b> (${escHtml(i.endereco)}): ${brl(i.valor)}${i.pago ? ' — já pago' : ''}`
@@ -384,13 +448,15 @@ function blocoAluguelAtrasado(i) {
 
 // Monta lista de blocos atômicos (cada bloco fecha todas as tags HTML) para envio seguro no Telegram.
 function montarMensagem(hoje, emprestimos, alugueis, turno = 'manha') {
+  const empHoje = Array.isArray(emprestimos) ? emprestimos : (emprestimos.hoje || []);
+  const empAtrasados = Array.isArray(emprestimos) ? [] : (emprestimos.atrasados || []);
   const dataBR = `${pad2(hoje.dia)}/${pad2(hoje.mes)}/${hoje.ano}`;
   const blocos = [];
 
   if (turno === 'fim_do_dia') {
-    const empPendentes = emprestimos.filter(e => !e.mesAtualPago);
+    const empPendentes = empHoje.filter(e => !e.mesAtualPago);
     const alugPendentes = alugueis.hoje.filter(i => !i.pago);
-    const totalPrevistoHoje = emprestimos.length + alugueis.hoje.length;
+    const totalPrevistoHoje = empHoje.length + alugueis.hoje.length;
 
     blocos.push(`🌇 <b>Fechamento de Hoje (${dataBR}) — Ainda Pendentes</b>`);
 
@@ -413,16 +479,26 @@ function montarMensagem(hoje, emprestimos, alugueis, turno = 'manha') {
     return blocos;
   }
 
-  // Turno da manhã: cobranças de hoje (empréstimos e aluguéis) + aluguéis atrasados do mês.
+  // Turno da manhã: cobranças de hoje + atrasados (empréstimos e aluguéis).
   blocos.push(`☀️ <b>Cobranças de Hoje (${dataBR}) — Manhã</b>`);
   let itens = 0;
 
-  if (emprestimos.length) {
-    blocos.push(`💰 <b>EMPRÉSTIMOS QUE VENCEM HOJE (${emprestimos.length}):</b>`);
-    for (const e of emprestimos) {
+  if (empHoje.length) {
+    blocos.push(`💰 <b>EMPRÉSTIMOS QUE VENCEM HOJE (${empHoje.length}):</b>`);
+    for (const e of empHoje) {
       blocos.push(blocoEmprestimo(e));
       itens++;
     }
+  }
+
+  if (empAtrasados.length) {
+    const somaEmp = r2(empAtrasados.reduce((s, e) => s + Number(e.total), 0));
+    blocos.push(`⚠️ <b>EMPRÉSTIMOS EM ATRASO (${empAtrasados.length}):</b>`);
+    for (const e of empAtrasados) {
+      blocos.push(blocoEmprestimoAtrasado(e));
+      itens++;
+    }
+    blocos.push(`<b>Total atrasado em empréstimos:</b> ${brl(somaEmp)}`);
   }
 
   if (alugueis.hoje.length) {
@@ -440,7 +516,7 @@ function montarMensagem(hoje, emprestimos, alugueis, turno = 'manha') {
       blocos.push(blocoAluguelAtrasado(i));
       itens++;
     }
-    blocos.push(`<b>Total atrasado no mês:</b> ${brl(soma)}`);
+    blocos.push(`<b>Total atrasado em aluguéis no mês:</b> ${brl(soma)}`);
   }
 
   if (itens === 0) blocos.push('Nenhuma cobrança agendada para hoje.');
@@ -484,16 +560,16 @@ async function run() {
   const turno = resolverTurno(hoje);
   console.log(`Iniciando leitura da base de dados (turno: ${turno})...`);
 
-  const emprestimos = await buscarEmprestimosHoje(hoje);
+  const emprestimos = await buscarEmprestimos(hoje);
   const alugueis = await buscarAlugueis(hoje);
   const blocos = montarMensagem(hoje, emprestimos, alugueis, turno);
   const partes = dividirBlocos(blocos);
 
-  const empPend = emprestimos.filter(e => !e.mesAtualPago).length;
+  const empPend = emprestimos.hoje.filter(e => !e.mesAtualPago).length;
   const alugPend = alugueis.hoje.filter(i => !i.pago).length;
 
   // Não imprime o conteúdo da mensagem nem links para não expor dados de clientes nos logs públicos do Actions
-  console.log(`Mensagem gerada (turno: ${turno}, ${emprestimos.length} emp. hoje [${empPend} pendente(s)], ${alugueis.hoje.length} alug. hoje [${alugPend} pendente(s)], ${alugueis.atrasados.length} alug. atrasado(s), ${partes.length} parte(s)). Enviando para o Telegram...`);
+  console.log(`Mensagem gerada (turno: ${turno}, ${emprestimos.hoje.length} emp. hoje [${empPend} pendente(s)], ${emprestimos.atrasados.length} emp. atrasado(s), ${alugueis.hoje.length} alug. hoje [${alugPend} pendente(s)], ${alugueis.atrasados.length} alug. atrasado(s), ${partes.length} parte(s)). Enviando para o Telegram...`);
 
   for (const parte of partes) {
     const response = await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
@@ -528,6 +604,7 @@ if (require.main === module) {
     linkWhatsApp,
     escHtml,
     splitIdent,
+    mesLabel,
     montarMensagemWhatsAppEmp,
     montarMensagemWhatsAppAlug,
     montarMensagem,

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.14.3">
+<meta name="app-version" content="2026.12.14.4">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -481,7 +481,10 @@
         <div class="page-sub" id="imov-detail-sub"></div>
       </div>
     </div>
-    <button class="btn btn-danger btn-sm" id="imov-detail-del-btn">Excluir</button>
+    <div style="display:flex;gap:6px;flex-shrink:0">
+      <button class="icon-btn btn-sm" onclick="abrirEdicaoImov()">Editar</button>
+      <button class="btn btn-danger btn-sm" id="imov-detail-del-btn">Excluir</button>
+    </div>
   </div>
   <div id="imov-detail-body"></div>
 </div>
@@ -696,6 +699,23 @@
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('imov')">Cancelar</button>
       <button class="btn btn-brand" onclick="salvarImov()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR IMÓVEL -->
+<div id="modal-imov-edit" class="modal-overlay hidden">
+  <div class="modal">
+    <h2>Editar imóvel</h2>
+    <div class="field"><label for="ie-end">Endereço / identificação *</label><input id="ie-end" type="text"></div>
+    <div class="field"><label for="ie-inq">Nome do inquilino *</label><input id="ie-inq" type="text"></div>
+    <div class="field"><label for="ie-tel">Telefone com DDD</label><input id="ie-tel" type="tel" inputmode="numeric" placeholder="Ex: 71999998888"></div>
+    <div class="field"><label for="ie-valor">Valor do aluguel (R$) *</label><input id="ie-valor" type="number" inputmode="decimal" min="0" step="0.01"></div>
+    <div class="field"><label for="ie-dia">Dia de vencimento *</label><input id="ie-dia" type="number" inputmode="numeric" min="1" max="31"></div>
+    <div class="field"><label for="ie-inicio">Início do contrato *</label><input id="ie-inicio" type="date"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('imov-edit')">Cancelar</button>
+      <button class="btn btn-brand" onclick="salvarEdicaoImov()">Salvar alterações</button>
     </div>
   </div>
 </div>
@@ -1805,11 +1825,17 @@ function renderEmpDetail() {
       ${totParc > 0 ? `<div class="prog-wrap" style="margin-top:12px"><div class="prog-track" style="background:rgba(15,157,112,0.18)"><div class="prog-fill" style="width:${Math.min(100, Math.round(r.pagos.length / totParc * 100))}%"></div></div><span class="prog-txt">${r.pagos.length}/${totParc} (${Math.min(100, Math.round(r.pagos.length / totParc * 100))}%)</span></div>` : ''}
     </div>
 
-    ${e.quitado ? '' : `<div class="action-row">
+    ${e.quitado ? '' : (() => {
+      const waUrlEmp = urlWhatsApp(e.telefone, msgWhatsAppEmp(e));
+      const waBtn = waUrlEmp
+        ? `<a class="${devendo ? 'btn btn-wa btn-lg' : 'btn btn-wa-soft btn-lg'}" style="flex:1;min-width:170px" href="${esc(waUrlEmp)}" target="_blank" rel="noopener noreferrer">${WA_ICON_SVG}${devendo ? 'Cobrar no WhatsApp' : 'WhatsApp'}</a>`
+        : `<button class="btn btn-wa-soft btn-lg" style="flex:1;min-width:170px" onclick="abrirEdicao('ed-tel')">${WA_ICON_SVG}Cadastrar telefone (WhatsApp)</button>`;
+      return `<div class="action-row">
       <button class="btn btn-brand btn-xl" onclick="abrirPagamento()" ${devendo ? '' : 'disabled'}>Registrar pagamento</button>
-      ${btnWhatsAppHtml(urlWhatsApp(e.telefone, msgWhatsAppEmp(e)), devendo ? 'Cobrar no WhatsApp' : 'WhatsApp', devendo ? 'btn btn-wa btn-lg' : 'btn btn-wa-soft btn-lg')}
+      ${waBtn}
       <button class="btn btn-lg" onclick="abrirLancarMes()">+ Lançar mês</button>
-    </div>`}
+    </div>`;
+    })()}
 
     <div class="kpi-grid ${totParc > 0 ? '' : 'cols-3'}">
       <div class="kpi"><div class="kpi-label">Capital</div><div class="kpi-val" style="font-size:16px">${fmt(e.capital)}</div></div>
@@ -2130,7 +2156,7 @@ function renderEmpMes() {
 }
 
 // ── editar dados do cliente ──
-function abrirEdicao() {
+function abrirEdicao(focarId) {
   const e = DB.emprestimos.find(x => x.id === currentEmpId); if (!e) return;
   const { nome, resp } = splitIdent(e.identificacao);
   elx('ed-nome').value = nome; elx('ed-resp').value = resp; elx('ed-tel').value = e.telefone || '';
@@ -2140,6 +2166,7 @@ function abrirEdicao() {
   elx('ed-aplicar').checked = false;
   aoMudarModalidadeEdicao(); aoMudarValorEdicao();
   openModal('emp-edit');
+  if (focarId && elx(focarId)) setTimeout(() => elx(focarId).focus(), 50);
 }
 function aoMudarModalidadeEdicao() {
   marcarOpcoes('ed-mod-opcoes');
@@ -2379,7 +2406,9 @@ function renderImovDetail() {
       <div class="dh-val">${fmt(totalAtraso)}</div>
       <div class="dh-sub">${atrasados.length > 0 ? `${atrasados.length} ${atrasados.length === 1 ? 'mês vencido' : 'meses vencidos'} sem baixa` : 'Nenhuma mensalidade vencida em aberto.'}</div>
     </div>
-    ${waUrlImov ? `<div class="action-row">${btnWhatsAppHtml(waUrlImov, atrasados.length > 0 ? 'Cobrar no WhatsApp' : 'Enviar mensagem no WhatsApp', atrasados.length > 0 ? 'btn btn-wa btn-lg btn-block' : 'btn btn-wa-soft btn-lg btn-block')}</div>` : ''}
+    ${waUrlImov
+      ? `<div class="action-row">${btnWhatsAppHtml(waUrlImov, atrasados.length > 0 ? 'Cobrar no WhatsApp' : 'Enviar mensagem no WhatsApp', atrasados.length > 0 ? 'btn btn-wa btn-lg btn-block' : 'btn btn-wa-soft btn-lg btn-block')}</div>`
+      : `<div class="action-row"><button class="btn btn-wa-soft btn-lg btn-block" onclick="abrirEdicaoImov('ie-tel')">${WA_ICON_SVG}Cadastrar telefone para cobrar no WhatsApp</button></div>`}
     <div class="kpi-grid cols-3">
       <div class="kpi"><div class="kpi-label">Aluguel</div><div class="kpi-val" style="font-size:15.5px">${fmt(imov.valor)}</div></div>
       <div class="kpi"><div class="kpi-label">Vencimento</div><div class="kpi-val" style="font-size:15.5px">Dia ${esc(imov.dia)}</div></div>
@@ -2388,7 +2417,7 @@ function renderImovDetail() {
     <div class="detail-box" style="margin-bottom:16px">
       <div class="detail-row"><span>Inquilino</span><span>${esc(imov.inq)}</span></div>
       <div class="detail-row"><span>Endereço</span><span>${esc(imov.end)}</span></div>
-      ${imov.telefone ? `<div class="detail-row"><span>Telefone</span><span><a href="tel:${esc(imov.telefone)}" style="color:var(--brand-text);text-decoration:none">${esc(imov.telefone)}</a></span></div>` : ''}
+      <div class="detail-row"><span>Telefone</span><span>${imov.telefone ? `<a href="tel:${esc(imov.telefone)}" style="color:var(--brand-text);text-decoration:none">${esc(imov.telefone)}</a>` : '—'}</span></div>
       ${imov.ativo === false ? `<div class="detail-row"><span>Situação</span><span>Desligado${imov.fim ? ' (' + fmtDate(imov.fim) + ')' : ''}</span></div>` : ''}
       <div class="detail-row"><span>Início do contrato</span><span>${fmtDate(imov.inicio)}</span></div>
     </div>
@@ -2539,6 +2568,43 @@ async function salvarImov() {
     renderAlugStats(); renderAlug();
     aviso('Imóvel cadastrado.');
   } catch (e) { alert('Erro ao salvar: ' + e.message); }
+  loading(false);
+}
+
+function abrirEdicaoImov(focarId) {
+  const imov = DB.imoveis.find(i => i.id === currentImovId);
+  if (!imov) return;
+  elx('ie-end').value = imov.end || imov.endereco || '';
+  elx('ie-inq').value = imov.inq || '';
+  elx('ie-tel').value = imov.telefone || '';
+  elx('ie-valor').value = Number(imov.valor || 0);
+  elx('ie-dia').value = Number(imov.dia || 1);
+  elx('ie-inicio').value = String(imov.inicio || '').slice(0, 10);
+  openModal('imov-edit');
+  if (focarId && elx(focarId)) setTimeout(() => elx(focarId).focus(), 50);
+}
+
+async function salvarEdicaoImov() {
+  const imov = DB.imoveis.find(i => i.id === currentImovId);
+  if (!imov) return;
+  const end = elx('ie-end').value.trim();
+  const inq = elx('ie-inq').value.trim();
+  const tel = elx('ie-tel').value.replace(/\D/g, '');
+  const valor = r2(elx('ie-valor').value);
+  const dia = Math.trunc(Number(elx('ie-dia').value));
+  const inicio = elx('ie-inicio').value;
+  if (!end || !inq || !(valor > 0) || !(dia >= 1 && dia <= 31) || !inicio) {
+    return aviso('Preencha todos os campos obrigatórios.', 'erro');
+  }
+  loading(true);
+  try {
+    const patch = { endereco: end, inq, telefone: tel || null, valor, dia, inicio };
+    await sbUpdate('imoveis', imov.id, patch);
+    Object.assign(imov, patch, { end });
+    closeModal('imov-edit');
+    renderImovDetail(); renderAlugStats();
+    aviso('Imóvel atualizado.');
+  } catch (e) { erroAmigavel(e, 'Não foi possível atualizar o imóvel.'); }
   loading(false);
 }
 
