@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<meta name="app-version" content="2026.12.14.2">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -297,6 +298,9 @@
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   #toast.erro{background:#9E261C}
   @media(min-width:768px){#toast{bottom:26px}}
+
+  #update-banner{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:950;background:var(--text);color:var(--bg);border-radius:99px;padding:7px 8px 7px 15px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;box-shadow:var(--shadow-lg);max-width:calc(100vw - 24px)}
+  #update-banner button{border:none;background:var(--brand);color:#fff;font-weight:700;font-size:12.5px;padding:6px 12px;border-radius:99px;cursor:pointer;font-family:inherit;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -752,6 +756,11 @@
       <button class="btn btn-brand btn-lg" onclick="closeModal('instalar')">Entendi</button>
     </div>
   </div>
+</div>
+
+<div id="update-banner" class="hidden" role="status" aria-live="polite">
+  <span>Nova versão disponível</span>
+  <button type="button" onclick="aplicarAtualizacaoApp(true)">Atualizar</button>
 </div>
 
 <div id="toast"></div>
@@ -2578,10 +2587,122 @@ async function exportarBackupCSV(tipo) {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && authSession) {
-    renovarSessao(false).catch(() => {});
+  if (document.visibilityState === 'visible') {
+    if (authSession) renovarSessao(false).catch(() => {});
+    checarAtualizacaoApp(false);
   }
 });
+
+// ─── ATUALIZAÇÃO AUTOMÁTICA DO APP ───
+const APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '';
+const UPDATE_RELOAD_KEY = 'gf_last_auto_reload_v1';
+let swRegAtual = null;
+let versaoBaselineEtag = '';
+let checandoAtualizacao = false;
+let ultimoCheckMs = 0;
+
+function podeRecarregarAgora() {
+  const modalAberto = Boolean(document.querySelector('.modal-overlay:not(.hidden)'));
+  const carregando = !elx('loading-overlay').classList.contains('hidden');
+  const digitando = ['INPUT', 'TEXTAREA', 'SELECT'].includes(((document.activeElement && document.activeElement.tagName) || '').toUpperCase());
+  const digitandoLogin = elx('p-login').classList.contains('active') &&
+    Boolean((elx('l-email') && elx('l-email').value) || (elx('l-senha') && elx('l-senha').value));
+  return !modalAberto && !carregando && !digitando && !digitandoLogin;
+}
+
+function jaRecarregouRecentemente(assinatura) {
+  try {
+    const raw = sessionStorage.getItem(UPDATE_RELOAD_KEY);
+    if (!raw) return false;
+    const info = JSON.parse(raw);
+    return info && info.sig === assinatura && (Date.now() - Number(info.ts || 0)) < 60000;
+  } catch (_) { return false; }
+}
+
+function marcarRecarregamento(assinatura) {
+  try {
+    sessionStorage.setItem(UPDATE_RELOAD_KEY, JSON.stringify({ sig: assinatura, ts: Date.now() }));
+  } catch (_) {}
+}
+
+async function aplicarAtualizacaoApp(manual = false, assinatura = '') {
+  if (!manual && assinatura && jaRecarregouRecentemente(assinatura)) {
+    elx('update-banner').classList.remove('hidden');
+    return;
+  }
+  if (assinatura) marcarRecarregamento(assinatura);
+  try {
+    if ('caches' in window) {
+      const names = await caches.keys();
+      await Promise.all(names.map(async n => {
+        const c = await caches.open(n);
+        const reqs = await c.keys();
+        await Promise.all(reqs
+          .filter(r => {
+            const p = new URL(r.url).pathname;
+            return p.endsWith('/') || p.endsWith('/index.html');
+          })
+          .map(r => c.delete(r)));
+      }));
+    }
+  } catch (_) {}
+  window.location.reload();
+}
+
+function tratarNovaVersaoDetectada(assinatura) {
+  if (podeRecarregarAgora()) {
+    aplicarAtualizacaoApp(false, assinatura);
+  } else {
+    elx('update-banner').classList.remove('hidden');
+  }
+}
+
+async function checarAtualizacaoApp(forcar = false) {
+  if (!location.protocol.startsWith('http') || checandoAtualizacao) return;
+  const agora = Date.now();
+  if (!forcar && (agora - ultimoCheckMs) < 30000) return;
+  checandoAtualizacao = true;
+  ultimoCheckMs = agora;
+  try {
+    if (swRegAtual) swRegAtual.update().catch(() => {});
+    const res = await fetch('./index.html?_chk=' + agora, {
+      cache: 'no-store',
+      credentials: 'same-origin'
+    });
+    if (!res.ok) return;
+    const etag = res.headers.get('etag') || res.headers.get('last-modified') || '';
+    const texto = await res.text();
+    const m = texto.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
+    const versaoRemota = m ? m[1] : '';
+
+    if (APP_VERSION && versaoRemota && versaoRemota !== APP_VERSION) {
+      tratarNovaVersaoDetectada('v:' + versaoRemota);
+      return;
+    }
+    if (etag) {
+      if (!versaoBaselineEtag) {
+        versaoBaselineEtag = etag;
+      } else if (etag !== versaoBaselineEtag) {
+        tratarNovaVersaoDetectada('e:' + etag);
+      }
+    }
+  } catch (_) {
+    // Sem internet ou falha transitória — ignora silenciosamente
+  } finally {
+    checandoAtualizacao = false;
+  }
+}
+
+window.addEventListener('pageshow', e => {
+  if (e.persisted) checarAtualizacaoApp(true);
+});
+window.addEventListener('online', () => {
+  checarAtualizacaoApp(false);
+});
+setTimeout(() => checarAtualizacaoApp(true), 2500);
+setInterval(() => {
+  if (document.visibilityState === 'visible') checarAtualizacaoApp(false);
+}, 5 * 60 * 1000);
 
 // ─── MODO APP (PWA / iPHONE & ANDROID) ───
 let deferredInstallPrompt = null;
@@ -2643,8 +2764,14 @@ async function abrirInstalarApp() {
 
 atualizarBotoesInstalar();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const tinhaController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (tinhaController) tratarNovaVersaoDetectada('sw');
+  });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+      .then(reg => { swRegAtual = reg; })
+      .catch(() => {});
   });
 }
 
