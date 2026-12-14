@@ -184,7 +184,15 @@
   #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:13px 20px;border-radius:10px;font-size:15px;z-index:1000;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25)}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   #toast.erro{background:#8d2f12}
-  .home-actions{margin-top:2rem;display:flex;justify-content:center}
+  .login-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem}
+  .login-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:2rem 1.5rem;width:100%;max-width:380px;box-shadow:0 8px 30px rgba(0,0,0,.05)}
+  .login-logo{font-size:24px;font-weight:600;text-align:center;margin-bottom:4px;letter-spacing:-.4px}
+  .login-sub{font-size:13.5px;color:var(--text2);text-align:center;margin-bottom:1.5rem}
+  .login-card .field label{font-size:13px;color:var(--text);font-weight:500;margin-bottom:5px}
+  .login-card .field input{font-size:16px;padding:11px 12px;min-height:46px}
+  .login-erro{background:var(--red-bg);color:var(--red-text);border-radius:var(--radius);padding:10px 12px;font-size:13px;line-height:1.45;margin-bottom:1rem}
+  .home-actions{margin-top:2rem;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .home-user{margin-top:.85rem;font-size:12px;color:var(--text3);text-align:center}
   .backup-sec{background:var(--surface2);border-radius:var(--radius);padding:1rem;margin-bottom:1rem}
   .backup-sec h3{font-size:14px;font-weight:600;margin-bottom:4px}
   .backup-sec p{font-size:13px;color:var(--text2);line-height:1.45;margin-bottom:.85rem}
@@ -195,13 +203,36 @@
 <body>
 
 <!-- LOADING -->
-<div id="loading-overlay" class="hidden">
+<div id="loading-overlay">
   <div class="spinner"></div>
   <div class="loading-text">Carregando dados...</div>
 </div>
 
+<!-- LOGIN -->
+<div id="p-login" class="page">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo">💼 Gestão Financeira</div>
+      <div class="login-sub">Entre com sua conta autorizada</div>
+      <div id="login-erro" class="login-erro hidden"></div>
+      <form id="login-form" onsubmit="fazerLogin(event)">
+        <div class="field">
+          <label for="l-email">E-mail</label>
+          <input id="l-email" type="email" autocomplete="email" inputmode="email" required placeholder="seu@email.com">
+        </div>
+        <div class="field">
+          <label for="l-senha">Senha</label>
+          <input id="l-senha" type="password" autocomplete="current-password" required placeholder="••••••••">
+        </div>
+        <button class="btn btn-primary btn-lg" id="l-btn" type="submit" style="width:100%;margin-top:.5rem">Entrar</button>
+      </form>
+      <p class="dica" style="text-align:center;margin-top:1rem">O acesso fica salvo automaticamente neste aparelho.</p>
+    </div>
+  </div>
+</div>
+
 <!-- HOME -->
-<div id="p-home" class="page active">
+<div id="p-home" class="page">
   <div class="home-wrap">
     <div class="home-logo">💼 Gestão Financeira</div>
     <div class="home-sub">Selecione o módulo que deseja acessar</div>
@@ -217,7 +248,9 @@
     </div>
     <div class="home-actions">
       <button class="btn" onclick="abrirBackup()">💾 Exportar backup</button>
+      <button class="btn" onclick="sairConta()">🚪 Sair</button>
     </div>
+    <div id="home-user" class="home-user"></div>
   </div>
 </div>
 
@@ -516,21 +549,196 @@
 </div>
 
 <script>
-// ─── SUPABASE CONFIG ───
+// ─── SUPABASE CONFIG & AUTH ───
 const SUPA_URL = 'https://njxmkbottjywjggolott.supabase.co';
-const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5qeG1rYm90dGp5d2pnZ29sb3R0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxNTA4MzksImV4cCI6MjA5NDcyNjgzOX0.3OmlrwwnY37a5VuhGU9P_xn6Anw-MGuB8jhsXwq0S6M';
+const SUPA_KEY = 'sb_publishable_XBz3VVHcPYa9i36veI3z4A_VtBJGHx1';
+const AUTH_STORAGE_KEY = 'gf_auth_session_v1';
+let authSession = null;
+let refreshPromise = null;
 
-async function sbFetch(path, opts = {}) {
+function lerSessaoSalva() {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (s && s.access_token && s.refresh_token) return s;
+  } catch (_) {}
+  return null;
+}
+
+function salvarSessao(data) {
+  const agora = Math.floor(Date.now() / 1000);
+  const exp = data.expires_at ? Number(data.expires_at) : (agora + Number(data.expires_in || 3600));
+  authSession = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token,
+    expires_at: exp,
+    email: (data.user && data.user.email) || (authSession && authSession.email) || ''
+  };
+  try { localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authSession)); } catch (_) {}
+}
+
+function limparSessao() {
+  authSession = null;
+  try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (_) {}
+  DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], tabelasOk: false };
+  currentEmpId = null; currentAlugPagCtx = null; currentImovId = null;
+}
+
+function mostrarErroLogin(msg) {
+  const box = document.getElementById('login-erro');
+  if (!box) return;
+  box.textContent = msg || '';
+  box.classList.toggle('hidden', !msg);
+}
+
+function mostrarTelaLogin(msg) {
+  document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('p-login').classList.add('active');
+  mostrarErroLogin(msg || '');
+  loading(false);
+}
+
+function atualizarUsuarioTela() {
+  const el = document.getElementById('home-user');
+  if (el) el.textContent = (authSession && authSession.email) ? ('Conectado como ' + authSession.email) : '';
+}
+
+async function renovarSessao(forcar = false) {
+  if (!authSession || !authSession.refresh_token) throw new Error('AUTH_REQUIRED');
+  const agora = Math.floor(Date.now() / 1000);
+  if (!forcar && authSession.access_token && authSession.expires_at && agora < authSession.expires_at - 120) {
+    return authSession.access_token;
+  }
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const res = await fetch(SUPA_URL + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: { 'apikey': SUPA_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: authSession.refresh_token })
+      });
+      if (!res.ok) {
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
+          limparSessao();
+          throw new Error('AUTH_REQUIRED');
+        }
+        throw new Error('Falha temporária ao renovar sessão (' + res.status + ')');
+      }
+      const data = await res.json();
+      salvarSessao(data);
+      return authSession.access_token;
+    })().finally(() => { refreshPromise = null; });
+  }
+  return refreshPromise;
+}
+
+async function sairSilencioso(token) {
+  if (!token) return;
+  try {
+    await fetch(SUPA_URL + '/auth/v1/logout', {
+      method: 'POST',
+      headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + token }
+    });
+  } catch (_) {}
+}
+
+async function verificarAutorizacao() {
+  const rows = await sbFetch('usuarios_autorizados?select=user_id&limit=1');
+  return Array.isArray(rows) && rows.length > 0;
+}
+
+async function fazerLogin(ev) {
+  ev.preventDefault();
+  const email = (document.getElementById('l-email').value || '').trim();
+  const password = document.getElementById('l-senha').value || '';
+  if (!email || !password) return mostrarErroLogin('Preencha e-mail e senha.');
+
+  const btn = document.getElementById('l-btn');
+  btn.disabled = true;
+  btn.textContent = 'Entrando...';
+  mostrarErroLogin('');
+  try {
+    const res = await fetch(SUPA_URL + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { 'apikey': SUPA_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.access_token) {
+      const msgApi = String(data.error_description || data.msg || data.message || '');
+      if (/invalid login credentials/i.test(msgApi)) mostrarErroLogin('E-mail ou senha incorretos.');
+      else if (/email not confirmed/i.test(msgApi)) mostrarErroLogin('E-mail ainda não confirmado no Supabase.');
+      else mostrarErroLogin('Não foi possível entrar. Confira e-mail, senha e conexão.');
+      return;
+    }
+    salvarSessao(data);
+    loading(true);
+    const autorizado = await verificarAutorizacao();
+    if (!autorizado) {
+      await sairSilencioso(authSession && authSession.access_token);
+      limparSessao();
+      loading(false);
+      mostrarErroLogin('Esta conta não tem permissão para acessar este sistema.');
+      return;
+    }
+    document.getElementById('l-senha').value = '';
+    atualizarUsuarioTela();
+    await loadAll();
+    alugMesFiltro = today().slice(0, 7);
+    goTo('home');
+  } catch (e) {
+    console.error('Erro no login:', e);
+    mostrarErroLogin('Erro de conexão ao tentar entrar. Tente novamente.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Entrar';
+    loading(false);
+  }
+}
+
+async function sairConta() {
+  if (!confirm('Sair da sua conta neste aparelho?')) return;
+  loading(true);
+  const tok = authSession && authSession.access_token;
+  await sairSilencioso(tok);
+  limparSessao();
+  mostrarTelaLogin('');
+  aviso('Você saiu da conta.');
+}
+
+async function sbFetch(path, opts = {}, tentouRefresh = false) {
+  let token;
+  try {
+    token = await renovarSessao(false);
+  } catch (e) {
+    if (e && e.message === 'AUTH_REQUIRED') {
+      mostrarTelaLogin('Sua sessão expirou. Entre novamente.');
+    }
+    throw e;
+  }
+  const { headers: extraHeaders, prefer, ...restOpts } = opts;
   const res = await fetch(SUPA_URL + '/rest/v1/' + path, {
+    ...restOpts,
     headers: {
       'apikey': SUPA_KEY,
-      'Authorization': 'Bearer ' + SUPA_KEY,
+      'Authorization': 'Bearer ' + token,
       'Content-Type': 'application/json',
-      'Prefer': opts.prefer || 'return=representation',
-      ...opts.headers
-    },
-    ...opts
+      'Prefer': prefer || 'return=representation',
+      ...extraHeaders
+    }
   });
+  if (res.status === 401 && !tentouRefresh) {
+    try {
+      await renovarSessao(true);
+      return sbFetch(path, opts, true);
+    } catch (e) {
+      if (e && e.message === 'AUTH_REQUIRED') {
+        mostrarTelaLogin('Sua sessão expirou. Entre novamente.');
+      }
+      throw e;
+    }
+  }
   if (!res.ok) {
     const err = await res.text();
     throw new Error(err);
@@ -581,6 +789,7 @@ async function loadAll() {
 }
 
 function goTo(page) {
+  if (!authSession && page !== 'login') { mostrarTelaLogin(''); return; }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('p-' + page).classList.add('active');
   window.scrollTo(0, 0);
@@ -1825,11 +2034,45 @@ async function exportarBackupCSV(tipo) {
   }
 }
 
+// Mantém o token sempre atualizado ao voltar para a aba/app no celular
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && authSession) {
+    renovarSessao(false).catch(() => {});
+  }
+});
+
 // Inicializar
 (async () => {
-  await loadAll();
-  alugMesFiltro = today().slice(0,7);
-  loading(false);
+  authSession = lerSessaoSalva();
+  if (!authSession) {
+    mostrarTelaLogin('');
+    return;
+  }
+  loading(true);
+  try {
+    await renovarSessao(false);
+    const autorizado = await verificarAutorizacao();
+    if (!autorizado) {
+      await sairSilencioso(authSession && authSession.access_token);
+      limparSessao();
+      mostrarTelaLogin('Esta conta não tem permissão para acessar este sistema.');
+      return;
+    }
+    atualizarUsuarioTela();
+    await loadAll();
+    alugMesFiltro = today().slice(0, 7);
+    goTo('home');
+  } catch (e) {
+    if (e && e.message === 'AUTH_REQUIRED') {
+      mostrarTelaLogin('Sua sessão expirou. Entre novamente.');
+    } else {
+      atualizarUsuarioTela();
+      goTo('home');
+      aviso('Sem conexão com o banco. Recarregue quando a internet voltar.', 'erro');
+    }
+  } finally {
+    loading(false);
+  }
 })();
 </script>
 

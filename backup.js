@@ -1,10 +1,11 @@
 // Backup semanal automático: lê todas as tabelas do Supabase (somente leitura)
 // e envia um arquivo JSON completo para o Telegram.
 
-const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN;
-const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
-const SUPA_URL = process.env.SUPA_URL || 'https://njxmkbottjywjggolott.supabase.co';
-const SUPA_KEY = process.env.SUPA_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5qeG1rYm90dGp5d2pnZ29sb3R0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxNTA4MzksImV4cCI6MjA5NDcyNjgzOX0.3OmlrwwnY37a5VuhGU9P_xn6Anw-MGuB8jhsXwq0S6M';
+const TELEGRAM_TOKEN = (process.env.TELEGRAM_TOKEN || '').trim();
+const TELEGRAM_CHAT_ID = (process.env.TELEGRAM_CHAT_ID || '').trim();
+const SUPA_URL = (process.env.SUPA_URL || 'https://njxmkbottjywjggolott.supabase.co').trim();
+const SUPA_KEY = (process.env.SUPA_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5qeG1rYm90dGp5d2pnZ29sb3R0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxNTA4MzksImV4cCI6MjA5NDcyNjgzOX0.3OmlrwwnY37a5VuhGU9P_xn6Anw-MGuB8jhsXwq0S6M').trim();
+const USA_CHAVE_SECRETA = Boolean((process.env.SUPA_KEY || '').trim());
 
 const TABELAS = [
   'emprestimos',
@@ -16,12 +17,12 @@ const TABELAS = [
 
 // ─── Supabase (somente leitura) ─────────────────────────────
 async function sb(path) {
+  const headers = { apikey: SUPA_KEY };
+  // Chaves modernas sb_secret_* / sb_publishable_* não são JWT e devem ir apenas no header apikey
+  if (!SUPA_KEY.startsWith('sb_')) headers.Authorization = `Bearer ${SUPA_KEY}`;
   const res = await fetch(`${SUPA_URL}/rest/v1/${path}`, {
     method: 'GET',
-    headers: {
-      apikey: SUPA_KEY,
-      Authorization: `Bearer ${SUPA_KEY}`
-    }
+    headers
   });
   const texto = await res.text();
   if (!res.ok) throw new Error(`Supabase GET ${path.split('?')[0]} -> ${res.status}: ${texto}`);
@@ -51,7 +52,7 @@ function hojeEmBahia() {
 
 // ─── Principal ──────────────────────────────────────────────
 async function run() {
-  console.log('Iniciando geração do backup semanal...');
+  console.log(`Iniciando geração do backup semanal (autenticação: ${USA_CHAVE_SECRETA ? 'GitHub Secret SUPA_KEY' : 'fallback público'})...`);
   if (!TELEGRAM_TOKEN || !TELEGRAM_CHAT_ID) {
     console.error('ERRO: As chaves do Telegram não foram encontradas no GitHub Secrets!');
     process.exit(1);
