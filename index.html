@@ -322,6 +322,9 @@
     <button class="tab" onclick="alugTab('historico',this)">Histórico</button>
     <button class="tab" onclick="alugTab('atrasados',this)">Atrasados</button>
   </div>
+  <div class="toolbar" id="alug-toolbar">
+    <input class="search-input" style="font-size:16px;padding:11px 14px" type="text" id="alug-search" placeholder="Buscar pelo inquilino ou endereço..." oninput="renderAlug()">
+  </div>
   <div id="alug-body"></div>
 </div>
 
@@ -1745,6 +1748,16 @@ function ordenarImoveisPorDia(lista) {
   return lista.slice().sort((a, b) => (Number(a.dia) - Number(b.dia)) || String(a.inq || '').localeCompare(String(b.inq || ''), 'pt-BR'));
 }
 
+function filtrarImovBusca(lista) {
+  const q = (elx('alug-search') ? elx('alug-search').value : '').toLowerCase().trim();
+  if (!q) return lista;
+  return lista.filter(i =>
+    String(i.inq || '').toLowerCase().includes(q) ||
+    String(i.end || i.endereco || '').toLowerCase().includes(q) ||
+    String(i.telefone || '').includes(q)
+  );
+}
+
 // Retorna true quando o mês já atingiu o dia de vencimento (meses anteriores ou dia atual >= dia do vencimento).
 function mesVenceuImov(imov, mes) {
   const h = hojeISO();
@@ -1817,8 +1830,8 @@ function getPendentesImov(imov) {
 }
 
 function renderImoveis(el) {
-  const list = ordenarImoveisPorDia(DB.imoveis);
-  if (!list.length) { el.innerHTML='<div class="empty"><div class="empty-icon">🏚</div>Nenhum imóvel cadastrado</div>'; return; }
+  const list = filtrarImovBusca(ordenarImoveisPorDia(DB.imoveis));
+  if (!list.length) { el.innerHTML='<div class="empty"><div class="empty-icon">🏚</div>Nenhum imóvel encontrado</div>'; return; }
   el.innerHTML = '<div class="card-list">'+list.map(i => {
     const atrasados = getAtrasadosImov(i);
     return `<div class="item-card" onclick="openImovDetail('${i.id}')">
@@ -1836,11 +1849,12 @@ function renderImoveis(el) {
 }
 
 function renderAtrasadosAlug(el) {
-  const atrasados = ordenarImoveisPorDia(DB.imoveis)
+  const atrasados = filtrarImovBusca(ordenarImoveisPorDia(DB.imoveis))
     .map(i => ({ i, atr: getAtrasadosImov(i) }))
     .filter(x => x.atr.length > 0);
   if (!atrasados.length) {
-    el.innerHTML = '<div class="empty"><div class="empty-icon">✅</div>Nenhum aluguel em atraso</div>';
+    const q = (elx('alug-search') ? elx('alug-search').value : '').trim();
+    el.innerHTML = `<div class="empty"><div class="empty-icon">${q ? '🔍' : '✅'}</div>${q ? 'Nenhum inquilino atrasado encontrado' : 'Nenhum aluguel em atraso'}</div>`;
     return;
   }
   const somaTotal = r2(atrasados.reduce((s, x) => s + x.atr.length * Number(x.i.valor), 0));
@@ -1959,7 +1973,7 @@ function renderPagMes(el) {
   mesesOpts.reverse();
   if (!alugMesFiltro || alugMesFiltro > atual) alugMesFiltro = atual;
   const mesF = alugMesFiltro.slice(0,7);
-  const imoveis = DB.imoveis.filter(i => i.ativo!==false && i.inicio.slice(0,7)<=mesF);
+  const imoveis = filtrarImovBusca(DB.imoveis.filter(i => i.ativo!==false && i.inicio.slice(0,7)<=mesF));
   const naoPagos = imoveis.filter(i => !DB.alugPags.find(p => p.imovelId===i.id && p.mes===mesF && p.pago));
   const atrasadosMes = ordenarImoveisPorDia(naoPagos.filter(i => mesVenceuImov(i, mesF)));
   const aVencerMes = ordenarImoveisPorDia(naoPagos.filter(i => !mesVenceuImov(i, mesF)));
@@ -2012,8 +2026,19 @@ async function estornarAlugPagMes(imovelId, mes) {
 }
 
 function renderHistAlug(el) {
-  const sorted = DB.alugPags.filter(p=>p.pago).slice().sort((a,b)=>b.mes.localeCompare(a.mes));
-  if (!sorted.length) { el.innerHTML='<div class="empty"><div class="empty-icon">📋</div>Nenhum pagamento registrado</div>'; return; }
+  const q = (elx('alug-search') ? elx('alug-search').value : '').toLowerCase().trim();
+  let sorted = DB.alugPags.filter(p=>p.pago).slice().sort((a,b)=>b.mes.localeCompare(a.mes));
+  if (q) {
+    sorted = sorted.filter(p => {
+      const imov = DB.imoveis.find(i => i.id === p.imovelId);
+      return imov && (
+        String(imov.inq || '').toLowerCase().includes(q) ||
+        String(imov.end || imov.endereco || '').toLowerCase().includes(q) ||
+        String(imov.telefone || '').includes(q)
+      );
+    });
+  }
+  if (!sorted.length) { el.innerHTML=`<div class="empty"><div class="empty-icon">📋</div>${q ? 'Nenhum pagamento encontrado para essa busca' : 'Nenhum pagamento registrado'}</div>`; return; }
   const byMes={};
   sorted.forEach(p => { if(!byMes[p.mes]) byMes[p.mes]=[]; byMes[p.mes].push(p); });
   const meses=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
