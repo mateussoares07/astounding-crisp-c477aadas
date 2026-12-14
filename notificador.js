@@ -4,8 +4,7 @@
 const TELEGRAM_TOKEN = (process.env.TELEGRAM_TOKEN || '').trim();
 const TELEGRAM_CHAT_ID = (process.env.TELEGRAM_CHAT_ID || '').trim();
 const SUPA_URL = (process.env.SUPA_URL || 'https://njxmkbottjywjggolott.supabase.co').trim();
-const SUPA_KEY = (process.env.SUPA_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5qeG1rYm90dGp5d2pnZ29sb3R0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxNTA4MzksImV4cCI6MjA5NDcyNjgzOX0.3OmlrwwnY37a5VuhGU9P_xn6Anw-MGuB8jhsXwq0S6M').trim();
-const USA_CHAVE_SECRETA = Boolean((process.env.SUPA_KEY || '').trim());
+const SUPA_KEY = (process.env.SUPA_KEY || '').trim();
 
 // ─── Supabase ───────────────────────────────────────────────
 async function sb(path, { method = 'GET', body, prefer } = {}) {
@@ -271,9 +270,13 @@ function dividir(texto, max = 3800) {
 
 // ─── Principal ──────────────────────────────────────────────
 async function run() {
-  console.log(`Iniciando a leitura da base de dados (autenticação: ${USA_CHAVE_SECRETA ? 'GitHub Secret SUPA_KEY' : 'fallback público'})...`);
+  console.log('Iniciando a leitura da base de dados...');
   if (!TELEGRAM_TOKEN || !TELEGRAM_CHAT_ID) {
     console.error('ERRO: As chaves do Telegram não foram encontradas no GitHub Secrets!');
+    process.exit(1);
+  }
+  if (!SUPA_KEY) {
+    console.error('ERRO: A chave SUPA_KEY não foi encontrada no GitHub Secrets!');
     process.exit(1);
   }
 
