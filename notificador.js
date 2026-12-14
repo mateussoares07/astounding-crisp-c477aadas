@@ -89,15 +89,22 @@ async function garantirMeses(emprestimosAtivos, hoje) {
 
   for (const e of emprestimosAtivos) {
     if (e.congelado || !(r2(e.valor_cobranca) > 0)) continue;
-    const inicioData = inicioCobrancaEmp(e, porEmp.get(e.id) || [], hojeISO);
+    const mesesEmp = porEmp.get(e.id) || [];
+    const totParc = (e.modalidade === 'PARCELADO' && Number(e.total_parcelas) > 0) ? Number(e.total_parcelas) : 0;
+    if (totParc > 0 && mesesEmp.length >= totParc) continue;
+
+    const inicioData = inicioCobrancaEmp(e, mesesEmp, hojeISO);
     let c = { ano: Number(inicioData.slice(0, 4)), mes: Number(inicioData.slice(5, 7)) };
+    let criadasCli = 0;
     while (c.ano < hoje.ano || (c.ano === hoje.ano && c.mes <= hoje.mes)) {
+      if (totParc > 0 && (mesesEmp.length + criadasCli) >= totParc) break;
       const dataVenc = `${c.ano}-${pad2(c.mes)}-${pad2(vencimentoNoMes(e.dia_cobranca, c.ano, c.mes))}`;
       const chave = `${e.id}|${c.ano}-${pad2(c.mes)}`;
       if (dataVenc >= inicioData && dataVenc <= hojeISO && !chaves.has(chave)) {
         novas.push({ emprestimo_id: e.id, competencia: `${c.ano}-${pad2(c.mes)}-01`, valor_devido: r2(e.valor_cobranca), valor_pago: 0 });
         chaves.add(chave);
         idsAtualizados.add(e.id);
+        criadasCli++;
       }
       c = addMes(c.ano, c.mes, 1);
     }
@@ -175,23 +182,28 @@ async function buscarEmprestimosHoje(hoje) {
 
   const resultado = [];
   for (const e of doDia) {
-    let atraso, total, mesAtualPago = false;
+    const totParc = (e.modalidade === 'PARCELADO' && Number(e.total_parcelas) > 0) ? Number(e.total_parcelas) : 0;
+    let atraso, total, mesAtualPago = false, parcelaInfo = '';
     if (temMeses) {
-      const doEmp = meses.filter(m => m.emprestimo_id === e.id);
+      const doEmp = meses.filter(m => m.emprestimo_id === e.id).sort((a, b) => String(a.competencia).localeCompare(String(b.competencia)));
       const emAberto = doEmp.filter(m => r2(m.valor_devido - m.valor_pago) > 0.004);
       total = r2(emAberto.reduce((s, m) => s + (m.valor_devido - m.valor_pago), 0));
-      const linhaHoje = doEmp.find(m => String(m.competencia).slice(0, 7) === competenciaHoje);
+      const idxHoje = doEmp.findIndex(m => String(m.competencia).slice(0, 7) === competenciaHoje);
+      const linhaHoje = idxHoje >= 0 ? doEmp[idxHoje] : null;
+      // Mantém os campos de resumo da tabela "emprestimos" em dia.
+      await sincronizarResumo(e.id, emAberto, total);
+      // Se for parcelado e todas as parcelas já foram geradas antes deste mês, não há nova cobrança hoje.
+      if (totParc > 0 && !linhaHoje && doEmp.length >= totParc) continue;
+      if (totParc > 0 && idxHoje >= 0) parcelaInfo = ` (${idxHoje + 1}/${totParc})`;
       mesAtualPago = !!linhaHoje && r2(linhaHoje.valor_devido - linhaHoje.valor_pago) <= 0.004;
       // Atraso = o que ficou de meses ANTERIORES (a cobrança de hoje já aparece no valor principal).
       atraso = r2(emAberto.filter(m => String(m.competencia).slice(0, 7) < competenciaHoje)
                           .reduce((s, m) => s + (m.valor_devido - m.valor_pago), 0));
-      // Mantém os campos de resumo da tabela "emprestimos" em dia.
-      await sincronizarResumo(e.id, emAberto, total);
     } else {
       atraso = r2(e.saldo_devedor_juros);
       total = r2(atraso + Number(e.valor_cobranca));
     }
-    resultado.push({ identificacao: e.identificacao, capital: Number(e.capital), cobranca: Number(e.valor_cobranca), atraso, total, mesAtualPago });
+    resultado.push({ identificacao: e.identificacao, capital: Number(e.capital), cobranca: Number(e.valor_cobranca), atraso, total, mesAtualPago, parcelaInfo });
   }
   return resultado.sort((a, b) => a.identificacao.localeCompare(b.identificacao, 'pt-BR'));
 }
@@ -228,7 +240,7 @@ function montarMensagem(hoje, emprestimos, alugueis) {
     emprestimos.forEach(e => {
       m += `- ${e.identificacao}\n`;
       m += `   Capital: ${brl(e.capital)}\n`;
-      m += `   Parcela do mês: ${brl(e.cobranca)}${e.mesAtualPago ? ' (já paga)' : ''}\n`;
+      m += `   Parcela do mês${e.parcelaInfo || ''}: ${brl(e.cobranca)}${e.mesAtualPago ? ' (já paga)' : ''}\n`;
       m += `   Total devendo (com esta parcela): ${brl(e.total)}`;
       if (e.atraso > 0) m += ` (atrasado de meses anteriores: ${brl(e.atraso)})`;
       m += `\n`;

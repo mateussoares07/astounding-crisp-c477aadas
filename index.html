@@ -378,6 +378,11 @@
       <label for="e-valor-cob" id="e-valor-cob-label">Valor do juros por mês (R$) *</label>
       <input id="e-valor-cob" type="number" inputmode="decimal" min="0" step="0.01" oninput="previaNovo()">
     </div>
+    <div class="field hidden" id="e-parcelas-box">
+      <label for="e-parcelas">Quantas parcelas ao todo? <span style="font-weight:400;color:var(--text2)">(ex: 5)</span></label>
+      <input id="e-parcelas" type="number" inputmode="numeric" min="1" max="120" step="1" placeholder="Ex: 5">
+      <div class="dica">Quando todas forem pagas, o empréstimo encerra automaticamente.</div>
+    </div>
 
     <div class="passo"><span>4</span>Ele está devendo algum mês?</div>
     <div class="opcoes" id="e-dev-opcoes">
@@ -470,6 +475,11 @@
     <div class="field">
       <label for="ed-valor-cob" id="ed-valor-label">Valor do juros por mês (R$) *</label>
       <input id="ed-valor-cob" type="number" inputmode="decimal" min="0" step="0.01" oninput="aoMudarValorEdicao()">
+    </div>
+    <div class="field hidden" id="ed-parcelas-box">
+      <label for="ed-parcelas">Quantas parcelas ao todo? <span style="font-weight:400;color:var(--text2)">(ex: 5)</span></label>
+      <input id="ed-parcelas" type="number" inputmode="numeric" min="1" max="120" step="1" placeholder="Ex: 5">
+      <div class="dica">Quando todas forem pagas, o empréstimo encerra automaticamente.</div>
     </div>
     <label class="opcao hidden" id="ed-aplicar-box">
       <input type="checkbox" id="ed-aplicar">
@@ -987,6 +997,31 @@ function inicioCobrancaEmp(e) {
   return /^\d{4}-\d{2}-\d{2}$/.test(inicioData) ? inicioData : '';
 }
 
+function totalParcelasDe(e) {
+  return (e && e.modalidade === 'PARCELADO' && Number(e.total_parcelas) > 0) ? Number(e.total_parcelas) : 0;
+}
+
+// Encerra automaticamente contratos PARCELADO quando todas as parcelas estiverem pagas,
+// ou reabre caso um pagamento seja desfeito.
+async function verificarQuitacaoParcelado(id) {
+  const e = DB.emprestimos.find(x => x.id === id);
+  const tot = totalParcelasDe(e);
+  if (!e || !tot || !DB.tabelasOk) return false;
+  const r = resumoEmp(e.id);
+  const concluiu = r.pagos.length >= tot && r.abertos.length === 0;
+  if (concluiu && !e.quitado) {
+    await sbUpdate('emprestimos', e.id, { quitado: true });
+    e.quitado = true;
+    return 'quitado';
+  }
+  if (!concluiu && e.quitado) {
+    await sbUpdate('emprestimos', e.id, { quitado: false });
+    e.quitado = false;
+    return 'reaberto';
+  }
+  return false;
+}
+
 // Garante que todos os meses vencidos a partir do início da cobrança existam,
 // sem nunca alterar meses já existentes nem pagamentos registrados.
 async function garantirMesesVencidos() {
@@ -996,6 +1031,10 @@ async function garantirMesesVencidos() {
 
   for (const e of DB.emprestimos) {
     if (e.quitado || e.congelado || !(r2(e.valor_cobranca) > 0)) continue;
+    const totParc = totalParcelasDe(e);
+    const qtdExistente = DB.meses.filter(m => m.emprestimo_id === e.id).length;
+    if (totParc > 0 && qtdExistente >= totParc) continue;
+
     const inicioData = inicioCobrancaEmp(e);
     if (!inicioData) continue;
 
@@ -1004,6 +1043,7 @@ async function garantirMesesVencidos() {
 
     const novosCli = [];
     while (cursor <= mesAtual) {
+      if (totParc > 0 && (qtdExistente + novosCli.length) >= totParc) break;
       const diaVenc = Math.min(Number(e.dia_cobranca) || 1, ultimoDiaDoMes(cursor));
       const venc = cursor + '-' + String(diaVenc).padStart(2, '0');
       if (venc >= inicioData && venc <= hoje) {
@@ -1058,7 +1098,7 @@ const modalidadeEscolhida = () => document.querySelector('input[name="e-mod"]:ch
 const devendoEscolhido = () => document.querySelector('input[name="e-dev"]:checked').value === 'sim';
 
 function abrirNovoEmp() {
-  ['e-nome','e-resp','e-tel','e-capital','e-dia','e-valor-cob','e-de','e-ate','e-pago'].forEach(i => elx(i).value = '');
+  ['e-nome','e-resp','e-tel','e-capital','e-dia','e-valor-cob','e-parcelas','e-de','e-ate','e-pago'].forEach(i => elx(i).value = '');
   document.querySelector('input[name="e-mod"][value="JUROS_SIMPLES"]').checked = true;
   document.querySelector('input[name="e-dev"][value="nao"]').checked = true;
   e_ateManual = false;
@@ -1067,8 +1107,10 @@ function abrirNovoEmp() {
 }
 function aoMudarModalidade() {
   marcarOpcoes('e-mod-opcoes');
-  elx('e-valor-cob-label').textContent = modalidadeEscolhida() === 'JUROS_SIMPLES'
-    ? 'Valor do juros por mês (R$) *' : 'Valor de cada parcela (R$) *';
+  const parc = modalidadeEscolhida() === 'PARCELADO';
+  elx('e-valor-cob-label').textContent = parc
+    ? 'Valor de cada parcela (R$) *' : 'Valor do juros por mês (R$) *';
+  elx('e-parcelas-box').classList.toggle('hidden', !parc);
   previaNovo();
 }
 function aoMudarDia() {
@@ -1111,10 +1153,13 @@ async function salvarEmp() {
   const telefone = elx('e-tel').value.replace(/\D/g, '');
   const capital = r2(elx('e-capital').value), dia = Math.trunc(Number(elx('e-dia').value));
   const valor = r2(elx('e-valor-cob').value), modalidade = modalidadeEscolhida();
+  const parcRaw = (elx('e-parcelas').value || '').trim();
+  const totalParcelas = (modalidade === 'PARCELADO' && parcRaw) ? Math.trunc(Number(parcRaw)) : null;
   if (!nome) return aviso('Escreva o nome de quem pegou o empréstimo.', 'erro');
   if (!(capital > 0)) return aviso('Escreva o valor emprestado.', 'erro');
   if (!(dia >= 1 && dia <= 31)) return aviso('O dia do vencimento precisa ser de 1 a 31.', 'erro');
   if (!(valor > 0)) return aviso('Escreva o valor que ele paga por mês.', 'erro');
+  if (totalParcelas !== null && !(totalParcelas >= 1 && totalParcelas <= 120)) return aviso('A quantidade de parcelas precisa ser entre 1 e 120.', 'erro');
 
   const devendo = devendoEscolhido();
   let meses = [], pago = 0;
@@ -1123,6 +1168,7 @@ async function salvarEmp() {
     const p = lerPeriodoNovo();
     if (p.erro) return aviso(p.erro, 'erro');
     meses = p.meses; pago = r2(elx('e-pago').value);
+    if (totalParcelas !== null && meses.length > totalParcelas) return aviso('O número de meses atrasados é maior que o total de parcelas.', 'erro');
     if (pago > r2(valor * meses.length)) return aviso('O valor já pago é maior que o total dos meses atrasados.', 'erro');
   }
 
@@ -1131,7 +1177,7 @@ async function salvarEmp() {
   try {
     const res = await sbInsert('emprestimos', {
       identificacao: montarIdent(nome, resp), telefone, capital, dia_cobranca: dia, valor_cobranca: valor,
-      modalidade, meses_em_atraso: '', pagamento_parcial: 0, saldo_devedor_juros: 0, quitado: false
+      modalidade, total_parcelas: totalParcelas, meses_em_atraso: '', pagamento_parcial: 0, saldo_devedor_juros: 0, quitado: false
     });
     novo = res[0];
     DB.emprestimos.push(novo);
@@ -1155,6 +1201,7 @@ async function salvarEmp() {
         DB.pagamentos.push(...pg);
       }
       await sincronizarEmp(novo.id);
+      await verificarQuitacaoParcelado(novo.id);
     }
     closeModal('emp');
     aviso('Empréstimo cadastrado.');
@@ -1225,6 +1272,17 @@ function renderEmp() {
       lado = saldo > 0.004 ? `<small>Está devendo</small><strong>${fmt(saldo)}</strong>` : '<span class="em-dia">Em dia</span>';
     }
     const modTxt = e.modalidade === 'PARCELADO' ? 'Parcelas fixas' : 'Só juros';
+    const totParc = totalParcelasDe(e);
+    let pagTxt;
+    if (e.congelado && !e.quitado) {
+      pagTxt = 'Juros <strong>congelados</strong>';
+    } else if (totParc > 0) {
+      const pagas = DB.tabelasOk ? resumoEmp(e.id).pagos.length : 0;
+      const restam = Math.max(0, totParc - pagas);
+      pagTxt = `Parcelas <strong>${pagas}/${totParc}</strong> de <strong>${fmt(e.valor_cobranca)}</strong>${!e.quitado ? ` <span style="color:var(--text3)">(${restam === 1 ? 'falta 1' : 'faltam ' + restam})</span>` : ''}`;
+    } else {
+      pagTxt = `Paga por mês <strong>${fmt(e.valor_cobranca)}</strong> <span style="color:var(--text3)">(${modTxt})</span>`;
+    }
     return `<div class="emp-card" onclick="openDetail('${e.id}')">
       <div class="emp-card-top">
         <div><div class="emp-nome">${esc(nome)}</div>${resp ? `<div class="emp-sub">Responsável: ${esc(resp)}</div>` : ''}</div>
@@ -1232,7 +1290,7 @@ function renderEmp() {
       </div>
       <div class="emp-meta">
         <span>Vence dia <strong>${esc(e.dia_cobranca)}</strong></span>
-        <span>${e.congelado && !e.quitado ? 'Juros <strong>congelados</strong>' : `Paga por mês <strong>${fmt(e.valor_cobranca)}</strong> <span style="color:var(--text3)">(${modTxt})</span>`}</span>
+        <span>${pagTxt}</span>
         <span>Emprestado <strong>${fmt(e.capital)}</strong></span>
       </div>
     </div>`;
@@ -1262,26 +1320,34 @@ function renderEmpDetail() {
   const pags = DB.pagamentos.filter(p => p.emprestimo_id === e.id)
     .sort((a, b) => b.data_pagamento.localeCompare(a.data_pagamento) || String(b.created_at || '').localeCompare(String(a.created_at || '')));
   const devendo = r.total > 0.004;
+  const totParc = totalParcelasDe(e);
+  const restamParc = totParc > 0 ? Math.max(0, totParc - r.pagos.length) : 0;
+  const numParcMap = new Map(r.ms.map((m, idx) => [m.id, idx + 1]));
   const cls = e.quitado ? 'quitado' : devendo ? 'devendo' : 'emdia';
   const rotulo = e.quitado ? 'Empréstimo quitado' : devendo ? 'Total que está devendo' : 'Está em dia';
-  const sub = e.quitado ? 'Este empréstimo foi encerrado.'
+  const sub = e.quitado ? (totParc > 0 ? `Todas as ${totParc} parcelas foram concluídas.` : 'Este empréstimo foi encerrado.')
     : devendo ? `${r.abertos.length} ${r.abertos.length === 1 ? 'mês em aberto' : 'meses em aberto'}: ${esc(textoMeses(r.abertos.map(m => m.competencia)))}`
-    : 'Nenhum mês em aberto.';
-  const modTxt = e.modalidade === 'PARCELADO' ? 'Parcelas fixas' : 'Só os juros todo mês';
+    : (totParc > 0 ? `Nenhum mês em aberto · ${r.pagos.length} de ${totParc} parcelas pagas (${restamParc === 1 ? 'falta 1' : 'faltam ' + restamParc}).` : 'Nenhum mês em aberto.');
+  const modTxt = totParc > 0 ? `Parcelas fixas (${totParc}× de ${fmt(e.valor_cobranca)})`
+    : (e.modalidade === 'PARCELADO' ? 'Parcelas fixas' : 'Só os juros todo mês');
   const aberto = m => {
     const f = falta(m), pagou = Number(m.valor_pago) > 0.004;
     const podeRemover = !pagou && !geradoPeloRobo(e, m);
+    const tagParc = totParc > 0 ? ` <span style="font-weight:400;font-size:13px;color:var(--text2)">· Parcela ${numParcMap.get(m.id)}/${totParc}</span>` : '';
     return `<div class="mes-row">
-      <div><div class="mes-nome">${esc(mesLabel(m.competencia))}</div>
+      <div><div class="mes-nome">${esc(mesLabel(m.competencia))}${tagParc}</div>
         <div class="mes-sub">Cobrança ${fmt(m.valor_devido)}${pagou ? ` · já pagou ${fmt(m.valor_pago)}` : ''}</div></div>
       <div class="mes-dir"><span class="chip ${pagou ? 'chip-parcial' : 'chip-aberto'}">${pagou ? 'Pagou parte' : 'Em aberto'}</span>
         <div class="mes-falta">Falta ${fmt(f)}</div>
         ${(empEditarMeses && podeRemover) ? `<div style="margin-top:6px"><button class="btn btn-danger btn-sm" onclick="removerMes('${m.id}')">Remover este mês</button></div>` : ''}</div>
     </div>`;
   };
-  const pagoRow = m => `<div class="mes-row pago">
-      <div><div class="mes-nome" style="font-size:15px">${esc(mesLabel(m.competencia))}</div><div class="mes-sub">Cobrança ${fmt(m.valor_devido)}</div></div>
+  const pagoRow = m => {
+    const tagParc = totParc > 0 ? ` <span style="font-weight:400;font-size:12.5px;color:var(--text2)">· Parcela ${numParcMap.get(m.id)}/${totParc}</span>` : '';
+    return `<div class="mes-row pago">
+      <div><div class="mes-nome" style="font-size:15px">${esc(mesLabel(m.competencia))}${tagParc}</div><div class="mes-sub">Cobrança ${fmt(m.valor_devido)}</div></div>
       <div class="mes-dir"><span class="chip chip-pago">Pago</span></div></div>`;
+  };
 
   body.innerHTML = `
     ${(!e.quitado && e.congelado) ? `<div class="banner-info"><b>❄️ Juros congelados${e.congelado_em ? ' desde ' + fmtDate(e.congelado_em) : ''}:</b> novos meses não estão mais sendo somados e o robô do Telegram não cobra este cliente. Você ainda pode registrar pagamentos para abater o saldo em aberto.</div>` : ''}
@@ -1294,6 +1360,7 @@ function renderEmpDetail() {
       <div class="stat-card"><div class="stat-label">Valor emprestado</div><div class="stat-val">${fmt(e.capital)}</div></div>
       <div class="stat-card"><div class="stat-label">${e.modalidade === 'PARCELADO' ? 'Parcela' : 'Juros por mês'}</div><div class="stat-val">${fmt(e.valor_cobranca)}</div></div>
       <div class="stat-card"><div class="stat-label">Vence todo dia</div><div class="stat-val">${esc(e.dia_cobranca)}</div></div>
+      ${totParc > 0 ? `<div class="stat-card"><div class="stat-label">Parcelas pagas</div><div class="stat-val" style="color:${r.pagos.length >= totParc ? 'var(--green-text)' : 'var(--text)'}">${r.pagos.length}/${totParc}</div>${!e.quitado ? `<div class="stat-sub">${restamParc === 1 ? 'falta 1 parcela' : 'faltam ' + restamParc + ' parcelas'}</div>` : ''}</div>` : ''}
     </div>
     <div class="acoes">
       ${e.quitado ? '' : `<button class="btn btn-success btn-xl" onclick="abrirPagamento()" ${devendo ? '' : 'disabled'}>💵 Registrar pagamento</button>
@@ -1457,8 +1524,11 @@ async function confirmarPagamento() {
     const pg = await sbInsert('emprestimo_pagamentos', { emprestimo_id: e.id, data_pagamento: data, valor, distribuicao: dist });
     DB.pagamentos.push(pg[0]);
     await sincronizarEmp(e.id);
+    const mud = await verificarQuitacaoParcelado(e.id);
     closeModal('emp-pag'); atualizarTelasEmp();
-    aviso('Pagamento de ' + fmt(valor) + ' registrado.');
+    aviso(mud === 'quitado'
+      ? `Pagamento registrado! Todas as ${totalParcelasDe(e)} parcelas foram pagas — empréstimo quitado.`
+      : 'Pagamento de ' + fmt(valor) + ' registrado.');
   } catch (err) {
     erroAmigavel(err, 'Não foi possível registrar o pagamento.');
     await recarregarEmprestimos();
@@ -1480,7 +1550,9 @@ async function desfazerPagamento(pid) {
     await sbDelete('emprestimo_pagamentos', pid);
     DB.pagamentos = DB.pagamentos.filter(x => x.id !== pid);
     await sincronizarEmp(p.emprestimo_id);
-    renderEmpDetail(); renderEmpStats(); aviso('Pagamento desfeito.');
+    const mud = await verificarQuitacaoParcelado(p.emprestimo_id);
+    renderEmpDetail(); renderEmpStats();
+    aviso(mud === 'reaberto' ? 'Pagamento desfeito e empréstimo reaberto.' : 'Pagamento desfeito.');
   } catch (err) {
     erroAmigavel(err, 'Não foi possível desfazer o pagamento.');
     await recarregarEmprestimos();
@@ -1491,6 +1563,8 @@ async function desfazerPagamento(pid) {
 // ── lançar / remover mês ──
 function abrirLancarMes() {
   const e = DB.emprestimos.find(x => x.id === currentEmpId); if (!e) return;
+  const tot = totalParcelasDe(e);
+  if (tot > 0 && mesesDe(e.id).length >= tot) return aviso(`Este parcelamento já tem todas as ${tot} parcelas lançadas.`, 'erro');
   elx('em-mes').value = ''; elx('em-valor').value = Number(e.valor_cobranca).toFixed(2);
   openModal('emp-mes');
 }
@@ -1500,6 +1574,8 @@ async function confirmarLancarMes() {
   if (!mes) return aviso('Escolha o mês.', 'erro');
   if (!(valor > 0)) return aviso('Escreva o valor desse mês.', 'erro');
   if (mes > hojeISO().slice(0, 7)) return aviso('Esse mês ainda não chegou. Escolha um mês até o atual.', 'erro');
+  const tot = totalParcelasDe(e);
+  if (tot > 0 && mesesDe(e.id).length >= tot) return aviso(`Este parcelamento já atingiu o limite de ${tot} parcelas.`, 'erro');
   if (DB.meses.some(m => m.emprestimo_id === e.id && ym(m.competencia) === mes)) return aviso('Esse mês já está na lista.', 'erro');
   loading(true);
   try {
@@ -1609,6 +1685,7 @@ function abrirEdicao() {
   const { nome, resp } = splitIdent(e.identificacao);
   elx('ed-nome').value = nome; elx('ed-resp').value = resp; elx('ed-tel').value = e.telefone || '';
   elx('ed-capital').value = Number(e.capital); elx('ed-dia').value = e.dia_cobranca; elx('ed-valor-cob').value = Number(e.valor_cobranca);
+  elx('ed-parcelas').value = e.total_parcelas || '';
   document.querySelector(`input[name="ed-mod"][value="${e.modalidade === 'PARCELADO' ? 'PARCELADO' : 'JUROS_SIMPLES'}"]`).checked = true;
   elx('ed-aplicar').checked = false;
   aoMudarModalidadeEdicao(); aoMudarValorEdicao();
@@ -1618,6 +1695,7 @@ function aoMudarModalidadeEdicao() {
   marcarOpcoes('ed-mod-opcoes');
   const parc = document.querySelector('input[name="ed-mod"]:checked').value === 'PARCELADO';
   elx('ed-valor-label').textContent = parc ? 'Valor de cada parcela (R$) *' : 'Valor do juros por mês (R$) *';
+  elx('ed-parcelas-box').classList.toggle('hidden', !parc);
 }
 function aoMudarValorEdicao() {
   const e = DB.emprestimos.find(x => x.id === currentEmpId); if (!e) return;
@@ -1637,11 +1715,14 @@ async function salvarEdicao() {
   const telefone = elx('ed-tel').value.replace(/\D/g, '');
   const capital = r2(elx('ed-capital').value), dia = Math.trunc(Number(elx('ed-dia').value));
   const valor = r2(elx('ed-valor-cob').value), modalidade = document.querySelector('input[name="ed-mod"]:checked').value;
+  const parcRaw = (elx('ed-parcelas').value || '').trim();
+  const totalParcelas = (modalidade === 'PARCELADO' && parcRaw) ? Math.trunc(Number(parcRaw)) : null;
   if (!nome) return aviso('Escreva o nome do cliente.', 'erro');
   if (!(capital > 0)) return aviso('Escreva o valor emprestado.', 'erro');
   if (!(dia >= 1 && dia <= 31)) return aviso('O dia do vencimento precisa ser de 1 a 31.', 'erro');
   if (!(valor > 0)) return aviso('Escreva o valor que ele paga por mês.', 'erro');
-  const patch = { identificacao: montarIdent(nome, resp), telefone, capital, dia_cobranca: dia, valor_cobranca: valor, modalidade };
+  if (totalParcelas !== null && !(totalParcelas >= 1 && totalParcelas <= 120)) return aviso('A quantidade de parcelas precisa ser entre 1 e 120.', 'erro');
+  const patch = { identificacao: montarIdent(nome, resp), telefone, capital, dia_cobranca: dia, valor_cobranca: valor, modalidade, total_parcelas: totalParcelas };
   const aplicar = elx('ed-aplicar').checked && !elx('ed-aplicar-box').classList.contains('hidden');
   loading(true);
   try {
@@ -1654,6 +1735,7 @@ async function salvarEdicao() {
       }
       await sincronizarEmp(e.id);
     }
+    await verificarQuitacaoParcelado(e.id);
     closeModal('emp-edit'); renderEmpDetail(); renderEmpStats(); aviso('Dados atualizados.');
   } catch (err) { erroAmigavel(err, 'Não foi possível salvar as alterações.'); await recarregarEmprestimos(); }
   loading(false);
@@ -1663,18 +1745,20 @@ function ordenarImoveisPorDia(lista) {
   return lista.slice().sort((a, b) => (Number(a.dia) - Number(b.dia)) || String(a.inq || '').localeCompare(String(b.inq || ''), 'pt-BR'));
 }
 
-// Retorna apenas os meses pendentes cujo vencimento JÁ PASSOU
-// (meses anteriores ao mês atual + mês atual somente depois que passa o dia do vencimento).
-function getAtrasadosImov(imov) {
+// Retorna true quando o mês já atingiu o dia de vencimento (meses anteriores ou dia atual >= dia do vencimento).
+function mesVenceuImov(imov, mes) {
   const h = hojeISO();
   const hojeMes = h.slice(0, 7);
+  if (mes < hojeMes) return true;
+  if (mes > hojeMes) return false;
   const hojeDia = Number(h.slice(8, 10));
-  return getPendentesImov(imov).filter(mes => {
-    if (mes < hojeMes) return true;
-    if (mes > hojeMes) return false;
-    const venc = Math.min(Number(imov.dia) || 31, ultimoDiaDoMes(mes));
-    return hojeDia > venc;
-  });
+  const venc = Math.min(Number(imov.dia) || 31, ultimoDiaDoMes(mes));
+  return hojeDia >= venc;
+}
+
+// Retorna apenas os meses pendentes cujo dia de vencimento já chegou (no dia que vence em diante).
+function getAtrasadosImov(imov) {
+  return getPendentesImov(imov).filter(mes => mesVenceuImov(imov, mes));
 }
 
 function renderAlugStats() {
@@ -1736,11 +1820,11 @@ function renderImoveis(el) {
   const list = ordenarImoveisPorDia(DB.imoveis);
   if (!list.length) { el.innerHTML='<div class="empty"><div class="empty-icon">🏚</div>Nenhum imóvel cadastrado</div>'; return; }
   el.innerHTML = '<div class="card-list">'+list.map(i => {
-    const pendentes = getPendentesImov(i);
+    const atrasados = getAtrasadosImov(i);
     return `<div class="item-card" onclick="openImovDetail('${i.id}')">
       <div class="item-header">
         <div><div class="item-name">${i.inq}</div><div class="item-sub">${i.end}${i.ativo===false?' · desligado':''}</div></div>
-        <span class="badge ${pendentes.length>0?'badge-pendente':'badge-ativo'}">${pendentes.length>0?`${pendentes.length} pendente${pendentes.length>1?'s':''}`:(i.ativo===false?'Desligado':'Em dia')}</span>
+        <span class="badge ${atrasados.length>0?'badge-atraso':'badge-ativo'}">${atrasados.length>0?`${atrasados.length} em atraso`:(i.ativo===false?'Desligado':'Em dia')}</span>
       </div>
       <div class="item-meta">
         <div class="meta-item">Aluguel<strong>${fmt(i.valor)}</strong></div>
@@ -1802,16 +1886,17 @@ function renderImovDetail() {
     const [y,m] = cursor.split('-').map(Number);
     cursor = m===12 ? `${y+1}-01` : `${y}-${String(m+1).padStart(2,'0')}`;
   }
-  const pendentes = mesesList.filter(x => !x.pag).reverse();
+  const atrasados = mesesList.filter(x => !x.pag && mesVenceuImov(imov, x.mes)).reverse();
+  const aVencer = mesesList.filter(x => !x.pag && !mesVenceuImov(imov, x.mes)).reverse();
   const pagos = mesesList.filter(x => x.pag).reverse();
-  const sorted = [...pendentes, ...pagos];
+  const sorted = [...atrasados, ...aVencer, ...pagos];
   const totalPago = pagos.reduce((s,x) => s+Number(x.pag.valor), 0);
-  const totalPendente = pendentes.length * Number(imov.valor);
+  const totalAtraso = atrasados.length * Number(imov.valor);
   document.getElementById('imov-detail-body').innerHTML = `
     <div class="stats-row">
       <div class="stat-card"><div class="stat-label">Aluguel mensal</div><div class="stat-val">${fmt(imov.valor)}</div></div>
-      <div class="stat-card"><div class="stat-label">Meses pendentes</div><div class="stat-val" style="color:${pendentes.length>0?'var(--amber)':'var(--green)'}">${pendentes.length}</div></div>
-      <div class="stat-card"><div class="stat-label">Total pendente</div><div class="stat-val" style="color:var(--red)">${fmt(totalPendente)}</div></div>
+      <div class="stat-card"><div class="stat-label">Meses em atraso</div><div class="stat-val" style="color:${atrasados.length>0?'var(--red)':'var(--green)'}">${atrasados.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Total em atraso</div><div class="stat-val" style="color:${totalAtraso>0?'var(--red)':'var(--green)'}">${fmt(totalAtraso)}</div></div>
       <div class="stat-card"><div class="stat-label">Total recebido</div><div class="stat-val" style="color:var(--green)">${fmt(totalPago)}</div></div>
     </div>
     <div class="detail-section" style="margin-bottom:1.5rem">
@@ -1826,14 +1911,22 @@ function renderImovDetail() {
     <div class="card-list">
       ${sorted.map(({mes,pag}) => {
         const [y,m] = mes.split('-');
-        const label = `${nomesMeses[Number(m)-1]}${y}`;
+        const label = `${nomesMeses[Number(m)-1]} ${y}`;
+        const venceu = !pag && mesVenceuImov(imov, mes);
+        const subTxt = pag
+          ? `<div class="hist-sub">Pago em ${fmtDate(pag.data)} · ${fmt(pag.valor)}</div>`
+          : venceu
+            ? `<div class="hist-sub" style="color:var(--red-text)">Em atraso · vence dia ${imov.dia}</div>`
+            : `<div class="hist-sub">A vencer · dia ${imov.dia}</div>`;
+        const badgeCls = pag ? 'pago' : (venceu ? 'atraso' : 'quitado');
+        const badgeTxt = pag ? 'Pago' : (venceu ? 'Em atraso' : 'A vencer');
         return `<div class="item-card no-click" style="padding:.85rem 1.25rem">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <div>
-              <div style="font-weight:500;font-size:14px">${label}</div>${pag?`<div class="hist-sub">Pago em ${fmtDate(pag.data)} · ${fmt(pag.valor)}</div>`:`<div class="hist-sub" style="color:var(--amber)">Aguardando pagamento</div>`}
+              <div style="font-weight:500;font-size:14px">${label}</div>${subTxt}
             </div>
             <div style="display:flex;align-items:center;gap:10px">
-              <span class="badge badge-${pag?'pago':'pendente'}">${pag?'Pago':'Pendente'}</span>${!pag?`<button class="btn btn-success" style="padding:5px 12px;font-size:12px" onclick="abrirAlugPag('${imov.id}','${mes}')">Dar baixa</button>`:`<button class="btn btn-danger" style="padding:5px 10px;font-size:12px" onclick="estornarAlugPag('${imov.id}','${mes}')">Estornar</button>`}
+              <span class="badge badge-${badgeCls}">${badgeTxt}</span>${!pag?`<button class="btn btn-success" style="padding:5px 12px;font-size:12px" onclick="abrirAlugPag('${imov.id}','${mes}')">Dar baixa</button>`:`<button class="btn btn-danger" style="padding:5px 10px;font-size:12px" onclick="estornarAlugPag('${imov.id}','${mes}')">Estornar</button>`}
             </div>
           </div>
         </div>`;
@@ -1855,8 +1948,8 @@ async function estornarAlugPag(imovelId, mes) {
 function renderPagMes(el) {
   const nomesMeses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   const starts = DB.imoveis.map(i => i.inicio.slice(0,7));
-  const earliest = starts.length ? starts.sort()[0] : today().slice(0,7);
-  const atual = today().slice(0,7);
+  const earliest = starts.length ? starts.sort()[0] : hojeISO().slice(0,7);
+  const atual = hojeISO().slice(0,7);
   let mesesOpts = []; let c = earliest;
   while (c <= atual) {
     mesesOpts.push(c);
@@ -1867,17 +1960,20 @@ function renderPagMes(el) {
   if (!alugMesFiltro || alugMesFiltro > atual) alugMesFiltro = atual;
   const mesF = alugMesFiltro.slice(0,7);
   const imoveis = DB.imoveis.filter(i => i.ativo!==false && i.inicio.slice(0,7)<=mesF);
-  const pendentes = ordenarImoveisPorDia(imoveis.filter(i => !DB.alugPags.find(p => p.imovelId===i.id && p.mes===mesF && p.pago)));
+  const naoPagos = imoveis.filter(i => !DB.alugPags.find(p => p.imovelId===i.id && p.mes===mesF && p.pago));
+  const atrasadosMes = ordenarImoveisPorDia(naoPagos.filter(i => mesVenceuImov(i, mesF)));
+  const aVencerMes = ordenarImoveisPorDia(naoPagos.filter(i => !mesVenceuImov(i, mesF)));
   const pagos = ordenarImoveisPorDia(imoveis.filter(i => DB.alugPags.find(p => p.imovelId===i.id && p.mes===mesF && p.pago)));
-  const sorted = [...pendentes, ...pagos];
+  const sorted = [...atrasadosMes, ...aVencerMes, ...pagos];
   const totalRecebido = pagos.reduce((s,i) => { const p=DB.alugPags.find(p=>p.imovelId===i.id&&p.mes===mesF&&p.pago); return s+(p?Number(p.valor):0); }, 0);
   el.innerHTML = `
     <div style="display:flex;gap:10px;align-items:center;margin-bottom:1rem;flex-wrap:wrap">
       <select onchange="alugMesFiltro=this.value;renderAlug()" style="padding:7px 12px;border:1px solid var(--border);border-radius:var(--radius);font-size:14px;font-family:inherit;background:var(--surface);color:var(--text);cursor:pointer">
-        ${mesesOpts.map(m => { const [y,mo]=m.split('-'); return `<option value="${m}" ${m===mesF?'selected':''}>${nomesMeses[Number(mo)-1]}${y}</option>`; }).join('')}
+        ${mesesOpts.map(m => { const [y,mo]=m.split('-'); return `<option value="${m}" ${m===mesF?'selected':''}>${nomesMeses[Number(mo)-1]} ${y}</option>`; }).join('')}
       </select>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <span class="badge badge-pendente">${pendentes.length} pendente${pendentes.length!==1?'s':''}</span>
+        <span class="badge badge-atraso">${atrasadosMes.length} em atraso</span>
+        ${aVencerMes.length>0?`<span class="badge badge-quitado">${aVencerMes.length} a vencer</span>`:''}
         <span class="badge badge-pago">${pagos.length} pago${pagos.length!==1?'s':''}</span>
         ${pagos.length>0?`<span style="font-size:12px;color:var(--green-text);font-weight:500;padding:3px 6px">Total: ${fmt(totalRecebido)}</span>`:''}
       </div>
@@ -1885,10 +1981,13 @@ function renderPagMes(el) {
     ${!imoveis.length?'<div class="empty"><div class="empty-icon">📅</div>Nenhum imóvel neste período</div>':
     '<div class="card-list">'+sorted.map(i => {
       const pag = DB.alugPags.find(p=>p.imovelId===i.id&&p.mes===mesF&&p.pago);
+      const venceu = !pag && mesVenceuImov(i, mesF);
+      const badgeCls = pag ? 'pago' : (venceu ? 'atraso' : 'quitado');
+      const badgeTxt = pag ? 'Pago' : (venceu ? 'Em atraso' : `Vence dia ${i.dia}`);
       return `<div class="item-card no-click">
         <div class="item-header">
           <div><div class="item-name">${i.inq}</div><div class="item-sub">${i.end} · Vence dia ${i.dia}</div></div>
-          <span class="badge badge-${pag?'pago':'pendente'}">${pag?'Pago':'Pendente'}</span>
+          <span class="badge badge-${badgeCls}">${badgeTxt}</span>
         </div>
         <div class="item-meta">
           <div class="meta-item">Valor<strong>${fmt(i.valor)}</strong></div>${pag?`<div class="meta-item">Pago em<strong>${fmtDate(pag.data)}</strong></div><div class="meta-item">Recebido<strong>${fmt(pag.valor)}</strong></div>`:''}
@@ -2095,6 +2194,7 @@ async function exportarBackupCSV(tipo) {
         { titulo: 'dia_cobranca', valor: r => r.dia_cobranca },
         { titulo: 'valor_cobranca', valor: r => r.valor_cobranca },
         { titulo: 'modalidade', valor: r => r.modalidade },
+        { titulo: 'total_parcelas', valor: r => r.total_parcelas || '' },
         { titulo: 'meses_em_atraso', valor: r => r.meses_em_atraso },
         { titulo: 'pagamento_parcial', valor: r => r.pagamento_parcial },
         { titulo: 'saldo_devedor_juros', valor: r => r.saldo_devedor_juros },
