@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.15.4">
+<meta name="app-version" content="2026.12.15.5">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -54,6 +54,7 @@
   .desk-link.active{background:var(--brand-soft);color:var(--brand-text)}
 
   .bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:60;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px calc(10px + env(safe-area-inset-bottom))}
+  .bottom-nav.nav-boletos{grid-template-columns:repeat(3,1fr)}
   .bn-item{border:none;background:none;color:var(--text-3);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;cursor:pointer;font-family:inherit;padding:4px 0;transition:color .14s;min-width:0}
   .bn-item.active{color:var(--brand)}
 
@@ -350,19 +351,19 @@
 <!-- DESKTOP TOP NAV -->
 <header class="desk-nav hidden" id="desk-nav">
   <div class="desk-nav-in">
-    <div class="topbar-left" style="cursor:pointer" onclick="goTo('home')">
+    <div class="topbar-left" style="cursor:pointer" onclick="goTo(paginaInicialPorPerfil())">
       <div class="brand-mark">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
           <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.5 12 22.8C16.6 21.5 20 16.8 20 11.5V5.5L12 2Z" stroke="#18B884" stroke-width="2" stroke-linejoin="round"/>
           <path d="M8.5 15V12M12 15V9M15.5 15V11" stroke="#F4F5F6" stroke-width="2" stroke-linecap="round"/>
         </svg>
       </div>
-      <span style="font-weight:700;font-size:15px;letter-spacing:-.3px">Gestão Financeira</span>
+      <span style="font-weight:700;font-size:15px;letter-spacing:-.3px" id="desk-brand-title">Gestão Financeira</span>
     </div>
     <nav class="desk-links">
-      <button class="desk-link active" data-nav="home" onclick="goTo('home')">Início</button>
-      <button class="desk-link" data-nav="emprestimos" onclick="goTo('emprestimos')">Empréstimos</button>
-      <button class="desk-link" data-nav="alugueis" onclick="goTo('alugueis')">Aluguéis</button>
+      <button class="desk-link active js-admin-only" data-nav="home" onclick="goTo('home')">Início</button>
+      <button class="desk-link js-admin-only" data-nav="emprestimos" onclick="goTo('emprestimos')">Empréstimos</button>
+      <button class="desk-link js-admin-only" data-nav="alugueis" onclick="goTo('alugueis')">Aluguéis</button>
       <button class="desk-link" data-nav="boletos" onclick="goTo('boletos')">Boletos</button>
       <button class="desk-link" onclick="abrirBackup()">Backup</button>
     </nav>
@@ -543,15 +544,24 @@
 <div id="p-boletos" class="page">
   <div class="topbar">
     <div class="topbar-left">
-      <button class="icon-btn sq" onclick="goTo('home')" aria-label="Voltar">
+      <button class="icon-btn sq js-admin-only" onclick="goTo('home')" aria-label="Voltar">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
       </button>
+      <div class="brand-mark js-boletos-only hidden">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.5 12 22.8C16.6 21.5 20 16.8 20 11.5V5.5L12 2Z" stroke="#18B884" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M8.5 15V12M12 15V9M15.5 15V11" stroke="#F4F5F6" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
       <div style="min-width:0">
         <div class="page-title">Boletos</div>
         <div class="page-sub">Contas a pagar · fornecedores e impostos</div>
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+      <button class="icon-btn sq js-theme-btn js-boletos-only hidden" title="Alternar tema" onclick="alternarTema()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
       <button class="icon-btn sq js-sync-btn" title="Atualizar dados" aria-label="Atualizar dados" onclick="atualizarTudoManual()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
       </button>
@@ -575,19 +585,20 @@
   </div>
   <div id="bol-subtotal" class="bol-subtotal"></div>
   <div id="bol-list" class="list-stack"></div>
+  <div id="bol-user" class="home-user js-boletos-only hidden" style="margin-top:20px"></div>
 </div>
 
 <!-- MOBILE BOTTOM NAV -->
 <nav class="bottom-nav hidden" id="bottom-nav">
-  <button class="bn-item active" data-nav="home" onclick="goTo('home')">
+  <button class="bn-item active js-admin-only" data-nav="home" onclick="goTo('home')">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
     Início
   </button>
-  <button class="bn-item" data-nav="emprestimos" onclick="goTo('emprestimos')">
+  <button class="bn-item js-admin-only" data-nav="emprestimos" onclick="goTo('emprestimos')">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
     Empréstimos
   </button>
-  <button class="bn-item" data-nav="alugueis" onclick="goTo('alugueis')">
+  <button class="bn-item js-admin-only" data-nav="alugueis" onclick="goTo('alugueis')">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
     Aluguéis
   </button>
@@ -598,6 +609,10 @@
   <button class="bn-item" onclick="abrirBackup()">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
     Backup
+  </button>
+  <button class="bn-item js-boletos-only hidden" onclick="sairConta()">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    Sair
   </button>
 </nav>
 
@@ -970,20 +985,20 @@
     <p class="dica" style="margin:-8px 0 14px">Baixa uma cópia atualizada diretamente do banco de dados, sem alterar nenhum registro.</p>
 
     <div class="backup-sec">
-      <h3>Backup completo (JSON)</h3>
-      <p>Salva todas as 6 tabelas em um único arquivo. Ideal para guardar cópia de segurança e restauração completa.</p>
-      <button class="btn btn-brand btn-lg btn-block" onclick="exportarBackupJSON()">Baixar backup completo (.json)</button>
+      <h3 id="backup-json-titulo">Backup completo (JSON)</h3>
+      <p id="backup-json-desc">Salva todas as 6 tabelas em um único arquivo. Ideal para guardar cópia de segurança e restauração completa.</p>
+      <button class="btn btn-brand btn-lg btn-block" onclick="exportarBackupJSON()">Baixar backup (.json)</button>
     </div>
 
     <div class="backup-sec">
       <h3>Planilhas para Excel (CSV)</h3>
       <p>Arquivos prontos para abrir no Excel ou Google Planilhas com acentos e colunas separadas.</p>
       <div class="backup-grid">
-        <button class="btn btn-sm" onclick="exportarBackupCSV('emprestimos')">Empréstimos</button>
-        <button class="btn btn-sm" onclick="exportarBackupCSV('emprestimo_meses')">Meses de empréstimos</button>
-        <button class="btn btn-sm" onclick="exportarBackupCSV('emprestimo_pagamentos')">Pagamentos empréstimos</button>
-        <button class="btn btn-sm" onclick="exportarBackupCSV('imoveis')">Imóveis</button>
-        <button class="btn btn-sm" onclick="exportarBackupCSV('alug_pags')">Pagamentos aluguéis</button>
+        <button class="btn btn-sm js-admin-only" onclick="exportarBackupCSV('emprestimos')">Empréstimos</button>
+        <button class="btn btn-sm js-admin-only" onclick="exportarBackupCSV('emprestimo_meses')">Meses de empréstimos</button>
+        <button class="btn btn-sm js-admin-only" onclick="exportarBackupCSV('emprestimo_pagamentos')">Pagamentos empréstimos</button>
+        <button class="btn btn-sm js-admin-only" onclick="exportarBackupCSV('imoveis')">Imóveis</button>
+        <button class="btn btn-sm js-admin-only" onclick="exportarBackupCSV('alug_pags')">Pagamentos aluguéis</button>
         <button class="btn btn-sm" onclick="exportarBackupCSV('boletos')">Boletos</button>
       </div>
     </div>
@@ -1060,9 +1075,28 @@ function salvarSessao(data) {
     expires_at: exp,
     user_id: (data.user && data.user.id) || (authSession && authSession.user_id) || '',
     email: (data.user && data.user.email) || (authSession && authSession.email) || '',
-    nome: (authSession && authSession.nome) || ''
+    nome: (authSession && authSession.nome) || '',
+    perfil: (authSession && authSession.perfil) || ''
   };
   try { localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authSession)); } catch (_) {}
+}
+
+function ehAdmin() {
+  return Boolean(authSession && authSession.perfil === 'admin');
+}
+
+function paginaInicialPorPerfil() {
+  return ehAdmin() ? 'home' : 'boletos';
+}
+
+function aplicarVisibilidadePerfil() {
+  const admin = ehAdmin();
+  document.querySelectorAll('.js-admin-only').forEach(el => el.classList.toggle('hidden', !admin));
+  document.querySelectorAll('.js-boletos-only').forEach(el => el.classList.toggle('hidden', admin));
+  const bn = elx('bottom-nav');
+  if (bn) bn.classList.toggle('nav-boletos', !admin);
+  const bt = elx('desk-brand-title');
+  if (bt) bt.textContent = admin ? 'Gestão Financeira' : 'Boletos';
 }
 
 function limparSessao() {
@@ -1071,6 +1105,7 @@ function limparSessao() {
   DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], tabelasOk: false };
   currentEmpId = null; currentAlugPagCtx = null; currentImovId = null;
   currentBolEditId = null; currentBolPagId = null;
+  bolArquivoPendente = null; bolLoteLido = [];
 }
 
 function mostrarErroLogin(msg) {
@@ -1082,6 +1117,7 @@ function mostrarErroLogin(msg) {
 
 function atualizarNavs(page) {
   const logado = Boolean(authSession) && page !== 'login';
+  if (logado) aplicarVisibilidadePerfil();
   elx('desk-nav').classList.toggle('hidden', !logado);
   elx('bottom-nav').classList.toggle('hidden', !logado);
   const k = page === 'emp-detail' ? 'emprestimos' : page === 'imov-detail' ? 'alugueis' : page;
@@ -1098,15 +1134,16 @@ function mostrarTelaLogin(msg) {
 }
 
 function atualizarUsuarioTela() {
-  const el = document.getElementById('home-user');
-  if (!el) return;
+  let txt = '';
   if (authSession && authSession.nome && authSession.email) {
-    el.textContent = 'Conectado como ' + authSession.nome + ' (' + authSession.email + ')';
+    txt = 'Conectado como ' + authSession.nome + ' (' + authSession.email + ')';
   } else if (authSession && authSession.email) {
-    el.textContent = 'Conectado como ' + authSession.email;
-  } else {
-    el.textContent = '';
+    txt = 'Conectado como ' + authSession.email;
   }
+  const el = document.getElementById('home-user');
+  if (el) el.textContent = txt;
+  const bolEl = document.getElementById('bol-user');
+  if (bolEl) bolEl.textContent = txt;
 }
 
 async function renovarSessao(forcar = false) {
@@ -1148,13 +1185,15 @@ async function sairSilencioso(token) {
 }
 
 async function verificarAutorizacao() {
-  const rows = await sbFetch('usuarios_autorizados?select=user_id,nome&limit=1');
+  const rows = await sbFetch('usuarios_autorizados?select=user_id,nome,perfil&limit=1');
   if (Array.isArray(rows) && rows.length > 0) {
     if (authSession) {
       authSession.user_id = rows[0].user_id || authSession.user_id || '';
       authSession.nome = rows[0].nome || authSession.nome || '';
+      authSession.perfil = rows[0].perfil === 'admin' ? 'admin' : 'boletos';
       try { localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authSession)); } catch (_) {}
     }
+    aplicarVisibilidadePerfil();
     return true;
   }
   return false;
@@ -1198,7 +1237,7 @@ async function fazerLogin(ev) {
     atualizarUsuarioTela();
     await loadAll();
     alugMesFiltro = hojeISO().slice(0, 7);
-    goTo('home');
+    goTo(paginaInicialPorPerfil());
   } catch (e) {
     console.error('Erro no login:', e);
     mostrarErroLogin('Erro de conexão ao tentar entrar. Tente novamente.');
@@ -1304,6 +1343,7 @@ function paginaAtivaId() {
 function reRenderPaginaAtual() {
   const page = paginaAtivaId();
   if (!page || page === 'login') return;
+  if (!ehAdmin() && page !== 'boletos') { goTo('boletos'); return; }
   if (page === 'home') renderHome();
   else if (page === 'emprestimos') { renderEmpStats(); renderEmp(); }
   else if (page === 'alugueis') { renderAlugStats(); renderAlug(); }
@@ -1322,6 +1362,18 @@ async function loadAll(opts = {}) {
   const silencioso = Boolean(opts && opts.silencioso);
   if (!silencioso) loading(true);
   try {
+    if (!ehAdmin()) {
+      const bols = await sbGetAll('boletos');
+      DB.emprestimos = [];
+      DB.meses = [];
+      DB.pagamentos = [];
+      DB.imoveis = [];
+      DB.alugPags = [];
+      DB.tabelasOk = false;
+      DB.boletos = Array.isArray(bols) ? bols : [];
+      ultimoSyncMs = Date.now();
+      return;
+    }
     const [emps, imovs, pags, bols] = await Promise.all([
       sbGetAll('emprestimos'),
       sbGet('imoveis'),
@@ -1377,6 +1429,7 @@ async function atualizarTudoManual() {
 
 function goTo(page) {
   if (!authSession && page !== 'login') { mostrarTelaLogin(''); return; }
+  if (page !== 'login' && !ehAdmin() && page !== 'boletos') page = 'boletos';
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('p-' + page).classList.add('active');
   atualizarNavs(page);
@@ -4090,14 +4143,28 @@ async function excluirBoleto(id) {
 
 // ─── BACKUP (JSON / CSV) ───
 function abrirBackup() {
+  aplicarVisibilidadePerfil();
+  const admin = ehAdmin();
+  const desc = elx('backup-json-desc');
+  if (desc) {
+    desc.textContent = admin
+      ? 'Salva todas as 6 tabelas em um único arquivo. Ideal para guardar cópia de segurança e restauração completa.'
+      : 'Salva todos os boletos cadastrados em um único arquivo JSON.';
+  }
   const info = elx('backup-info');
   if (info) {
-    info.textContent = `Carregados na tela: ${DB.emprestimos.length} empréstimos · ${DB.meses.length} meses · ${DB.pagamentos.length} pagamentos · ${DB.imoveis.length} imóveis · ${DB.alugPags.length} pag. de aluguel · ${DB.boletos.length} boletos.`;
+    info.textContent = admin
+      ? `Carregados na tela: ${DB.emprestimos.length} empréstimos · ${DB.meses.length} meses · ${DB.pagamentos.length} pagamentos · ${DB.imoveis.length} imóveis · ${DB.alugPags.length} pag. de aluguel · ${DB.boletos.length} boletos.`
+      : `Carregados na tela: ${DB.boletos.length} boletos.`;
   }
   openModal('backup');
 }
 
 async function coletarDadosBackup() {
+  if (!ehAdmin()) {
+    const boletos = await sbGetAll('boletos');
+    return { boletos };
+  }
   const [emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags, boletos] = await Promise.all([
     sbGetAll('emprestimos'),
     sbGetAll('emprestimo_meses'),
@@ -4138,7 +4205,8 @@ async function exportarBackupJSON() {
   try {
     const dados = await coletarDadosBackup();
     const dataStr = hojeISO();
-    const payload = {
+    const admin = ehAdmin();
+    const payload = admin ? {
       sistema: 'Gestão Financeira (Empréstimos, Aluguéis e Boletos)',
       versao_backup: 2,
       gerado_em: new Date().toISOString(),
@@ -4152,11 +4220,20 @@ async function exportarBackupJSON() {
         boletos: dados.boletos.length
       },
       tabelas: dados
+    } : {
+      sistema: 'Boletos (Contas a Pagar)',
+      versao_backup: 2,
+      gerado_em: new Date().toISOString(),
+      data_local: dataStr,
+      totais: { boletos: dados.boletos.length },
+      tabelas: { boletos: dados.boletos }
     };
-    baixarArquivo(`backup-gestao-financeira-${dataStr}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+    baixarArquivo(admin ? `backup-gestao-financeira-${dataStr}.json` : `backup-boletos-${dataStr}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
     const info = elx('backup-info');
     if (info) {
-      info.textContent = `Último backup baixado agora: ${dados.emprestimos.length} empréstimos · ${dados.emprestimo_meses.length} meses · ${dados.emprestimo_pagamentos.length} pagamentos · ${dados.imoveis.length} imóveis · ${dados.alug_pags.length} pag. de aluguel · ${dados.boletos.length} boletos.`;
+      info.textContent = admin
+        ? `Último backup baixado agora: ${dados.emprestimos.length} empréstimos · ${dados.emprestimo_meses.length} meses · ${dados.emprestimo_pagamentos.length} pagamentos · ${dados.imoveis.length} imóveis · ${dados.alug_pags.length} pag. de aluguel · ${dados.boletos.length} boletos.`
+        : `Último backup baixado agora: ${dados.boletos.length} boletos.`;
     }
     aviso('Backup completo (JSON) baixado.');
   } catch (e) {
@@ -4516,13 +4593,13 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     atualizarUsuarioTela();
     await loadAll();
     alugMesFiltro = hojeISO().slice(0, 7);
-    goTo('home');
+    goTo(paginaInicialPorPerfil());
   } catch (e) {
     if (e && e.message === 'AUTH_REQUIRED') {
       mostrarTelaLogin('Sua sessão expirou. Entre novamente.');
     } else {
       atualizarUsuarioTela();
-      goTo('home');
+      goTo(paginaInicialPorPerfil());
       aviso('Sem conexão com o banco. Recarregue quando a internet voltar.', 'erro');
     }
   } finally {
