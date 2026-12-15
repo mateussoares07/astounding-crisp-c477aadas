@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.15.5">
+<meta name="app-version" content="2026.12.15.6">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -99,6 +99,7 @@
   .btn-info{background:var(--info-soft);color:var(--info-text);border-color:var(--info-border)}
   .btn-info:hover{filter:brightness(.96)}
   .btn-sm{padding:7px 12px;font-size:12.5px;border-radius:9px;min-height:34px}
+  .btn-xs{padding:4px 9px;font-size:11.5px;border-radius:7px;min-height:28px;gap:4px}
   .btn-lg{padding:12px 18px;font-size:15px;border-radius:12px;min-height:46px}
   .btn-xl{padding:14px 20px;font-size:16px;font-weight:700;border-radius:13px;min-height:52px}
   .btn-block{width:100%}
@@ -130,14 +131,37 @@
   .mod-icon.amber{background:var(--amber-soft);color:var(--amber)}
   .mod-section-label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-3);margin:14px 2px 8px}
   .entity-card.st-amber::before{background:var(--amber)}
-  .bol-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .bol-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
   @media(max-width:540px){.bol-filters{grid-template-columns:1fr}}
-  .bol-filters .sel-pill{width:100%;font-size:13.5px;font-weight:600;min-height:40px;padding:8px 11px}
-  .bol-subtotal{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--text-2);margin:-4px 2px 10px;flex-wrap:wrap}
+  .bol-filters .sel-pill{width:100%;font-size:13px;font-weight:600;min-height:36px;padding:6px 10px}
+  .bol-subtotal{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--text-2);margin:-4px 2px 8px;flex-wrap:wrap}
   .bol-subtotal strong{color:var(--text)}
-  .bol-code-box{margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface-subtle);border:1px dashed var(--border-strong);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  #p-boletos .topbar{margin-bottom:12px}
+  #p-boletos .kpi-grid{gap:8px;margin-bottom:10px}
+  #p-boletos .kpi{padding:9px 12px}
+  #p-boletos .kpi-val{font-size:16.5px}
+  #p-boletos .tabs-strip{margin-bottom:8px}
+  #p-boletos .search-wrap{margin-bottom:10px}
+  #p-boletos .search-field{padding:8px 36px 8px 36px;font-size:14px}
+  #bol-list{gap:6px}
+  .bol-card{padding:9px 12px 9px 14px;border-radius:12px}
+  .bol-card::before{top:8px;bottom:8px}
+  .bol-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .bol-title-wrap{min-width:0;flex:1}
+  .bol-name{font-size:14px;font-weight:700;letter-spacing:-.2px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bol-right{display:flex;align-items:center;gap:7px;flex-shrink:0}
+  .bol-right .chip{font-size:11px;padding:2px 8px}
+  .bol-val{font-size:15px;font-weight:700;letter-spacing:-.3px;white-space:nowrap}
+  .bol-subline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:3px;font-size:12px;color:var(--text-2);line-height:1.35}
+  .bol-subline strong{color:var(--text);font-weight:600}
+  .bol-dot{opacity:.45}
+  .bol-obs{margin-top:3px;font-size:11.5px;color:var(--text-2);line-height:1.3}
+  .bol-foot{display:flex;align-items:center;justify-content:space-between;gap:6px 8px;flex-wrap:wrap;margin-top:7px;padding-top:7px;border-top:1px solid var(--border)}
+  .bol-code-pill{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:var(--text-2);background:var(--surface-subtle);border:1px dashed var(--border-strong);border-radius:6px;padding:4px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;flex:1 1 240px;min-width:0;transition:border-color .14s,color .14s}
+  .bol-code-pill:hover{border-color:var(--info);color:var(--text)}
+  .bol-btns{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto}
   .bol-code-txt{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--text);word-break:break-all;line-height:1.35;flex:1;min-width:180px;user-select:all;-webkit-user-select:all}
-  .bol-pago-tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--brand-text);background:var(--brand-soft);padding:4px 9px;border-radius:7px}
+  .bol-pago-tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--brand-text);background:var(--brand-soft);padding:2px 7px;border-radius:6px}
   .bol-file-box{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 11px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border);margin-top:6px;font-size:12.5px}
   .kpi.amber{background:var(--amber-soft);border-color:var(--amber-border)}
   .kpi.amber .kpi-label,.kpi.amber .kpi-val{color:var(--amber-text)}
@@ -3519,48 +3543,48 @@ function renderBoletos() {
       }
     }
 
-    const metaTags = [];
-    metaTags.push(`<span class="meta-tag">Venc.: <strong>${fmtDate(b.vencimento)}</strong></span>`);
-    if (b.numero_documento) metaTags.push(`<span class="meta-tag">Doc.: <strong>${esc(b.numero_documento)}</strong></span>`);
-    if (b.parcela) metaTags.push(`<span class="meta-tag">Parcela: <strong>${esc(b.parcela)}</strong></span>`);
-    if (b.arquivo_path) {
-      const ehPdf = String(b.arquivo_mime || '').includes('pdf') || /\.pdf$/i.test(b.arquivo_nome || '');
-      metaTags.push(`<span class="meta-tag">📎 <strong>${ehPdf ? 'PDF' : 'Imagem'}</strong></span>`);
-    }
+    const infoParts = [];
+    if (b.empresa) infoParts.push(`<span>${esc(b.empresa)}</span>`);
+    infoParts.push(`<span>Venc. <strong>${fmtDate(b.vencimento)}</strong></span>`);
+    if (b.numero_documento) infoParts.push(`<span>Doc. <strong>${esc(b.numero_documento)}</strong></span>`);
+    if (b.parcela) infoParts.push(`<span>Parc. <strong>${esc(b.parcela)}</strong></span>`);
+
+    let pagoTag = '';
     if (pago) {
       const quem = b.pago_por_nome || b.pago_por_email || 'Não informado';
       const hora = fmtHoraISO(b.pago_em);
       const quando = b.data_pagamento ? fmtDate(b.data_pagamento) : '';
-      metaTags.push(`<span class="bol-pago-tag">✓ Pago por ${esc(quem)}${quando ? ' em ' + quando : ''}${hora ? ' às ' + hora : ''}</span>`);
+      pagoTag = `<span class="bol-pago-tag">✓ Pago por ${esc(quem)}${quando ? ' em ' + quando : ''}${hora ? ' às ' + hora : ''}</span>`;
     }
-    if (b.observacao) metaTags.push(`<span class="meta-tag">Obs.: ${esc(b.observacao)}</span>`);
 
-    const codHtml = b.codigo_barras ? `
-      <div class="bol-code-box">
-        <div class="bol-code-txt">${esc(b.codigo_barras)}</div>
-        <button type="button" class="btn btn-info btn-sm" onclick="copiarCodigoBoleto('${b.id}',this)">Copiar código</button>
-      </div>` : '';
+    const ehPdf = String(b.arquivo_mime || '').includes('pdf') || /\.pdf$/i.test(b.arquivo_nome || '');
+    const codPill = b.codigo_barras
+      ? `<div class="bol-code-pill" title="Clique para copiar o código completo" onclick="copiarCodigoBoleto('${b.id}',null)">${esc(b.codigo_barras)}</div>`
+      : '';
 
-    return `<div class="entity-card no-click ${stCls}">
-      <div class="ec-top">
-        <div style="min-width:0">
-          <div class="ec-name">${esc(b.fornecedor)}</div>
-          <div class="ec-sub">${esc(b.empresa || 'Empresa não informada')}</div>
+    return `<div class="entity-card no-click bol-card ${stCls}">
+      <div class="bol-head">
+        <div class="bol-title-wrap">
+          <div class="bol-name" title="${esc(b.fornecedor)}">${esc(b.fornecedor)}</div>
         </div>
-        <div class="ec-right">
+        <div class="bol-right">
           <span class="chip ${chipCls}">${chipTxt}</span>
-          <div class="ec-amount" style="margin-top:4px;${valStyle}">${fmt(b.valor)}</div>
+          <span class="bol-val" style="${valStyle}">${fmt(b.valor)}</span>
         </div>
       </div>
-      <div class="ec-meta">${metaTags.join('')}</div>
-      ${codHtml}
-      <div class="ec-actions">
-        ${!pago
-          ? `<button type="button" class="btn btn-brand btn-sm" onclick="abrirPagarBoleto('${b.id}')">Registrar pagamento</button>`
-          : `<button type="button" class="btn btn-sm" onclick="desfazerPagamentoBoleto('${b.id}')">Desfazer baixa</button>`}
-        ${b.arquivo_path ? `<button type="button" class="btn btn-amber btn-sm" onclick="abrirAnexoBoleto('${b.id}')">Ver boleto</button>` : ''}
-        <button type="button" class="btn btn-sm" onclick="abrirEditarBoleto('${b.id}')">Editar</button>
-        <button type="button" class="btn btn-danger btn-sm" onclick="excluirBoleto('${b.id}')">Excluir</button>
+      <div class="bol-subline">${infoParts.join('<span class="bol-dot">·</span>')}${pagoTag}</div>
+      ${b.observacao ? `<div class="bol-obs">Obs.: ${esc(b.observacao)}</div>` : ''}
+      <div class="bol-foot">
+        ${codPill}
+        <div class="bol-btns">
+          ${b.codigo_barras ? `<button type="button" class="btn btn-info btn-xs" onclick="copiarCodigoBoleto('${b.id}',this)">Copiar código</button>` : ''}
+          ${!pago
+            ? `<button type="button" class="btn btn-brand btn-xs" onclick="abrirPagarBoleto('${b.id}')">Pagar</button>`
+            : `<button type="button" class="btn btn-xs" onclick="desfazerPagamentoBoleto('${b.id}')">Desfazer</button>`}
+          ${b.arquivo_path ? `<button type="button" class="btn btn-amber btn-xs" onclick="abrirAnexoBoleto('${b.id}')">📎 ${ehPdf ? 'PDF' : 'Img'}</button>` : ''}
+          <button type="button" class="btn btn-xs" onclick="abrirEditarBoleto('${b.id}')">Editar</button>
+          <button type="button" class="btn btn-danger btn-xs" onclick="excluirBoleto('${b.id}')">Excluir</button>
+        </div>
       </div>
     </div>`;
   }).join('');
