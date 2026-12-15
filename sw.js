@@ -1,6 +1,6 @@
 // Service Worker do PWA — cache apenas dos arquivos estáticos do aplicativo.
 // NUNCA faz cache de chamadas ao Supabase (dados financeiros vêm sempre ao vivo).
-const CACHE_NAME = 'gf-app-shell-v2';
+const CACHE_NAME = 'gf-app-shell-v3';
 const STATIC_ASSETS = [
   './manifest.webmanifest',
   './icons/apple-touch-icon.png',
@@ -39,17 +39,14 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Navegação HTML: Network-First com revalidação obrigatória (evita cache HTTP de 10min do GitHub Pages)
+  // Navegação HTML: Network-First sem cache HTTP (evita cache de 10min do GitHub Pages e do iOS PWA)
   if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) {
-    const netPromise = (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html'))
-      ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
-      : fetch(req);
     event.respondWith(
-      netPromise
+      fetch(req.url, { cache: 'no-store', credentials: 'same-origin' })
         .then(res => {
           if (res && res.ok && !res.redirected) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
+            caches.open(CACHE_NAME).then(c => c.put('./', copy)).catch(() => {});
           }
           return res;
         })

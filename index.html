@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.15.1">
+<meta name="app-version" content="2026.12.15.2">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -79,6 +79,7 @@
   .icon-btn{height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;box-shadow:var(--shadow-sm);transition:all .14s;flex-shrink:0}
   .icon-btn:hover{background:var(--surface-hover)}
   .icon-btn.sq{width:38px;padding:0}
+  .icon-btn.spinning svg{animation:spin .75s linear infinite}
 
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px;border-radius:11px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);transition:all .14s;white-space:nowrap;text-decoration:none}
   .btn:hover{background:var(--surface-hover)}
@@ -352,6 +353,9 @@
       <button class="desk-link" onclick="abrirBackup()">Backup</button>
     </nav>
     <div style="display:flex;align-items:center;gap:8px">
+      <button class="icon-btn sq js-sync-btn" title="Atualizar dados" aria-label="Atualizar dados" onclick="atualizarTudoManual()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      </button>
       <button class="icon-btn sq js-theme-btn" title="Alternar tema" onclick="alternarTema()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
@@ -409,9 +413,14 @@
         <div class="page-sub" id="home-sub">Resumo consolidado</div>
       </div>
     </div>
-    <button class="icon-btn sq js-theme-btn" title="Alternar tema" onclick="alternarTema()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-    </button>
+    <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+      <button class="icon-btn sq js-sync-btn" title="Atualizar dados" aria-label="Atualizar dados" onclick="atualizarTudoManual()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      </button>
+      <button class="icon-btn sq js-theme-btn" title="Alternar tema" onclick="alternarTema()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
   </div>
   <div id="home-summary"></div>
   <div class="home-actions">
@@ -434,7 +443,12 @@
       </button>
       <div class="page-title">Empréstimos</div>
     </div>
-    <button class="btn btn-brand btn-sm" onclick="abrirNovoEmp()">+ Novo</button>
+    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+      <button class="icon-btn sq js-sync-btn" title="Atualizar dados" aria-label="Atualizar dados" onclick="atualizarTudoManual()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      </button>
+      <button class="btn btn-brand btn-sm" onclick="abrirNovoEmp()">+ Novo</button>
+    </div>
   </div>
   <div id="aviso-tabelas" class="banner-aviso hidden"></div>
   <div class="kpi-grid" id="emp-stats"></div>
@@ -474,7 +488,12 @@
       </button>
       <div class="page-title">Aluguéis</div>
     </div>
-    <button class="btn btn-brand btn-sm" onclick="openModal('imov')">+ Imóvel</button>
+    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+      <button class="icon-btn sq js-sync-btn" title="Atualizar dados" aria-label="Atualizar dados" onclick="atualizarTudoManual()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      </button>
+      <button class="btn btn-brand btn-sm" onclick="openModal('imov')">+ Imóvel</button>
+    </div>
   </div>
   <div class="kpi-grid" id="alug-stats"></div>
   <div class="tabs-strip" id="alug-tabs"></div>
@@ -518,7 +537,12 @@
         <div class="page-sub">Contas a pagar · fornecedores e impostos</div>
       </div>
     </div>
-    <button class="btn btn-brand btn-sm" onclick="abrirNovoBoleto()">+ Novo</button>
+    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+      <button class="icon-btn sq js-sync-btn" title="Atualizar dados" aria-label="Atualizar dados" onclick="atualizarTudoManual()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      </button>
+      <button class="btn btn-brand btn-sm" onclick="abrirNovoBoleto()">+ Novo</button>
+    </div>
   </div>
   <div class="kpi-grid" id="bol-stats"></div>
   <div class="tabs-strip" id="bol-tabs"></div>
@@ -1140,6 +1164,7 @@ async function sbFetch(path, opts = {}, tentouRefresh = false) {
   }
   const { headers: extraHeaders, prefer, ...restOpts } = opts;
   const res = await fetch(SUPA_URL + '/rest/v1/' + path, {
+    cache: 'no-store',
     ...restOpts,
     headers: {
       'apikey': SUPA_KEY,
@@ -1196,8 +1221,39 @@ function fmtDate(d) { if (!d) return '—'; const p = String(d).slice(0, 10).spl
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
 function loading(show) { document.getElementById('loading-overlay').classList.toggle('hidden', !show); }
 
-async function loadAll() {
-  loading(true);
+let sincronizandoDados = false;
+let ultimoSyncMs = 0;
+let pendenteReRender = false;
+
+function marcarBotoesSync(ativo) {
+  document.querySelectorAll('.js-sync-btn').forEach(b => b.classList.toggle('spinning', !!ativo));
+}
+
+function paginaAtivaId() {
+  const ativa = document.querySelector('.page.active');
+  return ativa ? ativa.id.replace(/^p-/, '') : '';
+}
+
+function reRenderPaginaAtual() {
+  const page = paginaAtivaId();
+  if (!page || page === 'login') return;
+  if (page === 'home') renderHome();
+  else if (page === 'emprestimos') { renderEmpStats(); renderEmp(); }
+  else if (page === 'alugueis') { renderAlugStats(); renderAlug(); }
+  else if (page === 'boletos') { renderBolStats(); renderBolFiltros(); renderBoletos(); }
+  else if (page === 'emp-detail') {
+    if (currentEmpId && DB.emprestimos.some(e => e.id === currentEmpId)) renderEmpDetail();
+    else goTo('emprestimos');
+  } else if (page === 'imov-detail') {
+    if (currentImovId && DB.imoveis.some(i => i.id === currentImovId)) renderImovDetail();
+    else goTo('alugueis');
+  }
+  pendenteReRender = false;
+}
+
+async function loadAll(opts = {}) {
+  const silencioso = Boolean(opts && opts.silencioso);
+  if (!silencioso) loading(true);
   try {
     const [emps, imovs, pags, bols] = await Promise.all([
       sbGetAll('emprestimos'),
@@ -1211,8 +1267,45 @@ async function loadAll() {
     DB.imoveis = imovs.map(i => ({ ...i, end: i.endereco }));
     DB.alugPags = pags.map(p => ({ ...p, imovelId: p.imovel_id, data: p.data_pag }));
     DB.boletos = Array.isArray(bols) ? bols : [];
-  } catch(e) { alert('Erro ao carregar dados: ' + e.message); }
-  loading(false);
+    ultimoSyncMs = Date.now();
+  } catch (e) {
+    if (!silencioso) alert('Erro ao carregar dados: ' + e.message);
+    else throw e;
+  } finally {
+    if (!silencioso) loading(false);
+  }
+}
+
+async function sincronizarDados({ silencioso = true, forcar = false, avisar = false } = {}) {
+  if (!authSession || paginaAtivaId() === 'login' || sincronizandoDados) return false;
+  const agora = Date.now();
+  if (!forcar && (agora - ultimoSyncMs) < 4000) return false;
+  sincronizandoDados = true;
+  marcarBotoesSync(true);
+  try {
+    await renovarSessao(false);
+    await loadAll({ silencioso: true });
+    const modalAberto = Boolean(document.querySelector('.modal-overlay:not(.hidden)'));
+    if (modalAberto && !forcar) {
+      pendenteReRender = true;
+    } else {
+      reRenderPaginaAtual();
+    }
+    if (avisar) aviso('Dados atualizados.');
+    return true;
+  } catch (e) {
+    if (e && e.message === 'AUTH_REQUIRED') return false;
+    if (!silencioso || avisar) erroAmigavel(e, 'Não foi possível atualizar os dados.');
+    return false;
+  } finally {
+    sincronizandoDados = false;
+    marcarBotoesSync(false);
+  }
+}
+
+async function atualizarTudoManual() {
+  checarAtualizacaoApp(true);
+  await sincronizarDados({ silencioso: false, forcar: true, avisar: true });
 }
 
 function goTo(page) {
@@ -1230,7 +1323,12 @@ function goTo(page) {
 }
 
 function openModal(id) { document.getElementById('modal-' + id).classList.remove('hidden'); }
-function closeModal(id) { document.getElementById('modal-' + id).classList.add('hidden'); }
+function closeModal(id) {
+  document.getElementById('modal-' + id).classList.add('hidden');
+  if (pendenteReRender && !document.querySelector('.modal-overlay:not(.hidden)')) {
+    reRenderPaginaAtual();
+  }
+}
 
 // ─── HOME CONSOLIDADO ───
 function renderHome() {
@@ -2867,7 +2965,14 @@ async function confirmarAlugPag() {
 }
 
 document.querySelectorAll('.modal-overlay').forEach(overlay => {
-  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.add('hidden'); });
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) {
+      overlay.classList.add('hidden');
+      if (pendenteReRender && !document.querySelector('.modal-overlay:not(.hidden)')) {
+        reRenderPaginaAtual();
+      }
+    }
+  });
 });
 
 // ─── BOLETOS (CONTAS A PAGAR) ───
@@ -3707,12 +3812,32 @@ async function exportarBackupCSV(tipo) {
   }
 }
 
+function aoVoltarParaApp(forcar = false) {
+  if (authSession) {
+    sincronizarDados({ silencioso: true, forcar }).catch(() => {});
+  }
+  checarAtualizacaoApp(forcar);
+}
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
-    if (authSession) renovarSessao(false).catch(() => {});
-    checarAtualizacaoApp(false);
+    aoVoltarParaApp(false);
   }
 });
+window.addEventListener('focus', () => {
+  if (document.visibilityState === 'visible') {
+    aoVoltarParaApp(false);
+  }
+});
+
+// Limpa parâmetro temporário ?_v=... usado na atualização forçada do PWA
+try {
+  if (location.search && /[?&]_v=/.test(location.search)) {
+    const u = new URL(location.href);
+    u.searchParams.delete('_v');
+    history.replaceState(null, '', u.pathname + u.search + u.hash);
+  }
+} catch (_) {}
 
 // ─── ATUALIZAÇÃO AUTOMÁTICA DO APP ───
 const APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '';
@@ -3767,7 +3892,13 @@ async function aplicarAtualizacaoApp(manual = false, assinatura = '') {
       }));
     }
   } catch (_) {}
-  window.location.reload();
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set('_v', String(Date.now()));
+    window.location.replace(u.toString());
+  } catch (_) {
+    window.location.reload();
+  }
 }
 
 function tratarNovaVersaoDetectada(assinatura) {
@@ -3781,7 +3912,7 @@ function tratarNovaVersaoDetectada(assinatura) {
 async function checarAtualizacaoApp(forcar = false) {
   if (!location.protocol.startsWith('http') || checandoAtualizacao) return;
   const agora = Date.now();
-  if (!forcar && (agora - ultimoCheckMs) < 30000) return;
+  if (!forcar && (agora - ultimoCheckMs) < 5000) return;
   checandoAtualizacao = true;
   ultimoCheckMs = agora;
   try {
@@ -3815,15 +3946,18 @@ async function checarAtualizacaoApp(forcar = false) {
 }
 
 window.addEventListener('pageshow', e => {
-  if (e.persisted) checarAtualizacaoApp(true);
+  if (e.persisted) aoVoltarParaApp(true);
 });
 window.addEventListener('online', () => {
-  checarAtualizacaoApp(false);
+  aoVoltarParaApp(true);
 });
 setTimeout(() => checarAtualizacaoApp(true), 2500);
 setInterval(() => {
-  if (document.visibilityState === 'visible') checarAtualizacaoApp(false);
-}, 5 * 60 * 1000);
+  if (document.visibilityState === 'visible') {
+    if (authSession) sincronizarDados({ silencioso: true, forcar: false }).catch(() => {});
+    checarAtualizacaoApp(false);
+  }
+}, 60 * 1000);
 
 // ─── MODO APP (PWA / iPHONE & ANDROID) ───
 let deferredInstallPrompt = null;
