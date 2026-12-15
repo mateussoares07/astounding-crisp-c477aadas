@@ -11,7 +11,8 @@ const TABELAS = [
   'emprestimo_meses',
   'emprestimo_pagamentos',
   'imoveis',
-  'alug_pags'
+  'alug_pags',
+  'boletos'
 ];
 
 // ─── Supabase (somente leitura) ─────────────────────────────
@@ -76,10 +77,12 @@ async function run() {
   const totalGeral = Object.values(totais).reduce((s, n) => s + n, 0);
   const ativos = dados.emprestimos.filter(e => !e.quitado).length;
   const quitados = dados.emprestimos.length - ativos;
+  const bolPend = dados.boletos.filter(b => b.status !== 'PAGO').length;
+  const bolPagos = dados.boletos.length - bolPend;
 
   const payload = {
-    sistema: 'Gestão Financeira (Empréstimos e Aluguéis)',
-    versao_backup: 1,
+    sistema: 'Gestão Financeira (Empréstimos, Aluguéis e Boletos)',
+    versao_backup: 2,
     gerado_em: new Date().toISOString(),
     data_bahia: dataISO,
     totais,
@@ -97,6 +100,7 @@ async function run() {
     `💵 Pagamentos de empréstimos: ${totais.emprestimo_pagamentos}`,
     `🏠 Imóveis: ${totais.imoveis}`,
     `🧾 Pagamentos de aluguéis: ${totais.alug_pags}`,
+    `📄 Boletos: ${totais.boletos} (pendentes: ${bolPend}, pagos: ${bolPagos})`,
     '',
     'Guarde este arquivo em local seguro.'
   ].join('\n');

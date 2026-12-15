@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.14.5">
+<meta name="app-version" content="2026.12.15.1">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -53,8 +53,8 @@
   .desk-link:hover{background:var(--surface-subtle);color:var(--text)}
   .desk-link.active{background:var(--brand-soft);color:var(--brand-text)}
 
-  .bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:60;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 6px calc(10px + env(safe-area-inset-bottom))}
-  .bn-item{border:none;background:none;color:var(--text-3);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;padding:4px 0;transition:color .14s}
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:60;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px calc(10px + env(safe-area-inset-bottom))}
+  .bn-item{border:none;background:none;color:var(--text-3);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;cursor:pointer;font-family:inherit;padding:4px 0;transition:color .14s;min-width:0}
   .bn-item.active{color:var(--brand)}
 
   @media(min-width:768px){
@@ -125,6 +125,22 @@
   .mod-icon{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center}
   .mod-icon.green{background:var(--brand-soft);color:var(--brand)}
   .mod-icon.blue{background:var(--info-soft);color:var(--info)}
+  .mod-icon.amber{background:var(--amber-soft);color:var(--amber)}
+  .mod-section-label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-3);margin:14px 2px 8px}
+  .entity-card.st-amber::before{background:var(--amber)}
+  .bol-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  @media(max-width:540px){.bol-filters{grid-template-columns:1fr}}
+  .bol-filters .sel-pill{width:100%;font-size:13.5px;font-weight:600;min-height:40px;padding:8px 11px}
+  .bol-subtotal{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--text-2);margin:-4px 2px 10px;flex-wrap:wrap}
+  .bol-subtotal strong{color:var(--text)}
+  .bol-code-box{margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface-subtle);border:1px dashed var(--border-strong);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .bol-code-txt{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--text);word-break:break-all;line-height:1.35;flex:1;min-width:180px;user-select:all;-webkit-user-select:all}
+  .bol-pago-tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--brand-text);background:var(--brand-soft);padding:4px 9px;border-radius:7px}
+  .bol-file-box{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 11px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border);margin-top:6px;font-size:12.5px}
+  .kpi.amber{background:var(--amber-soft);border-color:var(--amber-border)}
+  .kpi.amber .kpi-label,.kpi.amber .kpi-val{color:var(--amber-text)}
+  .btn-amber{background:var(--amber-soft);color:var(--amber-text);border-color:var(--amber-border)}
+  .btn-amber:hover{filter:brightness(.96)}
   .mod-title{font-size:17px;font-weight:700;letter-spacing:-.3px}
   .mod-desc{font-size:12.5px;color:var(--text-2);margin-top:2px}
   .mod-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:12px;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-2)}
@@ -332,6 +348,7 @@
       <button class="desk-link active" data-nav="home" onclick="goTo('home')">Início</button>
       <button class="desk-link" data-nav="emprestimos" onclick="goTo('emprestimos')">Empréstimos</button>
       <button class="desk-link" data-nav="alugueis" onclick="goTo('alugueis')">Aluguéis</button>
+      <button class="desk-link" data-nav="boletos" onclick="goTo('boletos')">Boletos</button>
       <button class="desk-link" onclick="abrirBackup()">Backup</button>
     </nav>
     <div style="display:flex;align-items:center;gap:8px">
@@ -489,6 +506,35 @@
   <div id="imov-detail-body"></div>
 </div>
 
+<!-- BOLETOS -->
+<div id="p-boletos" class="page">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn sq" onclick="goTo('home')" aria-label="Voltar">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div style="min-width:0">
+        <div class="page-title">Boletos</div>
+        <div class="page-sub">Contas a pagar · fornecedores e impostos</div>
+      </div>
+    </div>
+    <button class="btn btn-brand btn-sm" onclick="abrirNovoBoleto()">+ Novo</button>
+  </div>
+  <div class="kpi-grid" id="bol-stats"></div>
+  <div class="tabs-strip" id="bol-tabs"></div>
+  <div class="bol-filters">
+    <select id="bol-mes" class="sel-pill" onchange="bolMesFiltro=this.value;renderBoletos()" aria-label="Filtrar por mês"></select>
+    <select id="bol-emp" class="sel-pill" onchange="bolEmpFiltro=this.value;renderBoletos()" aria-label="Filtrar por empresa"></select>
+  </div>
+  <div class="search-wrap">
+    <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input class="search-field" type="text" id="bol-search" placeholder="Buscar fornecedor, empresa, documento, código ou quem pagou..." oninput="renderBoletos()">
+    <button type="button" class="search-clear" id="bol-search-clear" onclick="elx('bol-search').value='';renderBoletos()" aria-label="Limpar busca">×</button>
+  </div>
+  <div id="bol-subtotal" class="bol-subtotal"></div>
+  <div id="bol-list" class="list-stack"></div>
+</div>
+
 <!-- MOBILE BOTTOM NAV -->
 <nav class="bottom-nav hidden" id="bottom-nav">
   <button class="bn-item active" data-nav="home" onclick="goTo('home')">
@@ -502,6 +548,10 @@
   <button class="bn-item" data-nav="alugueis" onclick="goTo('alugueis')">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
     Aluguéis
+  </button>
+  <button class="bn-item" data-nav="boletos" onclick="goTo('boletos')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" rx="2"/><path d="M8 8v8M11 8v8M14 8v8M16 8v8"/></svg>
+    Boletos
   </button>
   <button class="bn-item" onclick="abrirBackup()">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -740,6 +790,88 @@
   </div>
 </div>
 
+<!-- MODAL NOVO / EDITAR BOLETO -->
+<div id="modal-bol" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <h2 id="b-modal-titulo">Novo boleto</h2>
+    <div class="field">
+      <label for="b-cod">Código de barras / Linha digitável <span style="font-weight:400;color:var(--text-2)">(opcional)</span></label>
+      <input id="b-cod" type="text" autocomplete="off" placeholder="Cole aqui a linha digitável ou código de barras" oninput="aoDigitarCodigoBoleto()">
+      <div class="dica" id="b-cod-dica">Ao colar uma linha digitável bancária (47 dígitos), valor e vencimento são preenchidos automaticamente.</div>
+    </div>
+    <div class="field">
+      <label for="b-forn">Fornecedor / Beneficiário *</label>
+      <input id="b-forn" type="text" list="bol-forn-list" autocomplete="off" placeholder="Ex: RIO BRANCO, GOULD Laser, COELBA...">
+      <datalist id="bol-forn-list"></datalist>
+    </div>
+    <div class="field">
+      <label for="b-emp">Empresa pagadora</label>
+      <input id="b-emp" type="text" list="bol-emp-list" autocomplete="off" placeholder="Ex: JP SERVIÇOS GRAFICOS LTDA, EXATA...">
+      <datalist id="bol-emp-list"></datalist>
+    </div>
+    <div class="duas">
+      <div class="field">
+        <label for="b-venc">Vencimento *</label>
+        <input id="b-venc" type="date">
+      </div>
+      <div class="field">
+        <label for="b-val">Valor (R$) *</label>
+        <input id="b-val" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00">
+      </div>
+    </div>
+    <div class="duas">
+      <div class="field">
+        <label for="b-doc">Nº Documento / NF</label>
+        <input id="b-doc" type="text" autocomplete="off" placeholder="Ex: 3359903, FGTS">
+      </div>
+      <div class="field">
+        <label for="b-parc">Parcela</label>
+        <input id="b-parc" type="text" autocomplete="off" placeholder="Ex: 1/3, 2/4, Única">
+      </div>
+    </div>
+    <div class="field">
+      <label for="b-arquivo">Anexo do boleto (PDF ou imagem — opcional)</label>
+      <input id="b-arquivo" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" style="padding:8px 10px">
+      <div id="b-arquivo-atual" class="bol-file-box hidden"></div>
+      <div class="dica">Salvo em área privada (acessível apenas com login). Máx. 15 MB.</div>
+    </div>
+    <div class="field">
+      <label for="b-obs">Observação</label>
+      <input id="b-obs" type="text" autocomplete="off" placeholder="Ex: Desconto pontualidade, boleto por e-mail...">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-lg" onclick="closeModal('bol')">Cancelar</button>
+      <button class="btn btn-brand btn-lg" id="b-salvar" onclick="salvarBoleto()">Salvar boleto</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL REGISTRAR PAGAMENTO (BOLETO) -->
+<div id="modal-bol-pag" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <h2>Registrar pagamento do boleto</h2>
+    <div class="previa" id="bp-resumo" style="margin:0 0 14px"></div>
+    <div class="field">
+      <label for="bp-quem">Quem realizou o pagamento? *</label>
+      <input id="bp-quem" type="text" autocomplete="off" placeholder="Ex: Mateus, João Paulo">
+      <div class="atalhos" id="bp-atalhos" style="margin:8px 0 0"></div>
+      <div class="dica">Preenchido automaticamente com sua conta logada; ajuste se outra pessoa realizou o pagamento.</div>
+    </div>
+    <div class="field">
+      <label for="bp-data">Data do pagamento *</label>
+      <input id="bp-data" type="date">
+    </div>
+    <div class="field">
+      <label for="bp-obs">Observação <span style="font-weight:400;color:var(--text-2)">(opcional — ex: banco usado, juros/desconto)</span></label>
+      <input id="bp-obs" type="text" autocomplete="off" placeholder="Ex: Pago no Itaú / Pix">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-lg" onclick="closeModal('bol-pag')">Cancelar</button>
+      <button class="btn btn-brand btn-lg" id="bp-confirmar" onclick="confirmarPagamentoBoleto()">Confirmar pagamento</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL BACKUP -->
 <div id="modal-backup" class="modal-overlay hidden">
   <div class="modal modal-lg">
@@ -748,7 +880,7 @@
 
     <div class="backup-sec">
       <h3>Backup completo (JSON)</h3>
-      <p>Salva todas as 5 tabelas em um único arquivo. Ideal para guardar cópia de segurança e restauração completa.</p>
+      <p>Salva todas as 6 tabelas em um único arquivo. Ideal para guardar cópia de segurança e restauração completa.</p>
       <button class="btn btn-brand btn-lg btn-block" onclick="exportarBackupJSON()">Baixar backup completo (.json)</button>
     </div>
 
@@ -761,6 +893,7 @@
         <button class="btn btn-sm" onclick="exportarBackupCSV('emprestimo_pagamentos')">Pagamentos empréstimos</button>
         <button class="btn btn-sm" onclick="exportarBackupCSV('imoveis')">Imóveis</button>
         <button class="btn btn-sm" onclick="exportarBackupCSV('alug_pags')">Pagamentos aluguéis</button>
+        <button class="btn btn-sm" onclick="exportarBackupCSV('boletos')">Boletos</button>
       </div>
     </div>
 
@@ -834,7 +967,9 @@ function salvarSessao(data) {
     access_token: data.access_token,
     refresh_token: data.refresh_token,
     expires_at: exp,
-    email: (data.user && data.user.email) || (authSession && authSession.email) || ''
+    user_id: (data.user && data.user.id) || (authSession && authSession.user_id) || '',
+    email: (data.user && data.user.email) || (authSession && authSession.email) || '',
+    nome: (authSession && authSession.nome) || ''
   };
   try { localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authSession)); } catch (_) {}
 }
@@ -842,8 +977,9 @@ function salvarSessao(data) {
 function limparSessao() {
   authSession = null;
   try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (_) {}
-  DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], tabelasOk: false };
+  DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], tabelasOk: false };
   currentEmpId = null; currentAlugPagCtx = null; currentImovId = null;
+  currentBolEditId = null; currentBolPagId = null;
 }
 
 function mostrarErroLogin(msg) {
@@ -872,7 +1008,14 @@ function mostrarTelaLogin(msg) {
 
 function atualizarUsuarioTela() {
   const el = document.getElementById('home-user');
-  if (el) el.textContent = (authSession && authSession.email) ? ('Conectado como ' + authSession.email) : '';
+  if (!el) return;
+  if (authSession && authSession.nome && authSession.email) {
+    el.textContent = 'Conectado como ' + authSession.nome + ' (' + authSession.email + ')';
+  } else if (authSession && authSession.email) {
+    el.textContent = 'Conectado como ' + authSession.email;
+  } else {
+    el.textContent = '';
+  }
 }
 
 async function renovarSessao(forcar = false) {
@@ -914,8 +1057,16 @@ async function sairSilencioso(token) {
 }
 
 async function verificarAutorizacao() {
-  const rows = await sbFetch('usuarios_autorizados?select=user_id&limit=1');
-  return Array.isArray(rows) && rows.length > 0;
+  const rows = await sbFetch('usuarios_autorizados?select=user_id,nome&limit=1');
+  if (Array.isArray(rows) && rows.length > 0) {
+    if (authSession) {
+      authSession.user_id = rows[0].user_id || authSession.user_id || '';
+      authSession.nome = rows[0].nome || authSession.nome || '';
+      try { localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authSession)); } catch (_) {}
+    }
+    return true;
+  }
+  return false;
 }
 
 async function fazerLogin(ev) {
@@ -1033,10 +1184,11 @@ async function sbDelete(table, id) { return sbFetch(table + '?id=eq.' + id, { me
 async function sbDeleteWhere(table, col, val) { return sbFetch(table + '?' + col + '=eq.' + val, { method: 'DELETE', prefer: 'return=minimal' }); }
 
 // ─── STATE ───
-let DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], tabelasOk: false };
+let DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], tabelasOk: false };
 let currentEmpId = null, currentAlugPagCtx = null, currentImovId = null;
-let empFilter = 'ativos', alugFilter = 'imoveis';
-let alugMesFiltro = '';
+let currentBolEditId = null, currentBolPagId = null, bolRemoverAnexo = false;
+let empFilter = 'ativos', alugFilter = 'imoveis', bolFilter = 'pendentes';
+let alugMesFiltro = '', bolMesFiltro = '', bolEmpFiltro = '';
 
 function today() { return new Date().toISOString().split('T')[0]; }
 function fmt(v) { return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -1047,12 +1199,18 @@ function loading(show) { document.getElementById('loading-overlay').classList.to
 async function loadAll() {
   loading(true);
   try {
-    const [emps, imovs, pags] = await Promise.all([sbGetAll('emprestimos'), sbGet('imoveis'), sbGet('alug_pags')]);
+    const [emps, imovs, pags, bols] = await Promise.all([
+      sbGetAll('emprestimos'),
+      sbGet('imoveis'),
+      sbGet('alug_pags'),
+      sbGetAll('boletos').catch(() => [])
+    ]);
     DB.emprestimos = emps;
     await carregarMesesEPagamentos();
     await garantirMesesVencidos();
     DB.imoveis = imovs.map(i => ({ ...i, end: i.endereco }));
     DB.alugPags = pags.map(p => ({ ...p, imovelId: p.imovel_id, data: p.data_pag }));
+    DB.boletos = Array.isArray(bols) ? bols : [];
   } catch(e) { alert('Erro ao carregar dados: ' + e.message); }
   loading(false);
 }
@@ -1066,6 +1224,7 @@ function goTo(page) {
   if (page === 'home') renderHome();
   if (page === 'emprestimos') { renderEmpStats(); renderEmp(); }
   if (page === 'alugueis') { renderAlugStats(); renderAlug(); }
+  if (page === 'boletos') { renderBolStats(); renderBolFiltros(); renderBoletos(); }
   if (page === 'emp-detail' && currentEmpId) renderEmpDetail();
   if (page === 'imov-detail' && currentImovId) renderImovDetail();
 }
@@ -1094,6 +1253,14 @@ function renderHome() {
   });
   const alugPagosMes = DB.alugPags.filter(p => p.mes === mesAtual && p.pago).length;
 
+  const hoje = hojeISO();
+  const bolPend = DB.boletos.filter(b => b.status !== 'PAGO');
+  const bolVenc = bolPend.filter(b => String(b.vencimento || '').slice(0, 10) < hoje);
+  const bolPendMes = bolPend.filter(b => String(b.vencimento || '').slice(0, 7) === mesAtual);
+  const bolVencVal = r2(bolVenc.reduce((s, b) => s + Number(b.valor || 0), 0));
+  const bolMesVal = r2(bolPendMes.reduce((s, b) => s + Number(b.valor || 0), 0));
+  const bolTotalVal = r2(bolPend.reduce((s, b) => s + Number(b.valor || 0), 0));
+
   elx('home-summary').innerHTML = `
     <div class="exec-card">
       <div class="exec-label">Previsão mensal consolidada</div>
@@ -1104,6 +1271,7 @@ function renderHome() {
       </div>
     </div>
 
+    <div class="mod-section-label">Contas a receber</div>
     <div class="mod-grid">
       <div class="mod-card" onclick="goTo('emprestimos')">
         <div class="mod-top">
@@ -1140,7 +1308,53 @@ function renderHome() {
           <div>Atrasado<strong class="red">${fmt(alugAtraso)}</strong></div>
         </div>
       </div>
-    </div>${renderHomeHoje(ativosEmp, ativosImov, mesAtual)}`;
+    </div>
+
+    <div class="mod-section-label">Contas a pagar (separado)</div>
+    <div style="margin-bottom:18px">
+      <div class="mod-card" onclick="goTo('boletos')">
+        <div class="mod-top">
+          <div class="mod-icon amber">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div>
+          <div class="mod-title">Boletos</div>
+          <div class="mod-desc">Fornecedores, impostos, código de barras 1-toque, PDF e registro de quem pagou</div>
+        </div>
+        <div class="mod-metrics">
+          <div>Vencidos (${bolVenc.length})<strong class="${bolVenc.length ? 'red' : ''}">${bolVenc.length ? fmt(bolVencVal) : 'Em dia'}</strong></div>
+          <div>Pendente mês<strong>${fmt(bolMesVal)}</strong></div>
+          <div>Total aberto (${bolPend.length})<strong>${fmt(bolTotalVal)}</strong></div>
+        </div>
+      </div>
+    </div>${renderHomeHoje(ativosEmp, ativosImov, mesAtual)}${renderHomeBoletosHoje(hoje)}`;
+}
+
+function renderHomeBoletosHoje(hoje) {
+  const hojeBols = DB.boletos
+    .filter(b => String(b.vencimento || '').slice(0, 10) === hoje)
+    .sort((a, b) => Number(a.status === 'PAGO') - Number(b.status === 'PAGO') || Number(b.valor || 0) - Number(a.valor || 0));
+  if (!hojeBols.length) return '';
+  const pend = hojeBols.filter(b => b.status !== 'PAGO').length;
+  const linhas = hojeBols.map(b => {
+    const pago = b.status === 'PAGO';
+    const subParts = [b.empresa, b.parcela ? 'Parc. ' + b.parcela : '', fmt(b.valor)].filter(Boolean);
+    if (pago && b.pago_por_nome) subParts.push('Pago por ' + b.pago_por_nome);
+    return `<div class="row-card ${pago ? 'paid' : ''}">
+      <div style="cursor:pointer;min-width:0" onclick="bolFilter='${pago ? 'pagos' : 'hoje'}';goTo('boletos')">
+        <div class="row-title">${esc(b.fornecedor)}</div>
+        <div class="row-sub">${subParts.map(esc).join(' · ')}</div>
+      </div>
+      <div class="row-right" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+        ${pago
+          ? '<span class="chip chip-green">Pago</span>'
+          : `${b.codigo_barras ? `<button class="btn btn-info btn-sm" onclick="copiarCodigoBoleto('${b.id}',this)">Copiar</button>` : ''}<button class="btn btn-brand btn-sm" onclick="abrirPagarBoleto('${b.id}')">Pagar</button>`}
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="sec-head"><span>Boletos vencendo hoje</span><small>${pend === 0 ? 'Tudo pago' : `${pend} pendente${pend === 1 ? '' : 's'} de ${hojeBols.length}`}</small></div>${linhas}`;
 }
 
 function renderHomeHoje(ativosEmp, ativosImov, mesAtual) {
@@ -2656,24 +2870,672 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
   overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.add('hidden'); });
 });
 
+// ─── BOLETOS (CONTAS A PAGAR) ───
+const BOL_BUCKET = 'boletos-arquivos';
+const BOL_MIME_OK = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+
+function sanitizarNomeArquivo(nome) {
+  return String(nome || 'boleto')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9._-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 100) || 'boleto';
+}
+
+function diasEntreISO(deISO, ateISO) {
+  const [y1, m1, d1] = String(deISO).slice(0, 10).split('-').map(Number);
+  const [y2, m2, d2] = String(ateISO).slice(0, 10).split('-').map(Number);
+  if (!y1 || !y2) return 0;
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+}
+
+function fmtHoraISO(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function nomeUsuarioLogado() {
+  if (authSession && authSession.nome) return authSession.nome;
+  if (authSession && authSession.email) return authSession.email.split('@')[0];
+  return '';
+}
+
+function decodificarCodigoBoleto(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return null;
+  let fator = 0, valor = 0, tipo = '';
+  if (digits.length === 47 && digits[0] !== '8') {
+    tipo = 'Boleto bancário (47 dígitos)';
+    fator = Number(digits.slice(33, 37));
+    valor = Number(digits.slice(37, 47)) / 100;
+  } else if (digits.length === 44 && digits[0] !== '8') {
+    tipo = 'Código de barras bancário (44 dígitos)';
+    fator = Number(digits.slice(5, 9));
+    valor = Number(digits.slice(9, 19)) / 100;
+  } else if (digits.length === 48 && digits[0] === '8') {
+    tipo = 'Convênio / Tributo (48 dígitos)';
+    const bar44 = digits.slice(0, 11) + digits.slice(12, 23) + digits.slice(24, 35) + digits.slice(36, 47);
+    if (bar44[2] === '6' || bar44[2] === '7') {
+      valor = Number(bar44.slice(4, 15)) / 100;
+    }
+  } else {
+    return { digitsCount: digits.length, reconhecido: false };
+  }
+  let vencimento = '';
+  if (fator >= 1000 && fator <= 9999) {
+    // Ciclo FEBRABAN vigente a partir de 22/02/2025 (fator 1000 = 2025-02-22)
+    const dt = new Date(Date.UTC(2025, 1, 22 + (fator - 1000)));
+    vencimento = dt.toISOString().slice(0, 10);
+  }
+  return { reconhecido: true, tipo, vencimento, valor: valor > 0 ? r2(valor) : 0, digitsCount: digits.length };
+}
+
+function aoDigitarCodigoBoleto() {
+  const raw = (elx('b-cod').value || '').trim();
+  const dica = elx('b-cod-dica');
+  if (!raw) {
+    dica.textContent = 'Ao colar uma linha digitável bancária (47 dígitos), valor e vencimento são preenchidos automaticamente.';
+    return;
+  }
+  const info = decodificarCodigoBoleto(raw);
+  if (!info || !info.reconhecido) {
+    dica.textContent = `${info ? info.digitsCount : 0} dígitos detectados (boleto bancário tem 47 ou 44; tributo/convênio tem 48).`;
+    return;
+  }
+  const partes = [info.tipo];
+  if (info.vencimento) {
+    partes.push('Venc.: ' + fmtDate(info.vencimento));
+    if (!currentBolEditId || !elx('b-venc').value) elx('b-venc').value = info.vencimento;
+  }
+  if (info.valor > 0) {
+    partes.push('Valor: ' + fmt(info.valor));
+    if (!currentBolEditId || !elx('b-val').value) elx('b-val').value = info.valor.toFixed(2);
+  }
+  dica.textContent = 'Reconhecido · ' + partes.join(' · ');
+}
+
+async function sbStorageFetch(urlPath, opts = {}, tentouRefresh = false) {
+  let token;
+  try {
+    token = await renovarSessao(false);
+  } catch (e) {
+    if (e && e.message === 'AUTH_REQUIRED') mostrarTelaLogin('Sua sessão expirou. Entre novamente.');
+    throw e;
+  }
+  const { headers: extraHeaders, ...restOpts } = opts;
+  const res = await fetch(SUPA_URL + '/storage/v1/' + urlPath, {
+    ...restOpts,
+    headers: {
+      'apikey': SUPA_KEY,
+      'Authorization': 'Bearer ' + token,
+      ...extraHeaders
+    }
+  });
+  if (res.status === 401 && !tentouRefresh) {
+    await renovarSessao(true);
+    return sbStorageFetch(urlPath, opts, true);
+  }
+  return res;
+}
+
+async function sbStorageUpload(storagePath, file) {
+  const encodedPath = storagePath.split('/').map(encodeURIComponent).join('/');
+  const res = await sbStorageFetch(`object/${BOL_BUCKET}/${encodedPath}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': file.type || 'application/octet-stream',
+      'x-upsert': 'true'
+    },
+    body: file
+  });
+  if (!res.ok) {
+    const err = await res.text().catch(() => '');
+    throw new Error('Erro no envio do anexo (' + res.status + '): ' + err);
+  }
+}
+
+async function sbStorageSignedUrl(storagePath, expiresIn = 300) {
+  const encodedPath = storagePath.split('/').map(encodeURIComponent).join('/');
+  const res = await sbStorageFetch(`object/sign/${BOL_BUCKET}/${encodedPath}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ expiresIn })
+  });
+  if (!res.ok) {
+    const err = await res.text().catch(() => '');
+    throw new Error('Não foi possível abrir o anexo (' + res.status + '): ' + err);
+  }
+  const data = await res.json();
+  const rel = data.signedURL || data.signedUrl || '';
+  if (!rel) throw new Error('URL temporária indisponível.');
+  return rel.startsWith('http') ? rel : (SUPA_URL + '/storage/v1' + (rel.startsWith('/') ? '' : '/') + rel);
+}
+
+async function sbStorageDelete(storagePath) {
+  if (!storagePath) return;
+  try {
+    await sbStorageFetch(`object/${BOL_BUCKET}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefixes: [storagePath] })
+    });
+  } catch (_) {}
+}
+
+async function abrirAnexoBoleto(id) {
+  const b = DB.boletos.find(x => x.id === id);
+  if (!b || !b.arquivo_path) return;
+  const win = window.open('', '_blank');
+  loading(true);
+  try {
+    const url = await sbStorageSignedUrl(b.arquivo_path, 300);
+    if (win && !win.closed) win.location.href = url;
+    else window.location.href = url;
+  } catch (e) {
+    if (win && !win.closed) win.close();
+    erroAmigavel(e, 'Não foi possível abrir o arquivo do boleto.');
+  } finally {
+    loading(false);
+  }
+}
+
+async function copiarCodigoBoleto(id, btnEl) {
+  const b = DB.boletos.find(x => x.id === id);
+  const cod = (b && b.codigo_barras || '').trim();
+  if (!cod) return aviso('Este boleto não possui código cadastrado.', 'erro');
+  let copiado = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(cod);
+      copiado = true;
+    }
+  } catch (_) {}
+  if (!copiado) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = cod;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, cod.length);
+      copiado = document.execCommand('copy');
+      ta.remove();
+    } catch (_) {}
+  }
+  if (copiado) {
+    aviso('Código do boleto copiado! Cole no app do banco.');
+    if (btnEl) {
+      const orig = btnEl.textContent;
+      btnEl.textContent = 'Copiado!';
+      setTimeout(() => { if (btnEl) btnEl.textContent = orig; }, 1800);
+    }
+  } else {
+    aviso('Selecione e copie o código manualmente.', 'erro');
+  }
+}
+
+function renderBolStats() {
+  const hoje = hojeISO();
+  const mesAtual = hoje.slice(0, 7);
+  const pend = DB.boletos.filter(b => b.status !== 'PAGO');
+  const venc = pend.filter(b => String(b.vencimento || '').slice(0, 10) < hoje);
+  const prox7 = pend.filter(b => {
+    const diff = diasEntreISO(hoje, b.vencimento);
+    return diff >= 0 && diff <= 7;
+  });
+  const pagosMes = DB.boletos.filter(b => b.status === 'PAGO' && String(b.data_pagamento || b.vencimento || '').slice(0, 7) === mesAtual);
+
+  const sum = arr => r2(arr.reduce((s, b) => s + Number(b.valor || 0), 0));
+  elx('bol-stats').innerHTML = `
+    <div class="kpi ${venc.length ? 'danger' : ''}">
+      <div class="kpi-label">Vencidos</div>
+      <div class="kpi-val">${fmt(sum(venc))}</div>
+      <div class="kpi-sub">${venc.length} boleto${venc.length === 1 ? '' : 's'}</div>
+    </div>
+    <div class="kpi ${prox7.length ? 'amber' : ''}">
+      <div class="kpi-label">Hoje + 7 dias</div>
+      <div class="kpi-val">${fmt(sum(prox7))}</div>
+      <div class="kpi-sub">${prox7.length} a vencer</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Total pendente</div>
+      <div class="kpi-val">${fmt(sum(pend))}</div>
+      <div class="kpi-sub">${pend.length} em aberto</div>
+    </div>
+    <div class="kpi brand">
+      <div class="kpi-label">Pagos no mês</div>
+      <div class="kpi-val">${fmt(sum(pagosMes))}</div>
+      <div class="kpi-sub">${pagosMes.length} baixado${pagosMes.length === 1 ? '' : 's'}</div>
+    </div>`;
+}
+
+function renderBolFiltros() {
+  const mesesSet = new Set(DB.boletos.map(b => String(b.vencimento || '').slice(0, 7)).filter(x => /^\d{4}-\d{2}$/.test(x)));
+  const meses = [...mesesSet].sort();
+  const selMes = elx('bol-mes');
+  if (selMes) {
+    selMes.innerHTML = `<option value="">Todos os meses</option>` +
+      meses.map(m => `<option value="${m}"${bolMesFiltro === m ? ' selected' : ''}>${esc(mesLabel(m + '-01'))}</option>`).join('');
+  }
+
+  const empMap = new Map();
+  DB.boletos.forEach(b => {
+    const emp = (b.empresa || '').trim();
+    if (!emp) return;
+    empMap.set(emp, (empMap.get(emp) || 0) + 1);
+  });
+  const empresas = [...empMap.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const selEmp = elx('bol-emp');
+  if (selEmp) {
+    selEmp.innerHTML = `<option value="">Todas as empresas</option>` +
+      empresas.map(e => `<option value="${esc(e)}"${bolEmpFiltro === e ? ' selected' : ''}>${esc(e)} (${empMap.get(e)})</option>`).join('');
+  }
+}
+
+function preencherDatalistsBoletos() {
+  const forns = [...new Set(DB.boletos.map(b => (b.fornecedor || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const emps = [...new Set(DB.boletos.map(b => (b.empresa || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const fl = elx('bol-forn-list');
+  const el = elx('bol-emp-list');
+  if (fl) fl.innerHTML = forns.map(v => `<option value="${esc(v)}">`).join('');
+  if (el) el.innerHTML = emps.map(v => `<option value="${esc(v)}">`).join('');
+}
+
+function setBolFilter(f) {
+  bolFilter = f;
+  renderBoletos();
+}
+
+function renderBoletos() {
+  const hoje = hojeISO();
+  const pend = DB.boletos.filter(b => b.status !== 'PAGO');
+  const venc = pend.filter(b => String(b.vencimento || '').slice(0, 10) < hoje);
+  const venceHoje = pend.filter(b => String(b.vencimento || '').slice(0, 10) === hoje);
+  const pagos = DB.boletos.filter(b => b.status === 'PAGO');
+
+  const tabs = [
+    ['pendentes', 'Pendentes', pend.length],
+    ['vencidos', 'Vencidos', venc.length],
+    ['hoje', 'Hoje', venceHoje.length],
+    ['pagos', 'Pagos', pagos.length],
+    ['todos', 'Todos', DB.boletos.length]
+  ];
+  elx('bol-tabs').innerHTML = tabs.map(([id, lbl, cnt]) =>
+    `<button class="tab-pill ${bolFilter === id ? 'active' : ''}" onclick="setBolFilter('${id}')">${lbl}<span class="tab-cnt">${cnt}</span></button>`
+  ).join('');
+
+  const qEl = elx('bol-search');
+  const q = (qEl ? qEl.value : '').trim().toLowerCase();
+  const clr = elx('bol-search-clear');
+  if (clr) clr.classList.toggle('show', q.length > 0);
+
+  let lista = DB.boletos.slice();
+  if (bolFilter === 'pendentes') lista = lista.filter(b => b.status !== 'PAGO');
+  else if (bolFilter === 'vencidos') lista = lista.filter(b => b.status !== 'PAGO' && String(b.vencimento || '').slice(0, 10) < hoje);
+  else if (bolFilter === 'hoje') lista = lista.filter(b => b.status !== 'PAGO' && String(b.vencimento || '').slice(0, 10) === hoje);
+  else if (bolFilter === 'pagos') lista = lista.filter(b => b.status === 'PAGO');
+
+  if (bolMesFiltro) lista = lista.filter(b => String(b.vencimento || '').slice(0, 7) === bolMesFiltro);
+  if (bolEmpFiltro) lista = lista.filter(b => (b.empresa || '').trim() === bolEmpFiltro);
+  if (q) {
+    const qDigits = q.replace(/\D/g, '');
+    lista = lista.filter(b => {
+      const hay = [b.fornecedor, b.empresa, b.numero_documento, b.parcela, b.codigo_barras, b.pago_por_nome, b.pago_por_email, b.observacao, fmtDate(b.vencimento)]
+        .join(' ').toLowerCase();
+      if (hay.includes(q)) return true;
+      if (qDigits && String(b.codigo_barras || '').replace(/\D/g, '').includes(qDigits)) return true;
+      return false;
+    });
+  }
+
+  if (bolFilter === 'pagos') {
+    lista.sort((a, b) => String(b.data_pagamento || b.vencimento || '').localeCompare(String(a.data_pagamento || a.vencimento || '')) || String(b.pago_em || '').localeCompare(String(a.pago_em || '')));
+  } else if (bolFilter === 'todos') {
+    lista.sort((a, b) => Number(a.status === 'PAGO') - Number(b.status === 'PAGO') || String(a.vencimento || '').localeCompare(String(b.vencimento || '')));
+  } else {
+    lista.sort((a, b) => String(a.vencimento || '').localeCompare(String(b.vencimento || '')) || String(a.fornecedor || '').localeCompare(String(b.fornecedor || ''), 'pt-BR'));
+  }
+
+  const totalLista = r2(lista.reduce((s, b) => s + Number(b.valor || 0), 0));
+  const subEl = elx('bol-subtotal');
+  if (subEl) {
+    subEl.innerHTML = `<span>Exibindo <strong>${lista.length}</strong> boleto${lista.length === 1 ? '' : 's'}</span><span>Soma exibida: <strong>${fmt(totalLista)}</strong></span>`;
+  }
+
+  const cont = elx('bol-list');
+  if (!lista.length) {
+    cont.innerHTML = `<div class="empty"><div class="empty-icon">🧾</div>Nenhum boleto encontrado com os filtros atuais.</div>`;
+    return;
+  }
+
+  cont.innerHTML = lista.map(b => {
+    const pago = b.status === 'PAGO';
+    const diff = diasEntreISO(hoje, b.vencimento);
+    let stCls = '', chipCls = 'chip-green', chipTxt = 'Pago', valStyle = 'color:var(--brand-text)';
+    if (!pago) {
+      if (diff < 0) {
+        stCls = 'st-danger'; chipCls = 'chip-red'; chipTxt = `Vencido há ${-diff}d`; valStyle = 'color:var(--danger)';
+      } else if (diff === 0) {
+        stCls = 'st-amber'; chipCls = 'chip-amber'; chipTxt = 'Vence hoje'; valStyle = 'color:var(--amber-text)';
+      } else if (diff === 1) {
+        stCls = 'st-info'; chipCls = 'chip-blue'; chipTxt = 'Vence amanhã'; valStyle = 'color:var(--text)';
+      } else if (diff <= 7) {
+        stCls = 'st-info'; chipCls = 'chip-blue'; chipTxt = `Em ${diff} dias`; valStyle = 'color:var(--text)';
+      } else {
+        stCls = 'st-info'; chipCls = 'chip-gray'; chipTxt = `Em ${diff}d`; valStyle = 'color:var(--text)';
+      }
+    }
+
+    const metaTags = [];
+    metaTags.push(`<span class="meta-tag">Venc.: <strong>${fmtDate(b.vencimento)}</strong></span>`);
+    if (b.numero_documento) metaTags.push(`<span class="meta-tag">Doc.: <strong>${esc(b.numero_documento)}</strong></span>`);
+    if (b.parcela) metaTags.push(`<span class="meta-tag">Parcela: <strong>${esc(b.parcela)}</strong></span>`);
+    if (b.arquivo_path) {
+      const ehPdf = String(b.arquivo_mime || '').includes('pdf') || /\.pdf$/i.test(b.arquivo_nome || '');
+      metaTags.push(`<span class="meta-tag">📎 <strong>${ehPdf ? 'PDF' : 'Imagem'}</strong></span>`);
+    }
+    if (pago) {
+      const quem = b.pago_por_nome || b.pago_por_email || 'Não informado';
+      const hora = fmtHoraISO(b.pago_em);
+      const quando = b.data_pagamento ? fmtDate(b.data_pagamento) : '';
+      metaTags.push(`<span class="bol-pago-tag">✓ Pago por ${esc(quem)}${quando ? ' em ' + quando : ''}${hora ? ' às ' + hora : ''}</span>`);
+    }
+    if (b.observacao) metaTags.push(`<span class="meta-tag">Obs.: ${esc(b.observacao)}</span>`);
+
+    const codHtml = b.codigo_barras ? `
+      <div class="bol-code-box">
+        <div class="bol-code-txt">${esc(b.codigo_barras)}</div>
+        <button type="button" class="btn btn-info btn-sm" onclick="copiarCodigoBoleto('${b.id}',this)">Copiar código</button>
+      </div>` : '';
+
+    return `<div class="entity-card no-click ${stCls}">
+      <div class="ec-top">
+        <div style="min-width:0">
+          <div class="ec-name">${esc(b.fornecedor)}</div>
+          <div class="ec-sub">${esc(b.empresa || 'Empresa não informada')}</div>
+        </div>
+        <div class="ec-right">
+          <span class="chip ${chipCls}">${chipTxt}</span>
+          <div class="ec-amount" style="margin-top:4px;${valStyle}">${fmt(b.valor)}</div>
+        </div>
+      </div>
+      <div class="ec-meta">${metaTags.join('')}</div>
+      ${codHtml}
+      <div class="ec-actions">
+        ${!pago
+          ? `<button type="button" class="btn btn-brand btn-sm" onclick="abrirPagarBoleto('${b.id}')">Registrar pagamento</button>`
+          : `<button type="button" class="btn btn-sm" onclick="desfazerPagamentoBoleto('${b.id}')">Desfazer baixa</button>`}
+        ${b.arquivo_path ? `<button type="button" class="btn btn-amber btn-sm" onclick="abrirAnexoBoleto('${b.id}')">Ver boleto</button>` : ''}
+        <button type="button" class="btn btn-sm" onclick="abrirEditarBoleto('${b.id}')">Editar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="excluirBoleto('${b.id}')">Excluir</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderAnexoAtualModal(b) {
+  const box = elx('b-arquivo-atual');
+  if (!b || !b.arquivo_path || bolRemoverAnexo) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0">📎 ${esc(b.arquivo_nome || 'Arquivo anexado')}</span>
+    <span style="display:flex;gap:6px;flex-shrink:0">
+      <button type="button" class="btn btn-sm" onclick="abrirAnexoBoleto('${b.id}')">Ver</button>
+      <button type="button" class="btn btn-danger btn-sm" onclick="bolRemoverAnexo=true;renderAnexoAtualModal(null)">Remover</button>
+    </span>`;
+}
+
+function abrirNovoBoleto() {
+  currentBolEditId = null;
+  bolRemoverAnexo = false;
+  preencherDatalistsBoletos();
+  elx('b-modal-titulo').textContent = 'Novo boleto';
+  elx('b-salvar').textContent = 'Salvar boleto';
+  ['b-cod', 'b-forn', 'b-emp', 'b-val', 'b-doc', 'b-parc', 'b-obs'].forEach(id => { elx(id).value = ''; });
+  elx('b-venc').value = hojeISO();
+  elx('b-arquivo').value = '';
+  elx('b-cod-dica').textContent = 'Ao colar uma linha digitável bancária (47 dígitos), valor e vencimento são preenchidos automaticamente.';
+  renderAnexoAtualModal(null);
+  openModal('bol');
+}
+
+function abrirEditarBoleto(id) {
+  const b = DB.boletos.find(x => x.id === id);
+  if (!b) return;
+  currentBolEditId = b.id;
+  bolRemoverAnexo = false;
+  preencherDatalistsBoletos();
+  elx('b-modal-titulo').textContent = 'Editar boleto';
+  elx('b-salvar').textContent = 'Salvar alterações';
+  elx('b-cod').value = b.codigo_barras || '';
+  elx('b-forn').value = b.fornecedor || '';
+  elx('b-emp').value = b.empresa || '';
+  elx('b-venc').value = String(b.vencimento || '').slice(0, 10);
+  elx('b-val').value = Number(b.valor || 0).toFixed(2);
+  elx('b-doc').value = b.numero_documento || '';
+  elx('b-parc').value = b.parcela || '';
+  elx('b-obs').value = b.observacao || '';
+  elx('b-arquivo').value = '';
+  elx('b-cod-dica').textContent = b.codigo_barras ? 'Código cadastrado. Você pode editar ou substituir acima.' : 'Cole aqui a linha digitável ou código de barras para habilitar a cópia em 1 toque.';
+  renderAnexoAtualModal(b);
+  openModal('bol');
+}
+
+async function salvarBoleto() {
+  const fornecedor = elx('b-forn').value.trim();
+  const empresa = elx('b-emp').value.trim();
+  const vencimento = elx('b-venc').value;
+  const valor = r2(elx('b-val').value);
+  const numero_documento = elx('b-doc').value.trim();
+  const parcela = elx('b-parc').value.trim();
+  const codigo_barras = elx('b-cod').value.trim();
+  const observacao = elx('b-obs').value.trim();
+  const fileInput = elx('b-arquivo');
+  const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+
+  if (!fornecedor || !vencimento || !(valor >= 0) || elx('b-val').value === '') {
+    return aviso('Preencha fornecedor, vencimento e valor.', 'erro');
+  }
+  if (file) {
+    if (file.size > 15 * 1024 * 1024) return aviso('Arquivo muito grande. Limite máximo: 15 MB.', 'erro');
+    if (file.type && !BOL_MIME_OK.includes(file.type)) return aviso('Use PDF, JPG, PNG ou WEBP.', 'erro');
+  }
+
+  loading(true);
+  try {
+    const existing = currentBolEditId ? DB.boletos.find(x => x.id === currentBolEditId) : null;
+    let saved = null;
+
+    if (existing) {
+      const patch = { fornecedor, empresa, vencimento, valor, numero_documento, parcela, codigo_barras, observacao };
+      if (bolRemoverAnexo && !file) {
+        if (existing.arquivo_path) await sbStorageDelete(existing.arquivo_path);
+        patch.arquivo_path = '';
+        patch.arquivo_nome = '';
+        patch.arquivo_mime = '';
+      }
+      const rows = await sbUpdate('boletos', existing.id, patch);
+      saved = (rows && rows[0]) || { ...existing, ...patch };
+    } else {
+      const novo = {
+        fornecedor, empresa, vencimento, valor, numero_documento, parcela, codigo_barras, observacao,
+        status: 'PENDENTE', origem: 'MANUAL'
+      };
+      const rows = await sbInsert('boletos', novo);
+      saved = rows && rows[0];
+    }
+
+    if (file && saved && saved.id) {
+      const ymDir = String(vencimento || hojeISO()).slice(0, 7);
+      const storagePath = `${ymDir}/${saved.id}-${sanitizarNomeArquivo(file.name)}`;
+      await sbStorageUpload(storagePath, file);
+      if (existing && existing.arquivo_path && existing.arquivo_path !== storagePath) {
+        await sbStorageDelete(existing.arquivo_path);
+      }
+      const upRows = await sbUpdate('boletos', saved.id, {
+        arquivo_path: storagePath,
+        arquivo_nome: file.name,
+        arquivo_mime: file.type || 'application/pdf'
+      });
+      saved = (upRows && upRows[0]) || { ...saved, arquivo_path: storagePath, arquivo_nome: file.name, arquivo_mime: file.type || 'application/pdf' };
+    }
+
+    if (existing) {
+      Object.assign(existing, saved);
+    } else if (saved) {
+      DB.boletos.push(saved);
+    }
+
+    closeModal('bol');
+    renderBolStats();
+    renderBolFiltros();
+    renderBoletos();
+    if (elx('p-home').classList.contains('active')) renderHome();
+    aviso(existing ? 'Boleto atualizado.' : 'Boleto cadastrado.');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível salvar o boleto.');
+  } finally {
+    loading(false);
+  }
+}
+
+function abrirPagarBoleto(id) {
+  const b = DB.boletos.find(x => x.id === id);
+  if (!b) return;
+  currentBolPagId = b.id;
+  const sub = [b.empresa, b.numero_documento ? 'Doc. ' + b.numero_documento : '', b.parcela ? 'Parc. ' + b.parcela : ''].filter(Boolean).join(' · ');
+  elx('bp-resumo').innerHTML = `<b>${esc(b.fornecedor)}</b>${sub ? '<br>' + esc(sub) : ''}<br>Vencimento: <b>${fmtDate(b.vencimento)}</b> · Valor: <b>${fmt(b.valor)}</b>`;
+  const logado = nomeUsuarioLogado();
+  elx('bp-quem').value = logado;
+  elx('bp-data').value = hojeISO();
+  elx('bp-obs').value = b.observacao || '';
+
+  const sugestoes = [];
+  const addSug = n => {
+    const t = String(n || '').trim();
+    if (t && t.toLowerCase() !== 'planilha' && !sugestoes.some(x => x.toLowerCase() === t.toLowerCase())) sugestoes.push(t);
+  };
+  addSug(logado);
+  addSug('Mateus');
+  addSug('João Paulo');
+  DB.boletos.forEach(x => addSug(x.pago_por_nome));
+  elx('bp-atalhos').innerHTML = sugestoes.slice(0, 5).map(n =>
+    `<button type="button" class="btn btn-sm" onclick="elx('bp-quem').value=this.dataset.nome" data-nome="${esc(n)}">${esc(n)}</button>`
+  ).join('');
+  openModal('bol-pag');
+}
+
+async function confirmarPagamentoBoleto() {
+  const b = DB.boletos.find(x => x.id === currentBolPagId);
+  if (!b) return;
+  const quem = elx('bp-quem').value.trim();
+  const dataPag = elx('bp-data').value;
+  const obs = elx('bp-obs').value.trim();
+  if (!quem) return aviso('Informe quem realizou o pagamento.', 'erro');
+  if (!dataPag) return aviso('Informe a data do pagamento.', 'erro');
+
+  loading(true);
+  try {
+    const patch = {
+      status: 'PAGO',
+      data_pagamento: dataPag,
+      pago_em: new Date().toISOString(),
+      pago_por_user_id: (authSession && authSession.user_id) || null,
+      pago_por_email: (authSession && authSession.email) || '',
+      pago_por_nome: quem,
+      observacao: obs
+    };
+    const rows = await sbUpdate('boletos', b.id, patch);
+    Object.assign(b, (rows && rows[0]) || patch);
+    closeModal('bol-pag');
+    if (elx('p-boletos').classList.contains('active')) {
+      renderBolStats();
+      renderBolFiltros();
+      renderBoletos();
+    }
+    if (elx('p-home').classList.contains('active')) renderHome();
+    aviso(`Pagamento registrado (${quem}).`);
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível registrar o pagamento.');
+  } finally {
+    loading(false);
+  }
+}
+
+async function desfazerPagamentoBoleto(id) {
+  const b = DB.boletos.find(x => x.id === id);
+  if (!b) return;
+  if (!confirm(`Marcar o boleto de "${b.fornecedor}" (${fmt(b.valor)}) como PENDENTE novamente?`)) return;
+  loading(true);
+  try {
+    const patch = {
+      status: 'PENDENTE',
+      data_pagamento: null,
+      pago_em: null,
+      pago_por_user_id: null,
+      pago_por_email: '',
+      pago_por_nome: ''
+    };
+    const rows = await sbUpdate('boletos', b.id, patch);
+    Object.assign(b, (rows && rows[0]) || patch);
+    renderBolStats();
+    renderBolFiltros();
+    renderBoletos();
+    aviso('Baixa desfeita. Boleto voltou para pendentes.');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível desfazer a baixa.');
+  } finally {
+    loading(false);
+  }
+}
+
+async function excluirBoleto(id) {
+  const b = DB.boletos.find(x => x.id === id);
+  if (!b) return;
+  if (!confirm(`Excluir permanentemente o boleto de "${b.fornecedor}" (${fmt(b.valor)} · venc. ${fmtDate(b.vencimento)})?`)) return;
+  loading(true);
+  try {
+    if (b.arquivo_path) await sbStorageDelete(b.arquivo_path);
+    await sbDelete('boletos', b.id);
+    DB.boletos = DB.boletos.filter(x => x.id !== b.id);
+    renderBolStats();
+    renderBolFiltros();
+    renderBoletos();
+    aviso('Boleto excluído.');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível excluir o boleto.');
+  } finally {
+    loading(false);
+  }
+}
+
 // ─── BACKUP (JSON / CSV) ───
 function abrirBackup() {
   const info = elx('backup-info');
   if (info) {
-    info.textContent = `Carregados na tela: ${DB.emprestimos.length} empréstimos · ${DB.meses.length} meses · ${DB.pagamentos.length} pagamentos · ${DB.imoveis.length} imóveis · ${DB.alugPags.length} pag. de aluguel.`;
+    info.textContent = `Carregados na tela: ${DB.emprestimos.length} empréstimos · ${DB.meses.length} meses · ${DB.pagamentos.length} pagamentos · ${DB.imoveis.length} imóveis · ${DB.alugPags.length} pag. de aluguel · ${DB.boletos.length} boletos.`;
   }
   openModal('backup');
 }
 
 async function coletarDadosBackup() {
-  const [emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags] = await Promise.all([
+  const [emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags, boletos] = await Promise.all([
     sbGetAll('emprestimos'),
     sbGetAll('emprestimo_meses'),
     sbGetAll('emprestimo_pagamentos'),
     sbGetAll('imoveis'),
-    sbGetAll('alug_pags')
+    sbGetAll('alug_pags'),
+    sbGetAll('boletos').catch(() => [])
   ]);
-  return { emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags };
+  return { emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags, boletos };
 }
 
 function baixarArquivo(nome, conteudo, tipoMime) {
@@ -2706,8 +3568,8 @@ async function exportarBackupJSON() {
     const dados = await coletarDadosBackup();
     const dataStr = hojeISO();
     const payload = {
-      sistema: 'Gestão Financeira (Empréstimos e Aluguéis)',
-      versao_backup: 1,
+      sistema: 'Gestão Financeira (Empréstimos, Aluguéis e Boletos)',
+      versao_backup: 2,
       gerado_em: new Date().toISOString(),
       data_local: dataStr,
       totais: {
@@ -2715,14 +3577,15 @@ async function exportarBackupJSON() {
         emprestimo_meses: dados.emprestimo_meses.length,
         emprestimo_pagamentos: dados.emprestimo_pagamentos.length,
         imoveis: dados.imoveis.length,
-        alug_pags: dados.alug_pags.length
+        alug_pags: dados.alug_pags.length,
+        boletos: dados.boletos.length
       },
       tabelas: dados
     };
     baixarArquivo(`backup-gestao-financeira-${dataStr}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
     const info = elx('backup-info');
     if (info) {
-      info.textContent = `Último backup baixado agora: ${dados.emprestimos.length} empréstimos · ${dados.emprestimo_meses.length} meses · ${dados.emprestimo_pagamentos.length} pagamentos · ${dados.imoveis.length} imóveis · ${dados.alug_pags.length} pag. de aluguel.`;
+      info.textContent = `Último backup baixado agora: ${dados.emprestimos.length} empréstimos · ${dados.emprestimo_meses.length} meses · ${dados.emprestimo_pagamentos.length} pagamentos · ${dados.imoveis.length} imóveis · ${dados.alug_pags.length} pag. de aluguel · ${dados.boletos.length} boletos.`;
     }
     aviso('Backup completo (JSON) baixado.');
   } catch (e) {
@@ -2810,6 +3673,26 @@ async function exportarBackupCSV(tipo) {
         { titulo: 'data_pag', valor: r => r.data_pag },
         { titulo: 'valor', valor: r => r.valor },
         { titulo: 'pago', valor: r => r.pago }
+      ];
+    } else if (tipo === 'boletos') {
+      linhas = await sbGetAll('boletos');
+      colunas = [
+        { titulo: 'id', valor: r => r.id },
+        { titulo: 'vencimento', valor: r => r.vencimento },
+        { titulo: 'fornecedor', valor: r => r.fornecedor },
+        { titulo: 'empresa', valor: r => r.empresa },
+        { titulo: 'numero_documento', valor: r => r.numero_documento },
+        { titulo: 'parcela', valor: r => r.parcela },
+        { titulo: 'valor', valor: r => r.valor },
+        { titulo: 'status', valor: r => r.status },
+        { titulo: 'codigo_barras', valor: r => r.codigo_barras },
+        { titulo: 'data_pagamento', valor: r => r.data_pagamento || '' },
+        { titulo: 'pago_em', valor: r => r.pago_em || '' },
+        { titulo: 'pago_por_nome', valor: r => r.pago_por_nome || '' },
+        { titulo: 'pago_por_email', valor: r => r.pago_por_email || '' },
+        { titulo: 'arquivo_nome', valor: r => r.arquivo_nome || '' },
+        { titulo: 'observacao', valor: r => r.observacao || '' },
+        { titulo: 'origem', valor: r => r.origem || '' }
       ];
     } else {
       return;
