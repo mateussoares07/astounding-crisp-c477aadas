@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.15.3">
+<meta name="app-version" content="2026.12.15.4">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -142,6 +142,20 @@
   .kpi.amber .kpi-label,.kpi.amber .kpi-val{color:var(--amber-text)}
   .btn-amber{background:var(--amber-soft);color:var(--amber-text);border-color:var(--amber-border)}
   .btn-amber:hover{filter:brightness(.96)}
+  .scan-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
+  @media(max-width:460px){.scan-grid{grid-template-columns:1fr}}
+  .scan-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 14px;border-radius:var(--r-md);border:1.5px dashed var(--border-strong);background:var(--surface-subtle);color:var(--text);cursor:pointer;font-family:inherit;text-align:center;transition:all .14s}
+  .scan-tile:hover{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-text)}
+  .scan-tile strong{font-size:14.5px;font-weight:700}
+  .scan-tile small{font-size:12px;color:var(--text-2);line-height:1.35}
+  .scan-bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px 12px;border-radius:var(--r-md);background:var(--info-soft);border:1px solid var(--info-border);align-items:center;justify-content:space-between}
+  .scan-bar-txt{font-size:12.5px;color:var(--info-text);font-weight:600;line-height:1.35}
+  .scan-list{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+  .scan-item{border:1px solid var(--border-strong);border-radius:var(--r-md);padding:12px;background:var(--surface-subtle)}
+  .scan-item-top{display:flex;align-items:flex-start;gap:10px}
+  .scan-item-top input[type="checkbox"]{width:20px;height:20px;margin-top:2px;accent-color:var(--brand);flex-shrink:0}
+  .cod-status-ok{color:var(--brand-text);font-weight:600}
+  .cod-status-warn{color:var(--danger-text);font-weight:600}
   .mod-title{font-size:17px;font-weight:700;letter-spacing:-.3px}
   .mod-desc{font-size:12.5px;color:var(--text-2);margin-top:2px}
   .mod-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:12px;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-2)}
@@ -541,6 +555,10 @@
       <button class="icon-btn sq js-sync-btn" title="Atualizar dados" aria-label="Atualizar dados" onclick="atualizarTudoManual()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
       </button>
+      <button class="btn btn-info btn-sm" onclick="abrirLeitorBoleto()" title="Ler boleto por foto ou PDF">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        Foto/PDF
+      </button>
       <button class="btn btn-brand btn-sm" onclick="abrirNovoBoleto()">+ Novo</button>
     </div>
   </div>
@@ -814,10 +832,59 @@
   </div>
 </div>
 
+<!-- MODAL LEITOR DE BOLETO (FOTO / PDF COM IA + VALIDAÇÃO FEBRABAN) -->
+<div id="modal-bol-ler" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <h2>Ler boleto (Foto ou PDF)</h2>
+    <input id="bol-inp-cam" type="file" accept="image/*" capture="environment" class="hidden" onchange="aoEscolherArquivoLeitor(this)">
+    <input id="bol-inp-file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" class="hidden" onchange="aoEscolherArquivoLeitor(this)">
+    <div id="bol-ler-inicio">
+      <p class="dica" style="margin:-8px 0 8px">Tire uma foto do boleto ou envie o arquivo PDF/print. Os dados e o código de barras são extraídos automaticamente, conferidos pela validação matemática FEBRABAN e o arquivo já fica anexado.</p>
+      <div class="scan-grid">
+        <button type="button" class="scan-tile" onclick="dispararCapturaBoleto('camera')">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <strong>Tirar foto agora</strong>
+          <small>Abre a câmera do celular para fotografar o boleto</small>
+        </button>
+        <button type="button" class="scan-tile" onclick="dispararCapturaBoleto('arquivo')">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <strong>Escolher PDF ou imagem</strong>
+          <small>Aceita PDF (inclusive com várias parcelas) e prints</small>
+        </button>
+      </div>
+      <div id="bol-ler-erro" class="login-erro hidden"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-lg" onclick="closeModal('bol-ler')">Fechar</button>
+      </div>
+    </div>
+    <div id="bol-ler-carregando" class="hidden" style="text-align:center;padding:28px 12px">
+      <div class="spinner" style="margin:0 auto 14px"></div>
+      <div style="font-weight:700;font-size:15px" id="bol-ler-status">Analisando boleto...</div>
+      <div class="dica" style="margin-top:6px">Extraindo dados e conferindo os dígitos verificadores FEBRABAN.</div>
+    </div>
+    <div id="bol-ler-lote" class="hidden">
+      <div id="bol-ler-lote-info" class="banner-info"></div>
+      <div id="bol-ler-lote-lista" class="scan-list"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-lg" onclick="abrirLeitorBoleto()">Outro arquivo</button>
+        <button type="button" class="btn btn-brand btn-lg" id="bol-ler-lote-salvar" onclick="salvarLoteBoletosLidos()">Salvar selecionados</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL NOVO / EDITAR BOLETO -->
 <div id="modal-bol" class="modal-overlay hidden">
   <div class="modal modal-lg">
     <h2 id="b-modal-titulo">Novo boleto</h2>
+    <div id="b-scan-bar" class="scan-bar">
+      <span class="scan-bar-txt">Preencher automático via foto ou PDF:</span>
+      <span style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn btn-info btn-sm" onclick="dispararCapturaBoleto('camera')">📷 Foto</button>
+        <button type="button" class="btn btn-info btn-sm" onclick="dispararCapturaBoleto('arquivo')">📄 PDF / Imagem</button>
+      </span>
+    </div>
+    <div id="b-alerta-leitura" class="banner-aviso hidden"></div>
     <div class="field">
       <label for="b-cod">Código de barras / Linha digitável <span style="font-weight:400;color:var(--text-2)">(opcional)</span></label>
       <input id="b-cod" type="text" autocomplete="off" placeholder="Cole aqui a linha digitável ou código de barras" oninput="aoDigitarCodigoBoleto()">
@@ -3007,49 +3074,113 @@ function nomeUsuarioLogado() {
   return '';
 }
 
+function bolMod10(numStr) {
+  let total = 0, mult = 2;
+  for (let i = numStr.length - 1; i >= 0; i--) {
+    const p = Number(numStr[i]) * mult;
+    total += Math.floor(p / 10) + (p % 10);
+    mult = mult === 2 ? 1 : 2;
+  }
+  const rem = total % 10;
+  return rem === 0 ? 0 : 10 - rem;
+}
+
+function bolMod11Banc(bar43) {
+  let total = 0, mult = 2;
+  for (let i = bar43.length - 1; i >= 0; i--) {
+    total += Number(bar43[i]) * mult;
+    mult = mult === 9 ? 2 : mult + 1;
+  }
+  const dv = 11 - (total % 11);
+  return (dv === 0 || dv === 10 || dv === 11) ? 1 : dv;
+}
+
+function bolMod11Conv(numStr) {
+  let total = 0, mult = 2;
+  for (let i = numStr.length - 1; i >= 0; i--) {
+    total += Number(numStr[i]) * mult;
+    mult = mult === 9 ? 2 : mult + 1;
+  }
+  const rem = total % 11;
+  if (rem === 0 || rem === 1) return 0;
+  if (rem === 10) return 1;
+  return 11 - rem;
+}
+
 function decodificarCodigoBoleto(raw) {
   const digits = String(raw || '').replace(/\D/g, '');
   if (!digits) return null;
-  let fator = 0, valor = 0, tipo = '';
+  let fator = 0, valor = 0, tipo = '', valido = false, motivo = '';
   if (digits.length === 47 && digits[0] !== '8') {
     tipo = 'Boleto bancário (47 dígitos)';
-    fator = Number(digits.slice(33, 37));
-    valor = Number(digits.slice(37, 47)) / 100;
+    const ok1 = bolMod10(digits.slice(0, 9)) === Number(digits[9]);
+    const ok2 = bolMod10(digits.slice(10, 20)) === Number(digits[20]);
+    const ok3 = bolMod10(digits.slice(21, 31)) === Number(digits[31]);
+    const bar43 = digits.slice(0, 4) + digits.slice(33, 47) + digits.slice(4, 9) + digits.slice(10, 20) + digits.slice(21, 31);
+    const okDac = bolMod11Banc(bar43) === Number(digits[32]);
+    valido = ok1 && ok2 && ok3 && okDac;
+    motivo = valido ? 'FEBRABAN OK' : 'Dígito verificador inválido — confira os números!';
+    if (valido) {
+      fator = Number(digits.slice(33, 37));
+      valor = Number(digits.slice(37, 47)) / 100;
+    }
   } else if (digits.length === 44 && digits[0] !== '8') {
     tipo = 'Código de barras bancário (44 dígitos)';
-    fator = Number(digits.slice(5, 9));
-    valor = Number(digits.slice(9, 19)) / 100;
+    const bar43 = digits.slice(0, 4) + digits.slice(5);
+    valido = bolMod11Banc(bar43) === Number(digits[4]);
+    motivo = valido ? 'FEBRABAN OK' : 'Dígito verificador inválido — confira os números!';
+    if (valido) {
+      fator = Number(digits.slice(5, 9));
+      valor = Number(digits.slice(9, 19)) / 100;
+    }
   } else if (digits.length === 48 && digits[0] === '8') {
     tipo = 'Convênio / Tributo (48 dígitos)';
-    const bar44 = digits.slice(0, 11) + digits.slice(12, 23) + digits.slice(24, 35) + digits.slice(36, 47);
-    if (bar44[2] === '6' || bar44[2] === '7') {
-      valor = Number(bar44.slice(4, 15)) / 100;
-    }
+    const idVal = digits[2];
+    const usa10 = idVal === '6' || idVal === '7';
+    const usa11 = idVal === '8' || idVal === '9';
+    const fn = usa10 ? bolMod10 : bolMod11Conv;
+    const b1 = digits.slice(0, 11), b2 = digits.slice(12, 23), b3 = digits.slice(24, 35), b4 = digits.slice(36, 47);
+    const bar44 = b1 + b2 + b3 + b4;
+    const bar43 = bar44.slice(0, 3) + bar44.slice(4);
+    valido = (usa10 || usa11) &&
+      fn(b1) === Number(digits[11]) && fn(b2) === Number(digits[23]) &&
+      fn(b3) === Number(digits[35]) && fn(b4) === Number(digits[47]) &&
+      fn(bar43) === Number(bar44[3]);
+    motivo = valido ? 'Arrecadação OK' : 'Dígito verificador inválido — confira os números!';
+    if (valido && usa10) valor = Number(bar44.slice(4, 15)) / 100;
   } else {
-    return { digitsCount: digits.length, reconhecido: false };
+    return { digitsCount: digits.length, reconhecido: false, valido: false };
   }
   let vencimento = '';
-  if (fator >= 1000 && fator <= 9999) {
+  if (valido && fator >= 1000 && fator <= 9999) {
     // Ciclo FEBRABAN vigente a partir de 22/02/2025 (fator 1000 = 2025-02-22)
     const dt = new Date(Date.UTC(2025, 1, 22 + (fator - 1000)));
     vencimento = dt.toISOString().slice(0, 10);
   }
-  return { reconhecido: true, tipo, vencimento, valor: valor > 0 ? r2(valor) : 0, digitsCount: digits.length };
+  return { reconhecido: true, valido, motivo, tipo, vencimento, valor: valor > 0 ? r2(valor) : 0, digitsCount: digits.length };
 }
 
 function aoDigitarCodigoBoleto() {
   const raw = (elx('b-cod').value || '').trim();
   const dica = elx('b-cod-dica');
+  dica.className = 'dica';
   if (!raw) {
     dica.textContent = 'Ao colar uma linha digitável bancária (47 dígitos), valor e vencimento são preenchidos automaticamente.';
     return;
   }
   const info = decodificarCodigoBoleto(raw);
   if (!info || !info.reconhecido) {
+    dica.classList.add('cod-status-warn');
     dica.textContent = `${info ? info.digitsCount : 0} dígitos detectados (boleto bancário tem 47 ou 44; tributo/convênio tem 48).`;
     return;
   }
-  const partes = [info.tipo];
+  if (!info.valido) {
+    dica.classList.add('cod-status-warn');
+    dica.textContent = '⚠️ ' + info.motivo;
+    return;
+  }
+  dica.classList.add('cod-status-ok');
+  const partes = ['✓ ' + info.motivo];
   if (info.vencimento) {
     partes.push('Venc.: ' + fmtDate(info.vencimento));
     if (!currentBolEditId || !elx('b-venc').value) elx('b-venc').value = info.vencimento;
@@ -3058,7 +3189,7 @@ function aoDigitarCodigoBoleto() {
     partes.push('Valor: ' + fmt(info.valor));
     if (!currentBolEditId || !elx('b-val').value) elx('b-val').value = info.valor.toFixed(2);
   }
-  dica.textContent = 'Reconhecido · ' + partes.join(' · ');
+  dica.textContent = partes.join(' · ');
 }
 
 async function sbStorageFetch(urlPath, opts = {}, tentouRefresh = false) {
@@ -3382,8 +3513,18 @@ function renderBoletos() {
   }).join('');
 }
 
+let bolArquivoPendente = null;
+let bolLoteLido = [];
+
 function renderAnexoAtualModal(b) {
   const box = elx('b-arquivo-atual');
+  if (bolArquivoPendente) {
+    box.classList.remove('hidden');
+    box.innerHTML = `
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0">📎 <b>${esc(bolArquivoPendente.name)}</b> (será anexado ao salvar)</span>
+      <button type="button" class="btn btn-danger btn-sm" onclick="bolArquivoPendente=null;renderAnexoAtualModal(currentBolEditId?DB.boletos.find(x=>x.id===currentBolEditId):null)">Cancelar anexo</button>`;
+    return;
+  }
   if (!b || !b.arquivo_path || bolRemoverAnexo) {
     box.classList.add('hidden');
     box.innerHTML = '';
@@ -3398,16 +3539,26 @@ function renderAnexoAtualModal(b) {
     </span>`;
 }
 
+function mostrarAlertaLeituraModal(msg) {
+  const box = elx('b-alerta-leitura');
+  if (!box) return;
+  box.textContent = msg || '';
+  box.classList.toggle('hidden', !msg);
+}
+
 function abrirNovoBoleto() {
   currentBolEditId = null;
   bolRemoverAnexo = false;
+  bolArquivoPendente = null;
   preencherDatalistsBoletos();
   elx('b-modal-titulo').textContent = 'Novo boleto';
   elx('b-salvar').textContent = 'Salvar boleto';
   ['b-cod', 'b-forn', 'b-emp', 'b-val', 'b-doc', 'b-parc', 'b-obs'].forEach(id => { elx(id).value = ''; });
   elx('b-venc').value = hojeISO();
   elx('b-arquivo').value = '';
+  elx('b-cod-dica').className = 'dica';
   elx('b-cod-dica').textContent = 'Ao colar uma linha digitável bancária (47 dígitos), valor e vencimento são preenchidos automaticamente.';
+  mostrarAlertaLeituraModal('');
   renderAnexoAtualModal(null);
   openModal('bol');
 }
@@ -3417,6 +3568,7 @@ function abrirEditarBoleto(id) {
   if (!b) return;
   currentBolEditId = b.id;
   bolRemoverAnexo = false;
+  bolArquivoPendente = null;
   preencherDatalistsBoletos();
   elx('b-modal-titulo').textContent = 'Editar boleto';
   elx('b-salvar').textContent = 'Salvar alterações';
@@ -3429,9 +3581,322 @@ function abrirEditarBoleto(id) {
   elx('b-parc').value = b.parcela || '';
   elx('b-obs').value = b.observacao || '';
   elx('b-arquivo').value = '';
-  elx('b-cod-dica').textContent = b.codigo_barras ? 'Código cadastrado. Você pode editar ou substituir acima.' : 'Cole aqui a linha digitável ou código de barras para habilitar a cópia em 1 toque.';
+  mostrarAlertaLeituraModal('');
+  aoDigitarCodigoBoleto();
   renderAnexoAtualModal(b);
   openModal('bol');
+}
+
+// ─── LEITOR AUTOMÁTICO DE BOLETOS (FOTO / PDF VIA EDGE FUNCTION + GEMINI) ───
+function abrirLeitorBoleto(msgErro) {
+  elx('bol-ler-inicio').classList.remove('hidden');
+  elx('bol-ler-carregando').classList.add('hidden');
+  elx('bol-ler-lote').classList.add('hidden');
+  const errBox = elx('bol-ler-erro');
+  errBox.textContent = msgErro || '';
+  errBox.classList.toggle('hidden', !msgErro);
+  elx('bol-inp-cam').value = '';
+  elx('bol-inp-file').value = '';
+  openModal('bol-ler');
+}
+
+function dispararCapturaBoleto(modo) {
+  const inp = elx(modo === 'camera' ? 'bol-inp-cam' : 'bol-inp-file');
+  if (!inp) return;
+  inp.value = '';
+  inp.click();
+}
+
+async function prepararArquivoParaLeitura(file) {
+  const lower = String(file.name || '').toLowerCase();
+  const isPdf = file.type === 'application/pdf' || lower.endsWith('.pdf');
+  if (isPdf) return file;
+  // Otimiza fotos muito pesadas da câmera preservando nitidez dos dígitos (máx. 2200px)
+  try {
+    const imgUrl = URL.createObjectURL(file);
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = imgUrl;
+    });
+    URL.revokeObjectURL(imgUrl);
+    const maxDim = 2200;
+    const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+    if (scale >= 1 && BOL_MIME_OK.includes(file.type) && file.size <= 3 * 1024 * 1024) {
+      return file;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.90));
+    if (blob && blob.size > 0) {
+      const base = (file.name || 'foto-boleto').replace(/\.[^.]+$/, '');
+      return new File([blob], base + '.jpg', { type: 'image/jpeg' });
+    }
+  } catch (_) {}
+  return file;
+}
+
+async function chamarLeitorBoletoIA(file, tentouRefresh = false) {
+  let token;
+  try {
+    token = await renovarSessao(false);
+  } catch (e) {
+    if (e && e.message === 'AUTH_REQUIRED') mostrarTelaLogin('Sua sessão expirou. Entre novamente.');
+    throw e;
+  }
+  const empresas = [...new Set(DB.boletos.map(b => (b.empresa || '').trim()).filter(Boolean))].slice(0, 20);
+  const fd = new FormData();
+  fd.append('file', file, file.name || 'boleto');
+  if (empresas.length) fd.append('empresas', empresas.join(', '));
+
+  const res = await fetch(SUPA_URL + '/functions/v1/ler-boleto', {
+    method: 'POST',
+    headers: {
+      'apikey': SUPA_KEY,
+      'Authorization': 'Bearer ' + token
+    },
+    body: fd
+  });
+  if (res.status === 401 && !tentouRefresh) {
+    await renovarSessao(true);
+    return chamarLeitorBoletoIA(file, true);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || ('Falha ao ler boleto (HTTP ' + res.status + ').'));
+  }
+  return data;
+}
+
+function encontrarMatchBoleto(item) {
+  const dig = String(item.codigo_digits || item.codigo_barras || '').replace(/\D/g, '');
+  if (dig.length >= 44) {
+    const porCod = DB.boletos.find(b => String(b.codigo_barras || '').replace(/\D/g, '') === dig);
+    if (porCod) return { tipo: 'duplicado', boleto: porCod };
+  }
+  if (item.vencimento && Number(item.valor) > 0) {
+    const semCod = DB.boletos.find(b =>
+      b.status !== 'PAGO' &&
+      !String(b.codigo_barras || '').trim() &&
+      String(b.vencimento || '').slice(0, 10) === item.vencimento &&
+      Math.abs(Number(b.valor || 0) - Number(item.valor || 0)) <= 0.05
+    );
+    if (semCod) return { tipo: 'atualizar', boleto: semCod };
+  }
+  return null;
+}
+
+function abrirFormComBoletoLido(item, arquivo) {
+  closeModal('bol-ler');
+  const match = encontrarMatchBoleto(item);
+  preencherDatalistsBoletos();
+  bolRemoverAnexo = false;
+  bolArquivoPendente = arquivo || null;
+  elx('b-arquivo').value = '';
+
+  let alerta = '';
+  if (match && match.tipo === 'atualizar') {
+    const b = match.boleto;
+    currentBolEditId = b.id;
+    elx('b-modal-titulo').textContent = 'Completar boleto existente';
+    elx('b-salvar').textContent = 'Atualizar boleto';
+    elx('b-forn').value = b.fornecedor || item.fornecedor || '';
+    elx('b-emp').value = b.empresa || item.empresa || '';
+    elx('b-venc').value = item.vencimento || String(b.vencimento || '').slice(0, 10);
+    elx('b-val').value = Number(item.valor || b.valor || 0).toFixed(2);
+    elx('b-doc').value = b.numero_documento || item.numero_documento || '';
+    elx('b-parc').value = b.parcela || item.parcela || '';
+    elx('b-cod').value = item.codigo_barras || '';
+    elx('b-obs').value = b.observacao || item.observacao || '';
+    alerta = 'Encontramos este boleto já cadastrado sem código — ao salvar, ele será atualizado com o código e o anexo (sem duplicar).';
+  } else {
+    currentBolEditId = null;
+    elx('b-modal-titulo').textContent = 'Conferir boleto lido';
+    elx('b-salvar').textContent = 'Salvar boleto';
+    elx('b-forn').value = item.fornecedor || '';
+    elx('b-emp').value = item.empresa || '';
+    elx('b-venc').value = item.vencimento || hojeISO();
+    elx('b-val').value = Number(item.valor || 0) > 0 ? Number(item.valor).toFixed(2) : '';
+    elx('b-doc').value = item.numero_documento || '';
+    elx('b-parc').value = item.parcela || '';
+    elx('b-cod').value = item.codigo_barras || '';
+    elx('b-obs').value = item.observacao || '';
+    if (match && match.tipo === 'duplicado') {
+      alerta = `⚠️ Atenção: já existe um boleto cadastrado com este mesmo código (${match.boleto.fornecedor} · venc. ${fmtDate(match.boleto.vencimento)}).`;
+    }
+  }
+
+  if (item.codigo_barras && !item.codigo_valido) {
+    alerta = (alerta ? alerta + ' ' : '') + '⚠️ ' + (item.motivo_validacao || 'Confira os números do código de barras antes de salvar.');
+  }
+  mostrarAlertaLeituraModal(alerta);
+  aoDigitarCodigoBoleto();
+  renderAnexoAtualModal(currentBolEditId ? DB.boletos.find(x => x.id === currentBolEditId) : null);
+  openModal('bol');
+}
+
+function renderRevisaoLoteBoletos(itens, arquivo) {
+  bolLoteLido = itens.map(item => {
+    const match = encontrarMatchBoleto(item);
+    return {
+      ...item,
+      match,
+      selecionado: !(match && match.tipo === 'duplicado'),
+      arquivo
+    };
+  });
+  const novos = bolLoteLido.filter(x => !x.match).length;
+  const atualiza = bolLoteLido.filter(x => x.match && x.match.tipo === 'atualizar').length;
+  const dups = bolLoteLido.filter(x => x.match && x.match.tipo === 'duplicado').length;
+  elx('bol-ler-lote-info').innerHTML = `<b>${bolLoteLido.length} boletos</b> lidos de <b>${esc(arquivo.name)}</b> · ${novos} novo(s)${atualiza ? `, ${atualiza} para completar código` : ''}${dups ? `, ${dups} já cadastrado(s)` : ''}.`;
+
+  elx('bol-ler-lote-lista').innerHTML = bolLoteLido.map((it, idx) => {
+    const badgeCod = it.codigo_valido
+      ? '<span class="chip chip-green">✓ FEBRABAN OK</span>'
+      : '<span class="chip chip-red">⚠️ Conferir código</span>';
+    const badgeMatch = it.match && it.match.tipo === 'duplicado'
+      ? '<span class="chip chip-gray">Já cadastrado</span>'
+      : (it.match && it.match.tipo === 'atualizar' ? '<span class="chip chip-blue">Completa existente</span>' : '');
+    return `<div class="scan-item">
+      <div class="scan-item-top">
+        <input type="checkbox" ${it.selecionado ? 'checked' : ''} onchange="bolLoteLido[${idx}].selecionado=this.checked;atualizarBtnLoteBoletos()">
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap">
+            <strong style="font-size:14px">${esc(it.fornecedor || 'Fornecedor não identificado')}</strong>
+            <strong style="font-size:14px">${fmt(it.valor)}</strong>
+          </div>
+          <div class="dica" style="margin:2px 0 6px">${esc(it.empresa || 'Sem empresa')} · Venc. <b>${fmtDate(it.vencimento)}</b>${it.parcela ? ' · Parc. ' + esc(it.parcela) : ''}${it.numero_documento ? ' · Doc. ' + esc(it.numero_documento) : ''}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${badgeCod}${badgeMatch}</div>
+          ${it.codigo_barras ? `<div class="bol-code-txt" style="font-size:11.5px;margin-bottom:6px">${esc(it.codigo_barras)}</div>` : ''}
+          <button type="button" class="btn btn-sm" onclick="abrirFormComBoletoLido(bolLoteLido[${idx}],bolLoteLido[${idx}].arquivo)">Revisar individualmente</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  elx('bol-ler-inicio').classList.add('hidden');
+  elx('bol-ler-carregando').classList.add('hidden');
+  elx('bol-ler-lote').classList.remove('hidden');
+  atualizarBtnLoteBoletos();
+  openModal('bol-ler');
+}
+
+function atualizarBtnLoteBoletos() {
+  const qtd = bolLoteLido.filter(x => x.selecionado).length;
+  const btn = elx('bol-ler-lote-salvar');
+  if (!btn) return;
+  btn.disabled = qtd === 0;
+  btn.textContent = qtd === 0 ? 'Selecione ao menos 1' : `Salvar ${qtd} boleto${qtd === 1 ? '' : 's'}`;
+}
+
+async function salvarLoteBoletosLidos() {
+  const escolhidos = bolLoteLido.filter(x => x.selecionado);
+  if (!escolhidos.length) return;
+  loading(true);
+  try {
+    const arquivo = escolhidos[0].arquivo || null;
+    let sharedPath = '', sharedName = '', sharedMime = '';
+    if (arquivo) {
+      const ymDir = String(escolhidos[0].vencimento || hojeISO()).slice(0, 7);
+      sharedPath = `${ymDir}/lote-${uid()}-${sanitizarNomeArquivo(arquivo.name)}`;
+      sharedName = arquivo.name;
+      sharedMime = arquivo.type || 'application/pdf';
+      await sbStorageUpload(sharedPath, arquivo);
+    }
+
+    let salvos = 0;
+    for (const it of escolhidos) {
+      const matchAt = it.match && it.match.tipo === 'atualizar' ? it.match.boleto : null;
+      if (matchAt) {
+        const patch = {
+          codigo_barras: it.codigo_barras || matchAt.codigo_barras || '',
+          vencimento: it.vencimento || matchAt.vencimento,
+          valor: Number(it.valor || matchAt.valor || 0),
+          numero_documento: matchAt.numero_documento || it.numero_documento || '',
+          parcela: matchAt.parcela || it.parcela || '',
+          observacao: matchAt.observacao || it.observacao || ''
+        };
+        if (sharedPath) {
+          patch.arquivo_path = sharedPath;
+          patch.arquivo_nome = sharedName;
+          patch.arquivo_mime = sharedMime;
+        }
+        const rows = await sbUpdate('boletos', matchAt.id, patch);
+        Object.assign(matchAt, (rows && rows[0]) || patch);
+        salvos++;
+      } else {
+        const novo = {
+          fornecedor: it.fornecedor || 'Boleto sem nome',
+          empresa: it.empresa || '',
+          vencimento: it.vencimento || hojeISO(),
+          valor: r2(it.valor || 0),
+          numero_documento: it.numero_documento || '',
+          parcela: it.parcela || '',
+          codigo_barras: it.codigo_barras || '',
+          observacao: it.observacao || '',
+          status: 'PENDENTE',
+          origem: 'MANUAL',
+          arquivo_path: sharedPath,
+          arquivo_nome: sharedName,
+          arquivo_mime: sharedMime
+        };
+        const rows = await sbInsert('boletos', novo);
+        if (rows && rows[0]) DB.boletos.push(rows[0]);
+        salvos++;
+      }
+    }
+
+    bolLoteLido = [];
+    closeModal('bol-ler');
+    renderBolStats();
+    renderBolFiltros();
+    renderBoletos();
+    if (elx('p-home').classList.contains('active')) renderHome();
+    aviso(`${salvos} boleto${salvos === 1 ? '' : 's'} salvo${salvos === 1 ? '' : 's'} com sucesso!`);
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível salvar os boletos lidos.');
+  } finally {
+    loading(false);
+  }
+}
+
+async function aoEscolherArquivoLeitor(inputEl) {
+  const origFile = inputEl && inputEl.files && inputEl.files[0] ? inputEl.files[0] : null;
+  if (!origFile) return;
+  if (origFile.size > 15 * 1024 * 1024) {
+    abrirLeitorBoleto('Arquivo maior que 15 MB. Tente enviar um arquivo menor.');
+    return;
+  }
+  closeModal('bol');
+  elx('bol-ler-inicio').classList.add('hidden');
+  elx('bol-ler-lote').classList.add('hidden');
+  elx('bol-ler-carregando').classList.remove('hidden');
+  elx('bol-ler-status').textContent = 'Preparando e lendo boleto...';
+  openModal('bol-ler');
+
+  try {
+    const file = await prepararArquivoParaLeitura(origFile);
+    elx('bol-ler-status').textContent = 'Extraindo dados e validando código...';
+    const resp = await chamarLeitorBoletoIA(file);
+    const itens = Array.isArray(resp.boletos) ? resp.boletos : [];
+    if (!itens.length) {
+      abrirLeitorBoleto('Nenhum boleto encontrado neste arquivo. Tente uma foto mais nítida ou o PDF original.');
+      return;
+    }
+    if (itens.length === 1) {
+      abrirFormComBoletoLido(itens[0], file);
+    } else {
+      renderRevisaoLoteBoletos(itens, file);
+    }
+  } catch (e) {
+    abrirLeitorBoleto((e && e.message) ? e.message : 'Não foi possível ler o boleto. Tente novamente.');
+  }
 }
 
 async function salvarBoleto() {
@@ -3444,7 +3909,7 @@ async function salvarBoleto() {
   const codigo_barras = elx('b-cod').value.trim();
   const observacao = elx('b-obs').value.trim();
   const fileInput = elx('b-arquivo');
-  const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+  const file = (fileInput && fileInput.files && fileInput.files[0]) || bolArquivoPendente || null;
 
   if (!fornecedor || !vencimento || !(valor >= 0) || elx('b-val').value === '') {
     return aviso('Preencha fornecedor, vencimento e valor.', 'erro');
@@ -3499,6 +3964,7 @@ async function salvarBoleto() {
       DB.boletos.push(saved);
     }
 
+    bolArquivoPendente = null;
     closeModal('bol');
     renderBolStats();
     renderBolFiltros();
