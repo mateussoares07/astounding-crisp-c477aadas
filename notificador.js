@@ -228,10 +228,7 @@ function textoMeses(comps) {
   return saida.join(', ');
 }
 
-// ─── Empréstimos (vencem hoje + atrasados do mês atual) ─────
-// Regra idêntica à de Aluguéis:
-//  hoje      = empréstimos ativos (não congelados) que vencem hoje
-//  atrasados = empréstimos ativos (não congelados) cujo vencimento NESTE MÊS já passou (< hoje.dia) e a competência atual está sem baixa
+// ─── Empréstimos que vencem hoje ────────────────────────────
 async function buscarEmprestimos(hoje) {
   const venceHoje = dia => Number(dia) === hoje.dia || (hoje.dia === ultimoDiaDoMes(hoje.ano, hoje.mes) && Number(dia) > hoje.dia);
 
@@ -320,59 +317,10 @@ async function buscarEmprestimos(hoje) {
   }
   listaHoje.sort((a, b) => a.identificacao.localeCompare(b.identificacao, 'pt-BR'));
 
-  // Empréstimos atrasados APENAS DO MÊS ATUAL (dia efetivo no mês já passou e competência atual em aberto).
-  const listaAtrasados = [];
-  for (const e of ativos) {
-    if (doDiaIds.has(e.id)) continue;
-    const venceu = vencimentoNoMes(e.dia_cobranca, hoje.ano, hoje.mes);
-    if (venceu >= hoje.dia) continue;
-
-    let restanteMes = 0, total = 0, atrasoAnterior = 0, mesesAtrasoAnterior = '';
-    if (temMeses) {
-      const doEmp = meses.filter(m => m.emprestimo_id === e.id).sort((a, b) => String(a.competencia).localeCompare(String(b.competencia)));
-      const linhaMes = doEmp.find(m => String(m.competencia).slice(0, 7) === competenciaHoje);
-      if (!linhaMes) continue;
-      restanteMes = r2(linhaMes.valor_devido - linhaMes.valor_pago);
-      if (restanteMes <= 0.004) continue;
-      const emAberto = doEmp.filter(m => r2(m.valor_devido - m.valor_pago) > 0.004);
-      total = r2(emAberto.reduce((s, m) => s + (m.valor_devido - m.valor_pago), 0));
-      const anteriores = emAberto.filter(m => String(m.competencia).slice(0, 7) < competenciaHoje);
-      atrasoAnterior = r2(anteriores.reduce((s, m) => s + (m.valor_devido - m.valor_pago), 0));
-      mesesAtrasoAnterior = textoMeses(anteriores.map(m => m.competencia));
-    } else {
-      total = r2(e.saldo_devedor_juros);
-      restanteMes = Math.min(total, r2(e.valor_cobranca));
-      if (restanteMes <= 0.004) continue;
-      atrasoAnterior = r2(Math.max(0, total - restanteMes));
-    }
-
-    const item = {
-      id: e.id,
-      identificacao: e.identificacao,
-      telefone: e.telefone || '',
-      modalidade: e.modalidade || 'JUROS_SIMPLES',
-      dia_cobranca: Number(e.dia_cobranca),
-      venceu,
-      capital: Number(e.capital),
-      cobranca: Number(e.valor_cobranca),
-      restanteMes,
-      atrasoAnterior,
-      mesesAtrasoAnterior,
-      total
-    };
-    item.mensagemWhatsApp = montarMensagemWhatsAppEmp(item, hoje, { atrasadoNoMes: true });
-    item.whatsappUrl = linkWhatsApp(item.telefone, item.mensagemWhatsApp);
-    listaAtrasados.push(item);
-  }
-  listaAtrasados.sort((a, b) => (a.venceu - b.venceu) || a.identificacao.localeCompare(b.identificacao, 'pt-BR'));
-
-  return { hoje: listaHoje, atrasados: listaAtrasados };
+  return { hoje: listaHoje };
 }
 
-// ─── Aluguéis ───────────────────────────────────────────────
-// Devolve { hoje: [...], atrasados: [...] }.
-//  hoje      = aluguéis ativos que vencem hoje (com a marca "pago" se já foi dada baixa no mês)
-//  atrasados = aluguéis ativos cujo vencimento deste mês já passou e ainda não tiveram baixa
+// ─── Aluguéis que vencem hoje ───────────────────────────────
 async function buscarAlugueis(hoje) {
   const competencia = `${hoje.ano}-${pad2(hoje.mes)}`;
   const imoveis = await sbTodas('imoveis');
@@ -393,22 +341,12 @@ async function buscarAlugueis(hoje) {
     })
     .sort(porNome);
 
-  const atrasados = ativos
-    .filter(i => vencimentoNoMes(i.dia, hoje.ano, hoje.mes) < hoje.dia && !pagoNoMes.has(i.id))
-    .map(i => {
-      const item = { ...i, venceu: vencimentoNoMes(i.dia, hoje.ano, hoje.mes) };
-      item.mensagemWhatsApp = montarMensagemWhatsAppAlug(item, hoje, { atrasado: true });
-      item.whatsappUrl = linkWhatsApp(item.telefone, item.mensagemWhatsApp);
-      return item;
-    })
-    .sort((a, b) => a.venceu - b.venceu || porNome(a, b));
-
-  return { hoje: lista, atrasados };
+  return { hoje: lista };
 }
 
 // ─── Mensagem HTML compacta para Telegram ───────────────────
 function linkWaHtml(url) {
-  return url ? `<a href="${escHtml(url)}">💬 WhatsApp</a>` : '<i>(sem tel.)</i>';
+  return url ? `<a href="${escHtml(url)}">💬\u00A0WhatsApp</a>` : '<i>(sem tel.)</i>';
 }
 
 function linhaEmprestimoHoje(e) {
@@ -423,32 +361,22 @@ function linhaEmprestimoHoje(e) {
   return `• <b>${escHtml(e.identificacao)}</b> — ${escHtml(rotulo)}: ${valTxt}${extra}${acao}`;
 }
 
-function linhaEmprestimoAtrasado(e) {
-  const extra = e.atrasoAnterior > 0.004 ? ` (total ${brl(e.total)})` : '';
-  return `• <b>${escHtml(e.identificacao)}</b> — dia ${pad2(e.venceu)} · ${brl(e.restanteMes)}${extra} · ${linkWaHtml(e.whatsappUrl)}`;
-}
-
 function linhaAluguelHoje(i) {
   const status = i.pago ? ' — já pago' : ` · ${linkWaHtml(i.whatsappUrl)}`;
   return `• <b>${escHtml(i.inq)}</b> (${escHtml(i.endereco)}) — ${brl(i.valor)}${status}`;
 }
 
-function linhaAluguelAtrasado(i) {
-  return `• <b>${escHtml(i.inq)}</b> (${escHtml(i.endereco)}) — dia ${pad2(i.venceu)} · ${brl(i.valor)} · ${linkWaHtml(i.whatsappUrl)}`;
-}
-
-// Monta lista de linhas ('' marca quebra entre seções) para layout limpo e compacto no celular.
+// Monta lista de linhas ('' marca quebra entre seções) apenas com quem vence no dia.
 function montarMensagem(hoje, emprestimos, alugueis, turno = 'manha') {
   const empHoje = Array.isArray(emprestimos) ? emprestimos : (emprestimos.hoje || []);
-  const empAtrasados = Array.isArray(emprestimos) ? [] : (emprestimos.atrasados || []);
+  const alugHoje = Array.isArray(alugueis) ? alugueis : (alugueis.hoje || []);
   const dataBR = `${pad2(hoje.dia)}/${pad2(hoje.mes)}/${hoje.ano}`;
-  const mesAno = `${pad2(hoje.mes)}/${hoje.ano}`;
   const linhas = [];
 
   if (turno === 'fim_do_dia') {
     const empPendentes = empHoje.filter(e => !e.mesAtualPago);
-    const alugPendentes = alugueis.hoje.filter(i => !i.pago);
-    const totalPrevistoHoje = empHoje.length + alugueis.hoje.length;
+    const alugPendentes = alugHoje.filter(i => !i.pago);
+    const totalPrevistoHoje = empHoje.length + alugHoje.length;
 
     linhas.push(`🌇 <b>Fechamento de Hoje (${dataBR}) — Pendentes</b>`);
 
@@ -471,7 +399,7 @@ function montarMensagem(hoje, emprestimos, alugueis, turno = 'manha') {
     return linhas;
   }
 
-  // Turno da manhã: cobranças de hoje + atrasados do mês atual (empréstimos e aluguéis).
+  // Turno da manhã: somente cobranças que vencem hoje (empréstimos e aluguéis).
   linhas.push(`☀️ <b>Cobranças de Hoje (${dataBR}) — Manhã</b>`);
   let itens = 0;
 
@@ -480,26 +408,12 @@ function montarMensagem(hoje, emprestimos, alugueis, turno = 'manha') {
     for (const e of empHoje) { linhas.push(linhaEmprestimoHoje(e)); itens++; }
   }
 
-  if (empAtrasados.length) {
-    const somaEmp = r2(empAtrasados.reduce((s, e) => s + Number(e.restanteMes), 0));
-    linhas.push('', `⚠️ <b>EMPRÉSTIMOS ATRASADOS EM ${mesAno} (${empAtrasados.length}):</b>`);
-    for (const e of empAtrasados) { linhas.push(linhaEmprestimoAtrasado(e)); itens++; }
-    linhas.push(`<b>Total atrasado no mês (empréstimos):</b> ${brl(somaEmp)}`);
+  if (alugHoje.length) {
+    linhas.push('', `🏠 <b>ALUGUÉIS QUE VENCEM HOJE (${alugHoje.length}):</b>`);
+    for (const i of alugHoje) { linhas.push(linhaAluguelHoje(i)); itens++; }
   }
 
-  if (alugueis.hoje.length) {
-    linhas.push('', `🏠 <b>ALUGUÉIS QUE VENCEM HOJE (${alugueis.hoje.length}):</b>`);
-    for (const i of alugueis.hoje) { linhas.push(linhaAluguelHoje(i)); itens++; }
-  }
-
-  if (alugueis.atrasados.length) {
-    const somaAlug = r2(alugueis.atrasados.reduce((s, i) => s + Number(i.valor), 0));
-    linhas.push('', `⚠️ <b>ALUGUÉIS ATRASADOS EM ${mesAno} (${alugueis.atrasados.length}):</b>`);
-    for (const i of alugueis.atrasados) { linhas.push(linhaAluguelAtrasado(i)); itens++; }
-    linhas.push(`<b>Total atrasado no mês (aluguéis):</b> ${brl(somaAlug)}`);
-  }
-
-  if (itens === 0) linhas.push('', 'Nenhuma cobrança agendada para hoje.');
+  if (itens === 0) linhas.push('', 'Nenhuma cobrança vence hoje.');
   return linhas;
 }
 
@@ -569,7 +483,7 @@ async function run() {
   const alugPend = alugueis.hoje.filter(i => !i.pago).length;
 
   // Não imprime o conteúdo da mensagem nem links para não expor dados de clientes nos logs públicos do Actions
-  console.log(`Mensagem gerada (turno: ${turno}, ${emprestimos.hoje.length} emp. hoje [${empPend} pendente(s)], ${emprestimos.atrasados.length} emp. atrasado(s) no mês, ${alugueis.hoje.length} alug. hoje [${alugPend} pendente(s)], ${alugueis.atrasados.length} alug. atrasado(s) no mês, ${partes.length} parte(s)). Enviando para o Telegram...`);
+  console.log(`Mensagem gerada (turno: ${turno}, ${emprestimos.hoje.length} emp. hoje [${empPend} pendente(s)], ${alugueis.hoje.length} alug. hoje [${alugPend} pendente(s)], ${partes.length} parte(s)). Enviando para o Telegram...`);
 
   for (const parte of partes) {
     const response = await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
