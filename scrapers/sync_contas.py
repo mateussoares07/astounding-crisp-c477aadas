@@ -1,0 +1,342 @@
+"""
+Orquestrador mensal/manual de contas de consumo (Luz: Coelba + Água: SAAE Bom Jesus da Lapa).
+Faz upsert idempotente direto no Supabase (contas_consumo, contas_unidades e sync_logs),
+sem gerar PDFs/HTMLs/TXTs e sem imprimir dados pessoais em logs públicos.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+from .coelba import consultar_coelba
+from .common import ResultadoProvider, agora_bahia_iso, carregar_env_local
+from .saae_bjl import consultar_saae_bjl
+
+DEFAULT_SUPA_URL = "https://njxmkbottjywjggolott.supabase.co"
+
+
+class SupabaseAdminClient:
+    """Cliente REST minimalista (stdlib) compatível com chaves sb_secret_* e service_role."""
+
+    def __init__(self, url: str, api_key: str) -> None:
+        self.url = url.rstrip("/")
+        self.api_key = api_key.strip()
+
+    def _headers(self, extra: dict[str, str] | None = None) -> dict[str, str]:
+        headers = {
+            "apikey": self.api_key,
+            "Content-Type": "application/json",
+        }
+        # Chaves modernas sb_secret_* / sb_publishable_* não são JWT
+        if not self.api_key.startswith("sb_"):
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        if extra:
+            headers.update(extra)
+        return headers
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        body: Any = None,
+        extra_headers: dict[str, str] | None = None,
+    ) -> Any:
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        req = urllib.request.Request(
+            f"{self.url}/rest/v1/{path}",
+            data=data,
+            headers=self._headers(extra_headers),
+            method=method,
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                raw = resp.read().decode("utf-8", "ignore")
+                return json.loads(raw) if raw else None
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode("utf-8", "ignore")[:240]
+            raise RuntimeError(f"Supabase {method} {path.split('?')[0]} -> HTTP {exc.code}: {err_body}") from exc
+
+    def select_all(self, tabela: str, filtros: str = "") -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        offset = 0
+        while True:
+            q = f"{tabela}?select=*&limit=1000&offset={offset}"
+            if filtros:
+                q += "&" + filtros
+            page = self.request("GET", q) or []
+            rows.extend(page)
+            if len(page) < 1000:
+                break
+            offset += 1000
+        return rows
+
+    def insert(self, tabela: str, payload: Any, prefer: str = "return=representation") -> Any:
+        return self.request("POST", tabela, body=payload, extra_headers={"Prefer": prefer})
+
+    def update(self, tabela: str, filtro_query: str, patch: dict[str, Any]) -> Any:
+        return self.request("PATCH", f"{tabela}?{filtro_query}", body=patch, extra_headers={"Prefer": "return=minimal"})
+
+
+def _notificar_telegram(mensagem: str) -> None:
+    token = (os.environ.get("TELEGRAM_TOKEN") or "").strip()
+    chat_id = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
+    if not token or not chat_id:
+        return
+    payload = json.dumps(
+        {
+            "chat_id": chat_id,
+            "text": mensagem,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/sendMessage",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15):
+            pass
+    except Exception:
+        pass
+
+
+def sincronizar_resultado_no_supabase(
+    sb: SupabaseAdminClient,
+    res: ResultadoProvider,
+    origem: str,
+) -> tuple[int, int]:
+    """
+    Faz upsert idempotente em contas_consumo, sincroniza contas_unidades (preservando apelidos)
+    e registra o log da execução em sync_logs.
+    Retorna (faturas_importadas_ou_atualizadas, faturas_quitadas_no_portal).
+    """
+    agora = res.coletado_em or agora_bahia_iso()
+
+    # 1. Sincroniza unidades descobertas em contas_unidades (sem sobrescrever apelido/observacao)
+    existentes_unidades = sb.select_all(
+        "contas_unidades", f"provider=eq.{urllib.parse.quote(res.provider)}"
+    )
+    mapa_unidades = {str(u["codigo_unidade"]): u for u in existentes_unidades}
+
+    for u in res.unidades:
+        ex = mapa_unidades.get(u.codigo_unidade)
+        if ex:
+            if u.endereco and u.endereco != ex.get("endereco"):
+                sb.update(
+                    "contas_unidades",
+                    f"id=eq.{urllib.parse.quote(str(ex['id']))}",
+                    {"endereco": u.endereco},
+                )
+        else:
+            sb.insert(
+                "contas_unidades",
+                {
+                    "provider": res.provider,
+                    "tipo": res.tipo,
+                    "codigo_unidade": u.codigo_unidade,
+                    "apelido": "",
+                    "endereco": u.endereco,
+                    "ativo": True,
+                },
+                prefer="resolution=ignore-duplicates,return=minimal",
+            )
+            mapa_unidades[u.codigo_unidade] = {"codigo_unidade": u.codigo_unidade, "apelido": ""}
+
+    # 2. Upsert idempotente de faturas em contas_consumo
+    existentes_contas = sb.select_all(
+        "contas_consumo", f"provider=eq.{urllib.parse.quote(res.provider)}"
+    )
+    mapa_contas: dict[tuple[str, str], dict[str, Any]] = {
+        (str(c["codigo_unidade"]), str(c["referencia"])): c for c in existentes_contas
+    }
+
+    chaves_pendentes_portal: set[tuple[str, str]] = set()
+    faturas_gravadas = 0
+
+    for fat in res.faturas:
+        chave = (fat.codigo_unidade, fat.referencia)
+        chaves_pendentes_portal.add(chave)
+        apelido_unidade = str((mapa_unidades.get(fat.codigo_unidade) or {}).get("apelido") or "")
+        ex = mapa_contas.get(chave)
+
+        if ex:
+            # Preserva sempre status PAGO (baixa manual do usuário), apelido e observação manual
+            patch: dict[str, Any] = {
+                "numero_uc": fat.numero_uc or ex.get("numero_uc") or "",
+                "codigo_cliente": fat.codigo_cliente or ex.get("codigo_cliente") or "",
+                "endereco": fat.endereco or ex.get("endereco") or "",
+                "vencimento": fat.vencimento or ex.get("vencimento"),
+                "valor": fat.valor,
+                "situacao": fat.situacao,
+                "erro": fat.erro or "",
+                "ultima_sync_em": agora,
+            }
+            if fat.codigo_pix:
+                patch["codigo_pix"] = fat.codigo_pix
+            if fat.linha_digitavel:
+                patch["linha_digitavel"] = fat.linha_digitavel
+            if not ex.get("apelido") and apelido_unidade:
+                patch["apelido"] = apelido_unidade
+            # Se tinha sido marcada como QUITADA_PORTAL antes mas reapareceu pendente, volta a PENDENTE
+            if ex.get("status") == "QUITADA_PORTAL":
+                patch["status"] = "PENDENTE"
+            sb.update("contas_consumo", f"id=eq.{urllib.parse.quote(str(ex['id']))}", patch)
+            faturas_gravadas += 1
+        else:
+            sb.insert(
+                "contas_consumo",
+                {
+                    "provider": fat.provider,
+                    "tipo": fat.tipo,
+                    "codigo_unidade": fat.codigo_unidade,
+                    "numero_uc": fat.numero_uc,
+                    "codigo_cliente": fat.codigo_cliente,
+                    "apelido": apelido_unidade,
+                    "endereco": fat.endereco,
+                    "referencia": fat.referencia,
+                    "vencimento": fat.vencimento,
+                    "valor": fat.valor,
+                    "situacao": fat.situacao,
+                    "codigo_pix": fat.codigo_pix or "",
+                    "linha_digitavel": fat.linha_digitavel or "",
+                    "status": "PENDENTE",
+                    "erro": fat.erro or "",
+                    "ultima_sync_em": agora,
+                },
+                prefer="return=minimal",
+            )
+            faturas_gravadas += 1
+
+    # 3. Reconciliação: faturas PENDENTES de unidades verificadas COM SUCESSO que sumiram do portal
+    #    são marcadas como QUITADA_PORTAL (nunca mexe em PAGO manual).
+    unidades_ok = {u.codigo_unidade for u in res.unidades if u.ok}
+    faturas_quitadas = 0
+    if unidades_ok and res.status in ("sucesso", "parcial"):
+        for (cod_u, ref), ex in mapa_contas.items():
+            if cod_u not in unidades_ok:
+                continue
+            if ex.get("status") != "PENDENTE":
+                continue
+            if (cod_u, ref) not in chaves_pendentes_portal:
+                sb.update(
+                    "contas_consumo",
+                    f"id=eq.{urllib.parse.quote(str(ex['id']))}",
+                    {
+                        "status": "QUITADA_PORTAL",
+                        "situacao": "Quitada no portal",
+                        "ultima_sync_em": agora,
+                    },
+                )
+                faturas_quitadas += 1
+
+    # 4. Registra execução em sync_logs (sem dados sensíveis)
+    sb.insert(
+        "sync_logs",
+        {
+            "provider": res.provider,
+            "tipo": res.tipo,
+            "origem": origem,
+            "executado_em": agora,
+            "status": res.status,
+            "unidades_verificadas": res.unidades_verificadas,
+            "faturas_importadas": faturas_gravadas,
+            "faturas_quitadas_portal": faturas_quitadas,
+            "mensagem_erro": (res.mensagem_erro or "")[:300],
+            "detalhes": {
+                "unidades_em_dia": len(res.unidades_em_dia),
+                "unidades_com_erro": len(res.erros_unidades),
+            },
+        },
+        prefer="return=minimal",
+    )
+
+    return faturas_gravadas, faturas_quitadas
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Sincroniza contas mensais de Luz (Coelba) e Água (SAAE BJL) no Supabase.")
+    parser.add_argument("--provider", choices=["all", "coelba", "saae_bjl"], default="all")
+    parser.add_argument("--headless", action="store_true", help="Executa navegador sem interface gráfica.")
+    parser.add_argument("--origem", default="local_pc", help="Origem registrada em sync_logs (github_actions | local_pc).")
+    parser.add_argument("--limite-coelba", type=int, default=0, help="Limita quantidade de UCs da Coelba (0 = todas).")
+    parser.add_argument("--notificar-sempre", action="store_true", help="Envia resumo no Telegram mesmo quando der sucesso.")
+    args = parser.parse_args()
+
+    raiz = Path(__file__).resolve().parent.parent
+    carregar_env_local(raiz)
+
+    supa_url = (os.environ.get("SUPA_URL") or DEFAULT_SUPA_URL).strip()
+    supa_key = (os.environ.get("SUPA_KEY") or "").strip()
+    if not supa_key:
+        print("ERRO: Defina SUPA_KEY no ambiente (GitHub Secrets ou arquivo .env.contas).", file=sys.stderr)
+        return 1
+
+    em_ci = os.environ.get("GITHUB_ACTIONS", "").lower() == "true"
+    sb = SupabaseAdminClient(supa_url, supa_key)
+
+    provedores = ["coelba", "saae_bjl"] if args.provider == "all" else [args.provider]
+    resumos_tg: list[str] = []
+    precisa_alerta_tg = args.notificar_sempre
+    houve_falha_fatal = False
+
+    for prov in provedores:
+        print(f"=== Sincronizando provedor: {prov} ===", flush=True)
+        if prov == "coelba":
+            res = consultar_coelba(headless=args.headless, limite=args.limite_coelba, silencioso=em_ci)
+        else:
+            # Busca matrículas/documentos cadastrados na tabela contas_unidades no Supabase
+            unidades_cadastradas = sb.select_all("contas_unidades", "provider=eq.saae_bjl&ativo=eq.true")
+            mats_db = [str(u.get("codigo_unidade") or "") for u in unidades_cadastradas if u.get("codigo_unidade")]
+            docs_db = [str(u.get("documento_titular") or "") for u in unidades_cadastradas if u.get("documento_titular")]
+            res = consultar_saae_bjl(
+                headless=args.headless,
+                matriculas_extras=mats_db,
+                documentos_extras=docs_db,
+                silencioso=em_ci,
+            )
+
+        gravadas, quitadas = sincronizar_resultado_no_supabase(sb, res, origem=args.origem)
+        # Log seguro (somente contadores e status — sem PII)
+        print(
+            f"[{prov}] status={res.status} unidades={res.unidades_verificadas} "
+            f"faturas={gravadas} quitadas_portal={quitadas}",
+            flush=True,
+        )
+
+        nome_bonito = "Luz (Coelba)" if prov == "coelba" else "Água (SAAE BJL)"
+        if res.status == "captcha_pendente":
+            precisa_alerta_tg = True
+            resumos_tg.append(f"⚠️ <b>{nome_bonito}:</b> portal pediu CAPTCHA — rode o atalho local no PC.")
+        elif res.status == "erro":
+            precisa_alerta_tg = True
+            houve_falha_fatal = True
+            resumos_tg.append(f"❌ <b>{nome_bonito}:</b> erro na consulta ({res.mensagem_erro or 'verifique o app'}).")
+        elif res.status == "nao_configurado":
+            resumos_tg.append(f"ℹ️ <b>{nome_bonito}:</b> credenciais ainda não configuradas.")
+        else:
+            icone = "✅" if res.status == "sucesso" else "🟡"
+            resumos_tg.append(
+                f"{icone} <b>{nome_bonito}:</b> {res.unidades_verificadas} unid. · {gravadas} fatura(s) pendente(s) · {quitadas} quitada(s)."
+            )
+
+    if precisa_alerta_tg and resumos_tg:
+        msg = "💡💧 <b>Consulta de Contas (Água e Luz)</b>\n\n" + "\n".join(resumos_tg)
+        _notificar_telegram(msg)
+
+    # Retorna 0 em captcha_pendente para não disparar e-mail de falha falsa no GitHub Actions (já registrado em sync_logs + Telegram)
+    return 1 if houve_falha_fatal else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

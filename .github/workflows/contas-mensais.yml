@@ -1,0 +1,52 @@
+name: Contas Mensais (Água e Luz)
+
+on:
+  schedule:
+    # Roda todo dia 18 às 08h00 no horário do Brasil/Bahia (11:00 UTC)
+    - cron: '0 11 18 * *'
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: 'Qual concessionária consultar'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - coelba
+          - saae_bjl
+
+jobs:
+  sincronizar-contas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Acessar os arquivos do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar Playwright e Chromium
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright
+          playwright install chromium --with-deps
+
+      - name: Consultar contas e atualizar Supabase
+        env:
+          SUPA_URL: ${{ secrets.SUPA_URL }}
+          SUPA_KEY: ${{ secrets.SUPA_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          COELBA_CPF: ${{ secrets.COELBA_CPF }}
+          COELBA_SENHA: ${{ secrets.COELBA_SENHA }}
+          SAAE_DOCUMENTO: ${{ secrets.SAAE_DOCUMENTO }}
+          SAAE_DOCUMENTOS: ${{ secrets.SAAE_DOCUMENTOS }}
+          SAAE_MATRICULAS: ${{ secrets.SAAE_MATRICULAS }}
+          SAAE_SENHA: ${{ secrets.SAAE_SENHA }}
+          PROVIDER_INPUT: ${{ inputs.provider || 'all' }}
+        run: |
+          python -m scrapers.sync_contas --provider "$PROVIDER_INPUT" --headless --origem github_actions --notificar-sempre

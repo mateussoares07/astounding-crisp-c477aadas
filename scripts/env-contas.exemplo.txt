@@ -1,0 +1,17 @@
+# Copie este arquivo para ".env.contas" na raiz do projeto (arquivo ignorado pelo Git).
+# Preencha apenas o que quiser usar localmente ao rodar scripts\rodar-contas.bat.
+
+SUPA_URL=https://njxmkbottjywjggolott.supabase.co
+SUPA_KEY=COLOQUE_SUA_CHAVE_SB_SECRET_AQUI
+
+# Neoenergia Coelba (BA) - CPF apenas digitos e senha da Agencia Virtual
+COELBA_CPF=
+COELBA_SENHA=
+
+# SAAE Bom Jesus da Lapa (BA) - CPF ou CNPJ do titular (apenas digitos)
+# Se tiver mais de um CPF/CNPJ, use SAAE_DOCUMENTOS separados por virgula.
+# A senha so e necessaria se a conta tiver senha ativada no SAAE.
+SAAE_DOCUMENTO=
+SAAE_DOCUMENTOS=
+SAAE_MATRICULAS=
+SAAE_SENHA=

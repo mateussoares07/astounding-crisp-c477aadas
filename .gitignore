@@ -1,4 +1,9 @@
 CONTEXTO_PROJETO.md
 boletos_entrada/
 .env.boletos
+.env.contas
+.env
+__pycache__/
+*.pyc
+
 

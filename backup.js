@@ -12,7 +12,10 @@ const TABELAS = [
   'emprestimo_pagamentos',
   'imoveis',
   'alug_pags',
-  'boletos'
+  'boletos',
+  'contas_consumo',
+  'contas_unidades',
+  'sync_logs'
 ];
 
 // ─── Supabase (somente leitura) ─────────────────────────────
@@ -79,10 +82,12 @@ async function run() {
   const quitados = dados.emprestimos.length - ativos;
   const bolPend = dados.boletos.filter(b => b.status !== 'PAGO').length;
   const bolPagos = dados.boletos.length - bolPend;
+  const consPend = dados.contas_consumo.filter(c => c.status === 'PENDENTE').length;
+  const consPagas = dados.contas_consumo.length - consPend;
 
   const payload = {
-    sistema: 'Gestão Financeira (Empréstimos, Aluguéis e Boletos)',
-    versao_backup: 2,
+    sistema: 'Gestão Financeira (Empréstimos, Aluguéis, Boletos e Água/Luz)',
+    versao_backup: 3,
     gerado_em: new Date().toISOString(),
     data_bahia: dataISO,
     totais,
@@ -101,6 +106,7 @@ async function run() {
     `🏠 Imóveis: ${totais.imoveis}`,
     `🧾 Pagamentos de aluguéis: ${totais.alug_pags}`,
     `📄 Boletos: ${totais.boletos} (pendentes: ${bolPend}, pagos: ${bolPagos})`,
+    `💡💧 Água e Luz: ${totais.contas_consumo} (pendentes: ${consPend}, pagas/quitadas: ${consPagas}) · ${totais.contas_unidades} unidades`,
     '',
     'Guarde este arquivo em local seguro.'
   ].join('\n');

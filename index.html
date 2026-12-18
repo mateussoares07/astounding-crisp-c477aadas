@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.15.7">
+<meta name="app-version" content="2026.12.18.1">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -167,8 +167,31 @@
   .bol-file-box{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 11px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border);margin-top:6px;font-size:12.5px}
   .kpi.amber{background:var(--amber-soft);border-color:var(--amber-border)}
   .kpi.amber .kpi-label,.kpi.amber .kpi-val{color:var(--amber-text)}
+  .kpi.info{background:var(--info-soft);border-color:var(--info-border)}
+  .kpi.info .kpi-label,.kpi.info .kpi-val{color:var(--info-text)}
   .btn-amber{background:var(--amber-soft);color:var(--amber-text);border-color:var(--amber-border)}
   .btn-amber:hover{filter:brightness(.96)}
+  #p-consumo .topbar{margin-bottom:12px}
+  #p-consumo .kpi-grid{gap:8px;margin-bottom:10px}
+  #p-consumo .kpi{padding:10px 12px}
+  #p-consumo .kpi-label{font-size:11px}
+  #p-consumo .kpi-val{font-size:18px}
+  #p-consumo .kpi-sub{font-size:12px}
+  #p-consumo .tabs-strip{margin-bottom:8px}
+  #p-consumo .search-wrap{margin-bottom:10px}
+  #p-consumo .search-field{padding:9px 36px 9px 38px;font-size:16px}
+  #cons-list{gap:7px}
+  .cons-sync-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .cons-sync-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:9px;font-size:12.5px;font-weight:600;border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer;transition:border-color .14s}
+  .cons-sync-pill:hover{border-color:var(--border-strong);color:var(--text)}
+  .cons-sync-pill.ok{background:var(--brand-soft);border-color:var(--brand-border);color:var(--brand-text)}
+  .cons-sync-pill.warn{background:var(--amber-soft);border-color:var(--amber-border);color:var(--amber-text)}
+  .cons-sync-pill.err{background:var(--danger-soft);border-color:var(--danger-border);color:var(--danger-text)}
+  .cons-badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;flex-shrink:0}
+  .cons-badge.luz{background:var(--amber-soft);color:var(--amber-text);border:1px solid var(--amber-border)}
+  .cons-badge.agua{background:var(--info-soft);color:var(--info-text);border:1px solid var(--info-border)}
+  .cons-unit-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-subtle)}
+  .cons-log-row{padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface-subtle);font-size:13px;line-height:1.4}
   .scan-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
   @media(max-width:460px){.scan-grid{grid-template-columns:1fr}}
   .scan-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 14px;border-radius:var(--r-md);border:1.5px dashed var(--border-strong);background:var(--surface-subtle);color:var(--text);cursor:pointer;font-family:inherit;text-align:center;transition:all .14s}
@@ -391,6 +414,7 @@
       <button class="desk-link js-admin-only" data-nav="emprestimos" onclick="goTo('emprestimos')">Empréstimos</button>
       <button class="desk-link js-admin-only" data-nav="alugueis" onclick="goTo('alugueis')">Aluguéis</button>
       <button class="desk-link" data-nav="boletos" onclick="goTo('boletos')">Boletos</button>
+      <button class="desk-link js-admin-only" data-nav="consumo" onclick="goTo('consumo')">Água e Luz</button>
       <button class="desk-link" onclick="abrirBackup()">Backup</button>
     </nav>
     <div style="display:flex;align-items:center;gap:8px">
@@ -614,6 +638,42 @@
   <div id="bol-user" class="home-user js-boletos-only hidden" style="margin-top:20px"></div>
 </div>
 
+<!-- ÁGUA E LUZ (SEPARADO DOS BOLETOS DAS EMPRESAS — SOMENTE ADMIN) -->
+<div id="p-consumo" class="page">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn sq" onclick="goTo('home')" aria-label="Voltar">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div style="min-width:0">
+        <div class="page-title">Água e Luz</div>
+        <div class="page-sub">Coelba (energia) · SAAE BJL (água) · consulta dia 18 às 08h</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end">
+      <button class="icon-btn sq js-sync-btn" title="Recarregar do banco" aria-label="Recarregar" onclick="atualizarTudoManual()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      </button>
+      <button class="btn btn-sm" onclick="abrirUnidadesConsumo()" title="Gerenciar apelidos e matrículas">Unidades</button>
+      <button class="btn btn-info btn-sm" onclick="abrirSyncConsumo()" title="Status e disparo da consulta mensal">Sincronizar</button>
+      <button class="btn btn-brand btn-sm" onclick="abrirNovoConsumo()">+ Manual</button>
+    </div>
+  </div>
+  <div id="cons-sync-bar" class="cons-sync-bar"></div>
+  <div class="kpi-grid" id="cons-stats"></div>
+  <div class="tabs-strip" id="cons-tabs"></div>
+  <div class="bol-filters" style="grid-template-columns:1fr">
+    <select id="cons-mes" class="sel-pill" onchange="consMesFiltro=this.value;renderConsumo()" aria-label="Filtrar por mês"></select>
+  </div>
+  <div class="search-wrap">
+    <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input class="search-field" type="text" id="cons-search" placeholder="Buscar apelido, endereço, UC/matrícula, referência ou código..." oninput="renderConsumo()">
+    <button type="button" class="search-clear" id="cons-search-clear" onclick="elx('cons-search').value='';renderConsumo()" aria-label="Limpar busca">×</button>
+  </div>
+  <div id="cons-subtotal" class="bol-subtotal"></div>
+  <div id="cons-list" class="list-stack"></div>
+</div>
+
 <!-- MOBILE BOTTOM NAV -->
 <nav class="bottom-nav hidden" id="bottom-nav">
   <button class="bn-item active js-admin-only" data-nav="home" onclick="goTo('home')">
@@ -632,7 +692,11 @@
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" rx="2"/><path d="M8 8v8M11 8v8M14 8v8M16 8v8"/></svg>
     Boletos
   </button>
-  <button class="bn-item" onclick="abrirBackup()">
+  <button class="bn-item js-admin-only" data-nav="consumo" onclick="goTo('consumo')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    Água/Luz
+  </button>
+  <button class="bn-item js-boletos-only hidden" onclick="abrirBackup()">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
     Backup
   </button>
@@ -1004,6 +1068,147 @@
   </div>
 </div>
 
+<!-- MODAL PAGAR CONTA DE ÁGUA / LUZ -->
+<div id="modal-cons-pag" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <h2>Registrar pagamento (Água / Luz)</h2>
+    <div class="previa" id="cp-resumo" style="margin:0 0 14px"></div>
+    <div class="field">
+      <label for="cp-quem">Quem realizou o pagamento? *</label>
+      <input id="cp-quem" type="text" autocomplete="off" placeholder="Ex: Mateus, João Paulo">
+      <div class="atalhos" id="cp-atalhos" style="margin:8px 0 0"></div>
+    </div>
+    <div class="field">
+      <label for="cp-data">Data do pagamento *</label>
+      <input id="cp-data" type="date">
+    </div>
+    <div class="field">
+      <label for="cp-obs">Observação <span style="font-weight:400;color:var(--text-2)">(opcional)</span></label>
+      <input id="cp-obs" type="text" autocomplete="off" placeholder="Ex: Pago via Pix no Itaú">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-lg" onclick="closeModal('cons-pag')">Cancelar</button>
+      <button class="btn btn-brand btn-lg" onclick="confirmarPagamentoConsumo()">Confirmar pagamento</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NOVO / EDITAR CONTA DE ÁGUA / LUZ -->
+<div id="modal-cons-edit" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <h2 id="ce-titulo">Nova conta de Água / Luz</h2>
+    <div class="duas">
+      <div class="field">
+        <label for="ce-tipo">Tipo *</label>
+        <select id="ce-tipo" class="sel-pill" style="width:100%;min-height:42px" onchange="aoMudarTipoConsumo()">
+          <option value="energia">⚡ Energia (Coelba)</option>
+          <option value="agua">💧 Água (SAAE BJL)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ce-ref">Referência (MM/AAAA) *</label>
+        <input id="ce-ref" type="text" autocomplete="off" placeholder="Ex: 12/2026">
+      </div>
+    </div>
+    <div class="duas">
+      <div class="field">
+        <label for="ce-unidade">UC / Matrícula *</label>
+        <input id="ce-unidade" type="text" autocomplete="off" placeholder="Código da unidade ou inscrição">
+      </div>
+      <div class="field">
+        <label for="ce-apelido">Apelido do imóvel</label>
+        <input id="ce-apelido" type="text" autocomplete="off" placeholder="Ex: Gráfica, Casa Centro, Galpão">
+      </div>
+    </div>
+    <div class="field">
+      <label for="ce-end">Endereço</label>
+      <input id="ce-end" type="text" autocomplete="off" placeholder="Endereço da unidade">
+    </div>
+    <div class="duas">
+      <div class="field">
+        <label for="ce-venc">Vencimento</label>
+        <input id="ce-venc" type="date">
+      </div>
+      <div class="field">
+        <label for="ce-val">Valor (R$) *</label>
+        <input id="ce-val" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00">
+      </div>
+    </div>
+    <div class="field">
+      <label for="ce-pix">Pix Copia e Cola <span style="font-weight:400;color:var(--text-2)">(opcional)</span></label>
+      <input id="ce-pix" type="text" autocomplete="off" placeholder="000201...">
+    </div>
+    <div class="field">
+      <label for="ce-barras">Linha digitável / Código de barras <span style="font-weight:400;color:var(--text-2)">(opcional)</span></label>
+      <input id="ce-barras" type="text" autocomplete="off" placeholder="Código de barras de 48 dígitos">
+    </div>
+    <div class="field">
+      <label for="ce-obs">Observação</label>
+      <input id="ce-obs" type="text" autocomplete="off" placeholder="Anotação livre">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-lg" onclick="closeModal('cons-edit')">Cancelar</button>
+      <button class="btn btn-brand btn-lg" onclick="salvarConsumo()">Salvar conta</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GERENCIAR UNIDADES (APELIDOS COELBA + MATRÍCULAS SAAE) -->
+<div id="modal-cons-unidades" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <h2>Unidades de Água e Luz</h2>
+    <p class="dica" style="margin:-8px 0 12px">Dê um <strong>apelido</strong> para cada imóvel (ex.: Gráfica, Casa, Galpão) e cadastre inscrições/matrículas do <strong>SAAE Bom Jesus da Lapa</strong> ou CPF/CNPJ titular para a consulta mensal automática.</p>
+    <div class="backup-sec" style="margin-bottom:14px">
+      <h3>Cadastrar unidade / matrícula SAAE</h3>
+      <div class="duas">
+        <div class="field">
+          <label for="cu-provider">Concessionária</label>
+          <select id="cu-provider" class="sel-pill" style="width:100%;min-height:40px">
+            <option value="saae_bjl">💧 SAAE Bom Jesus da Lapa (Água)</option>
+            <option value="coelba">⚡ Coelba (Energia)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cu-codigo">Matrícula / Inscrição / UC *</label>
+          <input id="cu-codigo" type="text" autocomplete="off" placeholder="Ex: 123456">
+        </div>
+      </div>
+      <div class="duas">
+        <div class="field">
+          <label for="cu-apelido">Apelido do imóvel *</label>
+          <input id="cu-apelido" type="text" autocomplete="off" placeholder="Ex: Gráfica Centro">
+        </div>
+        <div class="field">
+          <label for="cu-doc">CPF/CNPJ titular <span style="font-weight:400;color:var(--text-2)">(opcional, SAAE)</span></label>
+          <input id="cu-doc" type="text" autocomplete="off" placeholder="Só números (lista todos imóveis)">
+        </div>
+      </div>
+      <button type="button" class="btn btn-brand btn-sm" onclick="salvarNovaUnidadeConsumo()">+ Adicionar unidade</button>
+    </div>
+    <div id="cu-lista" class="list-stack" style="max-height:42vh;overflow-y:auto"></div>
+    <div class="modal-footer">
+      <button class="btn btn-lg" onclick="closeModal('cons-unidades')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SINCRONIZAÇÃO & LOGS (ÁGUA E LUZ) -->
+<div id="modal-cons-sync" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <h2>Sincronização mensal (Água e Luz)</h2>
+    <p class="dica" style="margin:-8px 0 12px">A rotina automática consulta <strong>Coelba</strong> e <strong>SAAE BJL</strong> todo <strong>dia 18 às 08h</strong> via GitHub Actions e atualiza esta aba sem gerar PDFs. Se algum portal pedir CAPTCHA, basta rodar o atalho local <code>scripts\rodar-contas.bat</code> no PC.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <button type="button" class="btn btn-brand btn-sm" onclick="atualizarTudoManual().then(()=>renderSyncConsumoModal())">↻ Recarregar agora</button>
+      <a class="btn btn-info btn-sm" href="https://github.com/mateussoares07/astounding-crisp-c477aadas/actions/workflows/contas-mensais.yml" target="_blank" rel="noopener">▶ Rodar no GitHub Actions</a>
+    </div>
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-3);margin-bottom:8px">Últimas execuções</div>
+    <div id="cs-logs" class="list-stack" style="max-height:42vh;overflow-y:auto"></div>
+    <div class="modal-footer">
+      <button class="btn btn-lg" onclick="closeModal('cons-sync')">Fechar</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL BACKUP -->
 <div id="modal-backup" class="modal-overlay hidden">
   <div class="modal modal-lg">
@@ -1026,6 +1231,7 @@
         <button class="btn btn-sm js-admin-only" onclick="exportarBackupCSV('imoveis')">Imóveis</button>
         <button class="btn btn-sm js-admin-only" onclick="exportarBackupCSV('alug_pags')">Pagamentos aluguéis</button>
         <button class="btn btn-sm" onclick="exportarBackupCSV('boletos')">Boletos</button>
+        <button class="btn btn-sm js-admin-only" onclick="exportarBackupCSV('contas_consumo')">Água e Luz</button>
       </div>
     </div>
 
@@ -1128,9 +1334,10 @@ function aplicarVisibilidadePerfil() {
 function limparSessao() {
   authSession = null;
   try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (_) {}
-  DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], tabelasOk: false };
+  DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], contasConsumo: [], contasUnidades: [], syncLogs: [], tabelasOk: false };
   currentEmpId = null; currentAlugPagCtx = null; currentImovId = null;
   currentBolEditId = null; currentBolPagId = null;
+  currentConsEditId = null; currentConsPagId = null;
   bolArquivoPendente = null; bolLoteLido = [];
 }
 
@@ -1341,11 +1548,12 @@ async function sbDelete(table, id) { return sbFetch(table + '?id=eq.' + id, { me
 async function sbDeleteWhere(table, col, val) { return sbFetch(table + '?' + col + '=eq.' + val, { method: 'DELETE', prefer: 'return=minimal' }); }
 
 // ─── STATE ───
-let DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], tabelasOk: false };
+let DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], contasConsumo: [], contasUnidades: [], syncLogs: [], tabelasOk: false };
 let currentEmpId = null, currentAlugPagCtx = null, currentImovId = null;
 let currentBolEditId = null, currentBolPagId = null, bolRemoverAnexo = false;
-let empFilter = 'ativos', alugFilter = 'imoveis', bolFilter = 'pendentes';
-let alugMesFiltro = '', bolMesFiltro = '', bolEmpFiltro = '';
+let currentConsEditId = null, currentConsPagId = null;
+let empFilter = 'ativos', alugFilter = 'imoveis', bolFilter = 'pendentes', consFilter = 'pendentes';
+let alugMesFiltro = '', bolMesFiltro = '', bolEmpFiltro = '', consMesFiltro = '';
 
 function today() { return new Date().toISOString().split('T')[0]; }
 function fmt(v) { return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -1374,6 +1582,7 @@ function reRenderPaginaAtual() {
   else if (page === 'emprestimos') { renderEmpStats(); renderEmp(); }
   else if (page === 'alugueis') { renderAlugStats(); renderAlug(); }
   else if (page === 'boletos') { renderBolStats(); renderBolFiltros(); renderBoletos(); }
+  else if (page === 'consumo') { renderConsSyncBar(); renderConsStats(); renderConsFiltros(); renderConsumo(); }
   else if (page === 'emp-detail') {
     if (currentEmpId && DB.emprestimos.some(e => e.id === currentEmpId)) renderEmpDetail();
     else goTo('emprestimos');
@@ -1395,16 +1604,22 @@ async function loadAll(opts = {}) {
       DB.pagamentos = [];
       DB.imoveis = [];
       DB.alugPags = [];
+      DB.contasConsumo = [];
+      DB.contasUnidades = [];
+      DB.syncLogs = [];
       DB.tabelasOk = false;
       DB.boletos = Array.isArray(bols) ? bols : [];
       ultimoSyncMs = Date.now();
       return;
     }
-    const [emps, imovs, pags, bols] = await Promise.all([
+    const [emps, imovs, pags, bols, cons, unids, logs] = await Promise.all([
       sbGetAll('emprestimos'),
       sbGet('imoveis'),
       sbGet('alug_pags'),
-      sbGetAll('boletos').catch(() => [])
+      sbGetAll('boletos').catch(() => []),
+      sbGetAll('contas_consumo').catch(() => []),
+      sbGetAll('contas_unidades').catch(() => []),
+      sbFetch('sync_logs?select=*&order=executado_em.desc&limit=30').catch(() => [])
     ]);
     DB.emprestimos = emps;
     await carregarMesesEPagamentos();
@@ -1412,6 +1627,9 @@ async function loadAll(opts = {}) {
     DB.imoveis = imovs.map(i => ({ ...i, end: i.endereco }));
     DB.alugPags = pags.map(p => ({ ...p, imovelId: p.imovel_id, data: p.data_pag }));
     DB.boletos = Array.isArray(bols) ? bols : [];
+    DB.contasConsumo = Array.isArray(cons) ? cons : [];
+    DB.contasUnidades = Array.isArray(unids) ? unids : [];
+    DB.syncLogs = Array.isArray(logs) ? logs : [];
     ultimoSyncMs = Date.now();
   } catch (e) {
     if (!silencioso) alert('Erro ao carregar dados: ' + e.message);
@@ -1464,6 +1682,7 @@ function goTo(page) {
   if (page === 'emprestimos') { renderEmpStats(); renderEmp(); }
   if (page === 'alugueis') { renderAlugStats(); renderAlug(); }
   if (page === 'boletos') { renderBolStats(); renderBolFiltros(); renderBoletos(); }
+  if (page === 'consumo') { renderConsSyncBar(); renderConsStats(); renderConsFiltros(); renderConsumo(); }
   if (page === 'emp-detail' && currentEmpId) renderEmpDetail();
   if (page === 'imov-detail' && currentImovId) renderImovDetail();
 }
@@ -1504,6 +1723,13 @@ function renderHome() {
   const bolVencVal = r2(bolVenc.reduce((s, b) => s + Number(b.valor || 0), 0));
   const bolMesVal = r2(bolPendMes.reduce((s, b) => s + Number(b.valor || 0), 0));
   const bolTotalVal = r2(bolPend.reduce((s, b) => s + Number(b.valor || 0), 0));
+
+  const consPend = DB.contasConsumo.filter(c => c.status === 'PENDENTE');
+  const consLuz = consPend.filter(c => c.tipo === 'energia');
+  const consAgua = consPend.filter(c => c.tipo === 'agua');
+  const consLuzVal = r2(consLuz.reduce((s, c) => s + Number(c.valor || 0), 0));
+  const consAguaVal = r2(consAgua.reduce((s, c) => s + Number(c.valor || 0), 0));
+  const consTotalVal = r2(consPend.reduce((s, c) => s + Number(c.valor || 0), 0));
 
   elx('home-summary').innerHTML = `
     <div class="exec-card">
@@ -1555,7 +1781,7 @@ function renderHome() {
     </div>
 
     <div class="mod-section-label">Contas a pagar (separado)</div>
-    <div style="margin-bottom:18px">
+    <div class="mod-grid">
       <div class="mod-card" onclick="goTo('boletos')">
         <div class="mod-top">
           <div class="mod-icon amber">
@@ -1571,6 +1797,24 @@ function renderHome() {
           <div>Vencidos (${bolVenc.length})<strong class="${bolVenc.length ? 'red' : ''}">${bolVenc.length ? fmt(bolVencVal) : 'Em dia'}</strong></div>
           <div>Pendente mês<strong>${fmt(bolMesVal)}</strong></div>
           <div>Total aberto (${bolPend.length})<strong>${fmt(bolTotalVal)}</strong></div>
+        </div>
+      </div>
+
+      <div class="mod-card" onclick="goTo('consumo')">
+        <div class="mod-top">
+          <div class="mod-icon blue">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div>
+          <div class="mod-title">Água e Luz</div>
+          <div class="mod-desc">Coelba e SAAE BJL · Pix 1-toque e consulta automática todo dia 18 às 08h</div>
+        </div>
+        <div class="mod-metrics">
+          <div>Luz (${consLuz.length})<strong>${consLuz.length ? fmt(consLuzVal) : 'Em dia'}</strong></div>
+          <div>Água (${consAgua.length})<strong>${consAgua.length ? fmt(consAguaVal) : 'Em dia'}</strong></div>
+          <div>Total aberto (${consPend.length})<strong class="${consPend.length ? 'red' : ''}">${consPend.length ? fmt(consTotalVal) : 'Em dia'}</strong></div>
         </div>
       </div>
     </div>${renderHomeHoje(ativosEmp, ativosImov, mesAtual)}${renderHomeBoletosHoje(hoje)}`;
@@ -4167,6 +4411,604 @@ async function excluirBoleto(id) {
   }
 }
 
+// ─── ÁGUA E LUZ (COELBA + SAAE BOM JESUS DA LAPA — SOMENTE ADMIN) ───
+async function copiarTextoRapido(texto, msgOk, btnEl) {
+  const val = String(texto || '').trim();
+  if (!val) return aviso('Nenhum código disponível para copiar.', 'erro');
+  let copiado = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(val);
+      copiado = true;
+    }
+  } catch (_) {}
+  if (!copiado) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, val.length);
+      copiado = document.execCommand('copy');
+      ta.remove();
+    } catch (_) {}
+  }
+  if (copiado) {
+    aviso(msgOk || 'Copiado!');
+    if (btnEl) {
+      const orig = btnEl.textContent;
+      btnEl.textContent = 'Copiado!';
+      setTimeout(() => { if (btnEl) btnEl.textContent = orig; }, 1800);
+    }
+  } else {
+    aviso('Não foi possível copiar automaticamente.', 'erro');
+  }
+}
+
+function copiarPixConsumo(id, btnEl) {
+  const c = DB.contasConsumo.find(x => x.id === id);
+  return copiarTextoRapido(c && c.codigo_pix, 'Pix Copia e Cola copiado! Cole no app do banco.', btnEl);
+}
+
+function copiarBarrasConsumo(id, btnEl) {
+  const c = DB.contasConsumo.find(x => x.id === id);
+  return copiarTextoRapido(c && c.linha_digitavel, 'Código de barras copiado! Cole no app do banco.', btnEl);
+}
+
+function apelidoDaUnidade(provider, codigoUnidade, fallbackApelido) {
+  const u = DB.contasUnidades.find(x => x.provider === provider && x.codigo_unidade === codigoUnidade);
+  return (u && u.apelido) || fallbackApelido || '';
+}
+
+function fmtDataHoraCurta(iso) {
+  if (!iso) return 'nunca';
+  try {
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return '—';
+    const d = dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Bahia' });
+    const h = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Bahia' });
+    return `${d} ${h}`;
+  } catch (_) { return '—'; }
+}
+
+function renderConsSyncBar() {
+  const bar = elx('cons-sync-bar');
+  if (!bar) return;
+  const ultimoDe = prov => DB.syncLogs.find(l => l.provider === prov) || null;
+  const montarPill = (prov, rotulo) => {
+    const log = ultimoDe(prov);
+    if (!log) {
+      return `<button type="button" class="cons-sync-pill" onclick="abrirSyncConsumo()">${rotulo}: sem consulta ainda</button>`;
+    }
+    let cls = 'ok', stTxt = 'OK';
+    if (log.status === 'captcha_pendente') { cls = 'warn'; stTxt = 'CAPTCHA pendente'; }
+    else if (log.status === 'parcial') { cls = 'warn'; stTxt = 'Parcial'; }
+    else if (log.status === 'erro') { cls = 'err'; stTxt = 'Erro'; }
+    else if (log.status === 'nao_configurado') { cls = ''; stTxt = 'Não configurado'; }
+    return `<button type="button" class="cons-sync-pill ${cls}" onclick="abrirSyncConsumo()">${rotulo}: ${stTxt} · ${fmtDataHoraCurta(log.executado_em)}</button>`;
+  };
+  bar.innerHTML = montarPill('coelba', '⚡ Coelba') + montarPill('saae_bjl', '💧 SAAE BJL');
+}
+
+function renderConsStats() {
+  const hoje = hojeISO();
+  const mesAtual = hoje.slice(0, 7);
+  const pend = DB.contasConsumo.filter(c => c.status === 'PENDENTE');
+  const venc = pend.filter(c => c.vencimento && String(c.vencimento).slice(0, 10) < hoje);
+  const luz = pend.filter(c => c.tipo === 'energia');
+  const agua = pend.filter(c => c.tipo === 'agua');
+  const pagasMes = DB.contasConsumo.filter(c => c.status !== 'PENDENTE' && String(c.data_pagamento || c.vencimento || c.atualizado_em || '').slice(0, 7) === mesAtual);
+  const sum = arr => r2(arr.reduce((s, x) => s + Number(x.valor || 0), 0));
+
+  elx('cons-stats').innerHTML = `
+    <div class="kpi ${venc.length ? 'danger' : ''}">
+      <div class="kpi-label">Vencidas</div>
+      <div class="kpi-val">${fmt(sum(venc))}</div>
+      <div class="kpi-sub">${venc.length} conta${venc.length === 1 ? '' : 's'}</div>
+    </div>
+    <div class="kpi ${luz.length ? 'amber' : ''}">
+      <div class="kpi-label">Luz (Coelba)</div>
+      <div class="kpi-val">${fmt(sum(luz))}</div>
+      <div class="kpi-sub">${luz.length} em aberto</div>
+    </div>
+    <div class="kpi ${agua.length ? 'info' : ''}">
+      <div class="kpi-label">Água (SAAE)</div>
+      <div class="kpi-val">${fmt(sum(agua))}</div>
+      <div class="kpi-sub">${agua.length} em aberto</div>
+    </div>
+    <div class="kpi brand">
+      <div class="kpi-label">Pagas no mês</div>
+      <div class="kpi-val">${fmt(sum(pagasMes))}</div>
+      <div class="kpi-sub">${pagasMes.length} baixada${pagasMes.length === 1 ? '' : 's'}</div>
+    </div>`;
+}
+
+function renderConsFiltros() {
+  const mesesSet = new Set(
+    DB.contasConsumo
+      .map(c => String(c.vencimento || '').slice(0, 7))
+      .filter(x => /^\d{4}-\d{2}$/.test(x))
+  );
+  const meses = [...mesesSet].sort().reverse();
+  const sel = elx('cons-mes');
+  if (sel) {
+    sel.innerHTML = `<option value="">Todos os meses</option>` +
+      meses.map(m => `<option value="${m}"${consMesFiltro === m ? ' selected' : ''}>${esc(mesLabel(m + '-01'))}</option>`).join('');
+  }
+}
+
+function setConsFilter(f) {
+  consFilter = f;
+  renderConsumo();
+}
+
+function renderConsumo() {
+  const hoje = hojeISO();
+  const pend = DB.contasConsumo.filter(c => c.status === 'PENDENTE');
+  const luz = pend.filter(c => c.tipo === 'energia');
+  const agua = pend.filter(c => c.tipo === 'agua');
+  const venc = pend.filter(c => c.vencimento && String(c.vencimento).slice(0, 10) < hoje);
+  const pagas = DB.contasConsumo.filter(c => c.status !== 'PENDENTE');
+
+  const tabs = [
+    ['pendentes', 'Pendentes', pend.length],
+    ['energia', '⚡ Luz', luz.length],
+    ['agua', '💧 Água', agua.length],
+    ['vencidas', 'Vencidas', venc.length],
+    ['pagas', 'Pagas / Quitadas', pagas.length],
+    ['todas', 'Todas', DB.contasConsumo.length]
+  ];
+  elx('cons-tabs').innerHTML = tabs.map(([id, lbl, cnt]) =>
+    `<button class="tab-pill ${consFilter === id ? 'active' : ''}" onclick="setConsFilter('${id}')">${lbl}<span class="tab-cnt">${cnt}</span></button>`
+  ).join('');
+
+  const qEl = elx('cons-search');
+  const q = (qEl ? qEl.value : '').trim().toLowerCase();
+  const clr = elx('cons-search-clear');
+  if (clr) clr.classList.toggle('show', q.length > 0);
+
+  let lista = DB.contasConsumo.slice();
+  if (consFilter === 'pendentes') lista = lista.filter(c => c.status === 'PENDENTE');
+  else if (consFilter === 'energia') lista = lista.filter(c => c.status === 'PENDENTE' && c.tipo === 'energia');
+  else if (consFilter === 'agua') lista = lista.filter(c => c.status === 'PENDENTE' && c.tipo === 'agua');
+  else if (consFilter === 'vencidas') lista = lista.filter(c => c.status === 'PENDENTE' && c.vencimento && String(c.vencimento).slice(0, 10) < hoje);
+  else if (consFilter === 'pagas') lista = lista.filter(c => c.status !== 'PENDENTE');
+
+  if (consMesFiltro) lista = lista.filter(c => String(c.vencimento || '').slice(0, 7) === consMesFiltro);
+  if (q) {
+    const qDigits = q.replace(/\D/g, '');
+    lista = lista.filter(c => {
+      const ap = apelidoDaUnidade(c.provider, c.codigo_unidade, c.apelido);
+      const hay = [ap, c.endereco, c.codigo_unidade, c.numero_uc, c.codigo_cliente, c.referencia, c.situacao, c.provider, c.pago_por_nome, c.observacao, fmtDate(c.vencimento)]
+        .join(' ').toLowerCase();
+      if (hay.includes(q)) return true;
+      if (qDigits && (String(c.codigo_unidade || '').includes(qDigits) || String(c.linha_digitavel || '').replace(/\D/g, '').includes(qDigits))) return true;
+      return false;
+    });
+  }
+
+  if (consFilter === 'pagas') {
+    lista.sort((a, b) => String(b.data_pagamento || b.vencimento || b.atualizado_em || '').localeCompare(String(a.data_pagamento || a.vencimento || a.atualizado_em || '')));
+  } else {
+    lista.sort((a, b) => Number(a.status !== 'PENDENTE') - Number(b.status !== 'PENDENTE') || String(a.vencimento || '9999-99-99').localeCompare(String(b.vencimento || '9999-99-99')) || String(a.tipo).localeCompare(String(b.tipo)));
+  }
+
+  const totalLista = r2(lista.reduce((s, c) => s + Number(c.valor || 0), 0));
+  const subEl = elx('cons-subtotal');
+  if (subEl) {
+    subEl.innerHTML = `<span>Exibindo <strong>${lista.length}</strong> conta${lista.length === 1 ? '' : 's'}</span><span>Soma exibida: <strong>${fmt(totalLista)}</strong></span>`;
+  }
+
+  const cont = elx('cons-list');
+  if (!lista.length) {
+    cont.innerHTML = `<div class="empty"><div class="empty-icon">💡</div>Nenhuma conta de água ou luz encontrada.<br><span style="font-size:12.5px">Clique em <strong>Sincronizar</strong> para ver o status da consulta mensal ou em <strong>+ Manual</strong> para cadastrar.</span></div>`;
+    return;
+  }
+
+  cont.innerHTML = lista.map(c => {
+    const ehLuz = c.tipo === 'energia';
+    const pago = c.status === 'PAGO';
+    const quitPortal = c.status === 'QUITADA_PORTAL';
+    const pendente = c.status === 'PENDENTE';
+    const diff = c.vencimento ? diasEntreISO(hoje, c.vencimento) : null;
+
+    let stCls = '', chipCls = 'chip-green', chipTxt = pago ? 'Pago' : 'Quitada no portal', valStyle = 'color:var(--brand-text)';
+    if (pendente) {
+      if (diff !== null && diff < 0) {
+        stCls = 'st-danger'; chipCls = 'chip-red'; chipTxt = `Vencida há ${-diff}d`; valStyle = 'color:var(--danger)';
+      } else if (diff === 0) {
+        stCls = 'st-amber'; chipCls = 'chip-amber'; chipTxt = 'Vence hoje'; valStyle = 'color:var(--amber-text)';
+      } else if (diff !== null && diff <= 7) {
+        stCls = 'st-info'; chipCls = 'chip-blue'; chipTxt = diff === 1 ? 'Vence amanhã' : `Em ${diff}d`; valStyle = 'color:var(--text)';
+      } else {
+        stCls = 'st-info'; chipCls = 'chip-gray'; chipTxt = c.situacao || 'Em aberto'; valStyle = 'color:var(--text)';
+      }
+    }
+
+    const apelido = apelidoDaUnidade(c.provider, c.codigo_unidade, c.apelido);
+    const titulo = apelido || c.endereco || `${ehLuz ? 'UC' : 'Matrícula'} ${c.codigo_unidade}`;
+    const provBadge = ehLuz
+      ? `<span class="cons-badge luz">⚡ Coelba</span>`
+      : `<span class="cons-badge agua">💧 SAAE</span>`;
+
+    const infoParts = [];
+    if (apelido && c.endereco) infoParts.push(`<span>${esc(c.endereco)}</span>`);
+    infoParts.push(`<span>${ehLuz ? 'UC' : 'Inscr.'} <strong>${esc(c.numero_uc || c.codigo_unidade)}</strong></span>`);
+    if (c.referencia) infoParts.push(`<span>Ref. <strong>${esc(c.referencia)}</strong></span>`);
+    if (c.vencimento) infoParts.push(`<span>Venc. <strong>${fmtDate(c.vencimento)}</strong></span>`);
+
+    let pagoTag = '';
+    if (pago) {
+      const quem = c.pago_por_nome || c.pago_por_email || 'Admin';
+      const quando = c.data_pagamento ? fmtDate(c.data_pagamento) : '';
+      const hora = fmtHoraISO(c.pago_em);
+      pagoTag = `<span class="bol-pago-tag">✓ Pago por ${esc(quem)}${quando ? ' em ' + quando : ''}${hora ? ' às ' + hora : ''}</span>`;
+    } else if (quitPortal) {
+      pagoTag = `<span class="bol-pago-tag">✓ Quitada no portal</span>`;
+    }
+
+    const previewCode = c.codigo_pix
+      ? `<div class="bol-code-pill" title="Clique para copiar Pix Copia e Cola" onclick="copiarPixConsumo('${c.id}',null)">PIX: ${esc(c.codigo_pix)}</div>`
+      : (c.linha_digitavel
+        ? `<div class="bol-code-pill" title="Clique para copiar código de barras" onclick="copiarBarrasConsumo('${c.id}',null)">${esc(c.linha_digitavel)}</div>`
+        : '');
+
+    return `<div class="entity-card no-click bol-card ${stCls}">
+      <div class="bol-head">
+        <div class="bol-title-wrap" style="display:flex;align-items:center;gap:7px;min-width:0">
+          ${provBadge}
+          <div class="bol-name" title="${esc(titulo)}">${esc(titulo)}</div>
+        </div>
+        <div class="bol-right">
+          <span class="chip ${chipCls}">${esc(chipTxt)}</span>
+          <span class="bol-val" style="${valStyle}">${fmt(c.valor)}</span>
+        </div>
+      </div>
+      <div class="bol-subline">${infoParts.join('<span class="bol-dot">·</span>')}${pagoTag}</div>
+      ${c.observacao ? `<div class="bol-obs">Obs.: ${esc(c.observacao)}</div>` : ''}
+      ${c.erro && pendente ? `<div class="bol-obs" style="color:var(--danger-text)">Aviso: ${esc(c.erro)}</div>` : ''}
+      <div class="bol-foot">
+        ${previewCode}
+        <div class="bol-btns">
+          ${c.codigo_pix ? `<button type="button" class="btn btn-info btn-xs" onclick="copiarPixConsumo('${c.id}',this)">Copiar Pix</button>` : ''}
+          ${c.linha_digitavel ? `<button type="button" class="btn btn-amber btn-xs" onclick="copiarBarrasConsumo('${c.id}',this)">Copiar barras</button>` : ''}
+          ${pendente
+            ? `<button type="button" class="btn btn-brand btn-xs" onclick="abrirPagarConsumo('${c.id}')">Pagar</button>`
+            : `<button type="button" class="btn btn-xs" onclick="desfazerPagamentoConsumo('${c.id}')">Reabrir</button>`}
+          <button type="button" class="btn btn-xs" onclick="abrirEditarConsumo('${c.id}')">Editar</button>
+          <button type="button" class="btn btn-danger btn-xs" onclick="excluirConsumo('${c.id}')">Excluir</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function abrirPagarConsumo(id) {
+  const c = DB.contasConsumo.find(x => x.id === id);
+  if (!c) return;
+  currentConsPagId = c.id;
+  const ap = apelidoDaUnidade(c.provider, c.codigo_unidade, c.apelido);
+  const nome = `${c.tipo === 'energia' ? '⚡ Coelba' : '💧 SAAE BJL'} · ${ap || c.endereco || c.codigo_unidade}`;
+  elx('cp-resumo').innerHTML = `<b>${esc(nome)}</b><br>Ref. <b>${esc(c.referencia)}</b> · Vencimento: <b>${fmtDate(c.vencimento)}</b> · Valor: <b>${fmt(c.valor)}</b>`;
+  const logado = nomeUsuarioLogado();
+  elx('cp-quem').value = logado;
+  elx('cp-data').value = hojeISO();
+  elx('cp-obs').value = c.observacao || '';
+  const sugs = [];
+  const add = n => { const t = String(n || '').trim(); if (t && !sugs.some(x => x.toLowerCase() === t.toLowerCase())) sugs.push(t); };
+  add(logado); add('Mateus'); add('João Paulo');
+  elx('cp-atalhos').innerHTML = sugs.slice(0, 4).map(n =>
+    `<button type="button" class="btn btn-sm" onclick="elx('cp-quem').value=this.dataset.nome" data-nome="${esc(n)}">${esc(n)}</button>`
+  ).join('');
+  openModal('cons-pag');
+}
+
+async function confirmarPagamentoConsumo() {
+  const c = DB.contasConsumo.find(x => x.id === currentConsPagId);
+  if (!c) return;
+  const quem = elx('cp-quem').value.trim();
+  const dataPag = elx('cp-data').value;
+  const obs = elx('cp-obs').value.trim();
+  if (!quem || !dataPag) return aviso('Informe quem pagou e a data.', 'erro');
+  loading(true);
+  try {
+    const patch = {
+      status: 'PAGO',
+      situacao: 'Pago',
+      data_pagamento: dataPag,
+      pago_em: new Date().toISOString(),
+      pago_por_user_id: (authSession && authSession.user_id) || null,
+      pago_por_email: (authSession && authSession.email) || '',
+      pago_por_nome: quem,
+      observacao: obs
+    };
+    const rows = await sbUpdate('contas_consumo', c.id, patch);
+    Object.assign(c, (rows && rows[0]) || patch);
+    closeModal('cons-pag');
+    renderConsStats(); renderConsFiltros(); renderConsumo();
+    if (elx('p-home').classList.contains('active')) renderHome();
+    aviso(`Pagamento registrado (${quem}).`);
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível registrar o pagamento.');
+  } finally {
+    loading(false);
+  }
+}
+
+async function desfazerPagamentoConsumo(id) {
+  const c = DB.contasConsumo.find(x => x.id === id);
+  if (!c || !confirm('Reabrir esta conta para PENDENTE?')) return;
+  loading(true);
+  try {
+    const patch = {
+      status: 'PENDENTE',
+      situacao: 'Em aberto',
+      data_pagamento: null,
+      pago_em: null,
+      pago_por_user_id: null,
+      pago_por_email: '',
+      pago_por_nome: ''
+    };
+    const rows = await sbUpdate('contas_consumo', c.id, patch);
+    Object.assign(c, (rows && rows[0]) || patch);
+    renderConsStats(); renderConsFiltros(); renderConsumo();
+    aviso('Conta reaberta para pendentes.');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível reabrir a conta.');
+  } finally {
+    loading(false);
+  }
+}
+
+function aoMudarTipoConsumo() { /* hook reservado */ }
+
+function abrirNovoConsumo() {
+  currentConsEditId = null;
+  elx('ce-titulo').textContent = 'Nova conta de Água / Luz';
+  elx('ce-tipo').value = 'energia';
+  elx('ce-ref').value = `${hojeISO().slice(5, 7)}/${hojeISO().slice(0, 4)}`;
+  elx('ce-unidade').value = '';
+  elx('ce-apelido').value = '';
+  elx('ce-end').value = '';
+  elx('ce-venc').value = hojeISO();
+  elx('ce-val').value = '';
+  elx('ce-pix').value = '';
+  elx('ce-barras').value = '';
+  elx('ce-obs').value = '';
+  openModal('cons-edit');
+}
+
+function abrirEditarConsumo(id) {
+  const c = DB.contasConsumo.find(x => x.id === id);
+  if (!c) return;
+  currentConsEditId = c.id;
+  elx('ce-titulo').textContent = 'Editar conta de Água / Luz';
+  elx('ce-tipo').value = c.tipo || 'energia';
+  elx('ce-ref').value = c.referencia || '';
+  elx('ce-unidade').value = c.codigo_unidade || '';
+  elx('ce-apelido').value = apelidoDaUnidade(c.provider, c.codigo_unidade, c.apelido);
+  elx('ce-end').value = c.endereco || '';
+  elx('ce-venc').value = c.vencimento ? String(c.vencimento).slice(0, 10) : '';
+  elx('ce-val').value = Number(c.valor || 0).toFixed(2);
+  elx('ce-pix').value = c.codigo_pix || '';
+  elx('ce-barras').value = c.linha_digitavel || '';
+  elx('ce-obs').value = c.observacao || '';
+  openModal('cons-edit');
+}
+
+async function salvarConsumo() {
+  const tipo = elx('ce-tipo').value === 'agua' ? 'agua' : 'energia';
+  const provider = tipo === 'agua' ? 'saae_bjl' : 'coelba';
+  const referencia = elx('ce-ref').value.trim();
+  const codigo_unidade = elx('ce-unidade').value.trim();
+  const apelido = elx('ce-apelido').value.trim();
+  const endereco = elx('ce-end').value.trim();
+  const vencimento = elx('ce-venc').value || null;
+  const valor = r2(elx('ce-val').value);
+  const codigo_pix = elx('ce-pix').value.trim();
+  const linha_digitavel = elx('ce-barras').value.trim();
+  const observacao = elx('ce-obs').value.trim();
+
+  if (!referencia || !codigo_unidade || elx('ce-val').value === '') {
+    return aviso('Preencha referência, UC/matrícula e valor.', 'erro');
+  }
+  loading(true);
+  try {
+    const existing = currentConsEditId ? DB.contasConsumo.find(x => x.id === currentConsEditId) : null;
+    if (existing) {
+      const patch = { tipo, provider: existing.provider || provider, referencia, codigo_unidade, numero_uc: codigo_unidade, apelido, endereco, vencimento, valor, codigo_pix, linha_digitavel, observacao };
+      const rows = await sbUpdate('contas_consumo', existing.id, patch);
+      Object.assign(existing, (rows && rows[0]) || patch);
+      // Também atualiza o apelido na tabela contas_unidades se existir
+      const u = DB.contasUnidades.find(x => x.provider === existing.provider && x.codigo_unidade === existing.codigo_unidade);
+      if (u && apelido && u.apelido !== apelido) {
+        await sbUpdate('contas_unidades', u.id, { apelido }).catch(() => {});
+        u.apelido = apelido;
+      }
+      aviso('Conta atualizada.');
+    } else {
+      const novo = { provider, tipo, codigo_unidade, numero_uc: codigo_unidade, codigo_cliente: codigo_unidade, apelido, endereco, referencia, vencimento, valor, situacao: 'Em aberto', codigo_pix, linha_digitavel, status: 'PENDENTE', observacao };
+      const rows = await sbInsert('contas_consumo', novo);
+      if (rows && rows[0]) DB.contasConsumo.push(rows[0]);
+      aviso('Conta cadastrada.');
+    }
+    closeModal('cons-edit');
+    renderConsStats(); renderConsFiltros(); renderConsumo();
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível salvar a conta.');
+  } finally {
+    loading(false);
+  }
+}
+
+async function excluirConsumo(id) {
+  const c = DB.contasConsumo.find(x => x.id === id);
+  if (!c) return;
+  if (!confirm(`Excluir esta conta (${c.tipo === 'energia' ? 'Luz' : 'Água'} · Ref. ${c.referencia} · ${fmt(c.valor)})?`)) return;
+  loading(true);
+  try {
+    await sbDelete('contas_consumo', c.id);
+    DB.contasConsumo = DB.contasConsumo.filter(x => x.id !== c.id);
+    renderConsStats(); renderConsFiltros(); renderConsumo();
+    aviso('Conta excluída.');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível excluir a conta.');
+  } finally {
+    loading(false);
+  }
+}
+
+function abrirUnidadesConsumo() {
+  elx('cu-codigo').value = '';
+  elx('cu-apelido').value = '';
+  elx('cu-doc').value = '';
+  renderUnidadesConsumo();
+  openModal('cons-unidades');
+}
+
+function renderUnidadesConsumo() {
+  const cont = elx('cu-lista');
+  if (!DB.contasUnidades.length) {
+    cont.innerHTML = `<div class="empty" style="padding:18px">Nenhuma unidade cadastrada ainda.<br>As UCs da Coelba aparecem aqui automaticamente após a primeira consulta; para água (SAAE BJL), cadastre acima a matrícula ou CPF/CNPJ titular.</div>`;
+    return;
+  }
+  const ord = DB.contasUnidades.slice().sort((a, b) => String(a.provider).localeCompare(String(b.provider)) || String(a.apelido || a.codigo_unidade).localeCompare(String(b.apelido || b.codigo_unidade), 'pt-BR'));
+  cont.innerHTML = ord.map(u => {
+    const ehLuz = u.tipo === 'energia';
+    const badge = ehLuz ? `<span class="cons-badge luz">⚡ Coelba</span>` : `<span class="cons-badge agua">💧 SAAE</span>`;
+    return `<div class="cons-unit-row">
+      <div style="flex:1;min-width:200px">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
+          ${badge}
+          <strong>${esc(u.codigo_unidade)}</strong>
+          ${u.documento_titular ? `<span class="chip chip-gray">Doc: ${esc(u.documento_titular)}</span>` : ''}
+          ${!u.ativo ? `<span class="chip chip-red">Inativa</span>` : ''}
+        </div>
+        ${u.endereco ? `<div style="font-size:12px;color:var(--text-2);margin-bottom:5px">${esc(u.endereco)}</div>` : ''}
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <input id="cu-ap-${u.id}" type="text" value="${esc(u.apelido || '')}" placeholder="Dar apelido (ex: Gráfica, Casa)" style="flex:1;min-width:160px;padding:6px 9px;font-size:13px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text)">
+          <button type="button" class="btn btn-brand btn-xs" onclick="salvarApelidoUnidade('${u.id}')">Salvar apelido</button>
+          <button type="button" class="btn btn-xs" onclick="alternarAtivoUnidade('${u.id}')">${u.ativo ? 'Desativar' : 'Ativar'}</button>
+          <button type="button" class="btn btn-danger btn-xs" onclick="excluirUnidadeConsumo('${u.id}')">Excluir</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function salvarNovaUnidadeConsumo() {
+  const provider = elx('cu-provider').value === 'coelba' ? 'coelba' : 'saae_bjl';
+  const tipo = provider === 'coelba' ? 'energia' : 'agua';
+  const codigo_unidade = elx('cu-codigo').value.replace(/\D/g, '') || elx('cu-codigo').value.trim();
+  const apelido = elx('cu-apelido').value.trim();
+  const documento_titular = elx('cu-doc').value.replace(/\D/g, '');
+  if (!codigo_unidade || !apelido) return aviso('Informe o código da matrícula/UC e um apelido.', 'erro');
+  loading(true);
+  try {
+    const rows = await sbInsert('contas_unidades', { provider, tipo, codigo_unidade, apelido, documento_titular, ativo: true });
+    if (rows && rows[0]) DB.contasUnidades.push(rows[0]);
+    elx('cu-codigo').value = '';
+    elx('cu-apelido').value = '';
+    elx('cu-doc').value = '';
+    renderUnidadesConsumo();
+    renderConsumo();
+    aviso('Unidade cadastrada.');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível cadastrar a unidade (talvez já exista).');
+  } finally {
+    loading(false);
+  }
+}
+
+async function salvarApelidoUnidade(id) {
+  const u = DB.contasUnidades.find(x => x.id === id);
+  if (!u) return;
+  const inp = elx('cu-ap-' + id);
+  const apelido = (inp ? inp.value : '').trim();
+  loading(true);
+  try {
+    await sbUpdate('contas_unidades', u.id, { apelido });
+    u.apelido = apelido;
+    renderConsumo();
+    aviso('Apelido salvo.');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível salvar o apelido.');
+  } finally {
+    loading(false);
+  }
+}
+
+async function alternarAtivoUnidade(id) {
+  const u = DB.contasUnidades.find(x => x.id === id);
+  if (!u) return;
+  loading(true);
+  try {
+    const ativo = !u.ativo;
+    await sbUpdate('contas_unidades', u.id, { ativo });
+    u.ativo = ativo;
+    renderUnidadesConsumo();
+    aviso(ativo ? 'Unidade ativada.' : 'Unidade desativada.');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível alterar o status da unidade.');
+  } finally {
+    loading(false);
+  }
+}
+
+async function excluirUnidadeConsumo(id) {
+  const u = DB.contasUnidades.find(x => x.id === id);
+  if (!u || !confirm(`Remover a unidade "${u.apelido || u.codigo_unidade}" da lista?`)) return;
+  loading(true);
+  try {
+    await sbDelete('contas_unidades', u.id);
+    DB.contasUnidades = DB.contasUnidades.filter(x => x.id !== id);
+    renderUnidadesConsumo();
+    aviso('Unidade removida.');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível remover a unidade.');
+  } finally {
+    loading(false);
+  }
+}
+
+function abrirSyncConsumo() {
+  renderSyncConsumoModal();
+  openModal('cons-sync');
+}
+
+function renderSyncConsumoModal() {
+  const cont = elx('cs-logs');
+  if (!DB.syncLogs.length) {
+    cont.innerHTML = `<div class="empty" style="padding:18px">Nenhuma consulta executada ainda.<br>Configure os segredos no GitHub Actions ou rode <code>scripts\\rodar-contas.bat</code> no PC.</div>`;
+    return;
+  }
+  cont.innerHTML = DB.syncLogs.slice(0, 15).map(l => {
+    const nome = l.provider === 'coelba' ? '⚡ Luz (Coelba)' : '💧 Água (SAAE BJL)';
+    const stMap = {
+      sucesso: ['chip-green', 'Sucesso'],
+      parcial: ['chip-amber', 'Parcial'],
+      captcha_pendente: ['chip-amber', 'CAPTCHA pendente'],
+      erro: ['chip-red', 'Erro'],
+      nao_configurado: ['chip-gray', 'Não configurado']
+    };
+    const [cls, stTxt] = stMap[l.status] || ['chip-gray', l.status];
+    const origemTxt = l.origem === 'github_actions' ? 'Nuvem (GitHub)' : (l.origem === 'local_pc' ? 'PC local' : l.origem);
+    return `<div class="cons-log-row">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong>${nome}</strong>
+        <span class="chip ${cls}">${esc(stTxt)}</span>
+      </div>
+      <div style="color:var(--text-2);font-size:12.5px;margin-top:3px">
+        ${fmtDataHoraCurta(l.executado_em)} · ${esc(origemTxt)} · ${l.unidades_verificadas || 0} unid. · ${l.faturas_importadas || 0} fatura(s) · ${l.faturas_quitadas_portal || 0} quitada(s)
+      </div>
+      ${l.mensagem_erro ? `<div style="color:var(--danger-text);font-size:12px;margin-top:4px">${esc(l.mensagem_erro)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
 // ─── BACKUP (JSON / CSV) ───
 function abrirBackup() {
   aplicarVisibilidadePerfil();
@@ -4174,13 +5016,13 @@ function abrirBackup() {
   const desc = elx('backup-json-desc');
   if (desc) {
     desc.textContent = admin
-      ? 'Salva todas as 6 tabelas em um único arquivo. Ideal para guardar cópia de segurança e restauração completa.'
+      ? 'Salva todas as 9 tabelas (incluindo Boletos e Água/Luz) em um único arquivo. Ideal para restauração completa.'
       : 'Salva todos os boletos cadastrados em um único arquivo JSON.';
   }
   const info = elx('backup-info');
   if (info) {
     info.textContent = admin
-      ? `Carregados na tela: ${DB.emprestimos.length} empréstimos · ${DB.meses.length} meses · ${DB.pagamentos.length} pagamentos · ${DB.imoveis.length} imóveis · ${DB.alugPags.length} pag. de aluguel · ${DB.boletos.length} boletos.`
+      ? `Carregados na tela: ${DB.emprestimos.length} empréstimos · ${DB.meses.length} meses · ${DB.pagamentos.length} pagamentos · ${DB.imoveis.length} imóveis · ${DB.alugPags.length} pag. de aluguel · ${DB.boletos.length} boletos · ${DB.contasConsumo.length} água/luz.`
       : `Carregados na tela: ${DB.boletos.length} boletos.`;
   }
   openModal('backup');
@@ -4191,15 +5033,18 @@ async function coletarDadosBackup() {
     const boletos = await sbGetAll('boletos');
     return { boletos };
   }
-  const [emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags, boletos] = await Promise.all([
+  const [emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags, boletos, contas_consumo, contas_unidades, sync_logs] = await Promise.all([
     sbGetAll('emprestimos'),
     sbGetAll('emprestimo_meses'),
     sbGetAll('emprestimo_pagamentos'),
     sbGetAll('imoveis'),
     sbGetAll('alug_pags'),
-    sbGetAll('boletos').catch(() => [])
+    sbGetAll('boletos').catch(() => []),
+    sbGetAll('contas_consumo').catch(() => []),
+    sbGetAll('contas_unidades').catch(() => []),
+    sbGetAll('sync_logs').catch(() => [])
   ]);
-  return { emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags, boletos };
+  return { emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags, boletos, contas_consumo, contas_unidades, sync_logs };
 }
 
 function baixarArquivo(nome, conteudo, tipoMime) {
@@ -4233,8 +5078,8 @@ async function exportarBackupJSON() {
     const dataStr = hojeISO();
     const admin = ehAdmin();
     const payload = admin ? {
-      sistema: 'Gestão Financeira (Empréstimos, Aluguéis e Boletos)',
-      versao_backup: 2,
+      sistema: 'Gestão Financeira (Empréstimos, Aluguéis, Boletos e Água/Luz)',
+      versao_backup: 3,
       gerado_em: new Date().toISOString(),
       data_local: dataStr,
       totais: {
@@ -4243,7 +5088,10 @@ async function exportarBackupJSON() {
         emprestimo_pagamentos: dados.emprestimo_pagamentos.length,
         imoveis: dados.imoveis.length,
         alug_pags: dados.alug_pags.length,
-        boletos: dados.boletos.length
+        boletos: dados.boletos.length,
+        contas_consumo: dados.contas_consumo.length,
+        contas_unidades: dados.contas_unidades.length,
+        sync_logs: dados.sync_logs.length
       },
       tabelas: dados
     } : {
@@ -4367,6 +5215,26 @@ async function exportarBackupCSV(tipo) {
         { titulo: 'arquivo_nome', valor: r => r.arquivo_nome || '' },
         { titulo: 'observacao', valor: r => r.observacao || '' },
         { titulo: 'origem', valor: r => r.origem || '' }
+      ];
+    } else if (tipo === 'contas_consumo') {
+      linhas = await sbGetAll('contas_consumo');
+      colunas = [
+        { titulo: 'id', valor: r => r.id },
+        { titulo: 'provider', valor: r => r.provider },
+        { titulo: 'tipo', valor: r => r.tipo },
+        { titulo: 'codigo_unidade', valor: r => r.codigo_unidade },
+        { titulo: 'apelido', valor: r => r.apelido || '' },
+        { titulo: 'endereco', valor: r => r.endereco || '' },
+        { titulo: 'referencia', valor: r => r.referencia || '' },
+        { titulo: 'vencimento', valor: r => r.vencimento || '' },
+        { titulo: 'valor', valor: r => r.valor },
+        { titulo: 'situacao', valor: r => r.situacao || '' },
+        { titulo: 'status', valor: r => r.status || '' },
+        { titulo: 'codigo_pix', valor: r => r.codigo_pix || '' },
+        { titulo: 'linha_digitavel', valor: r => r.linha_digitavel || '' },
+        { titulo: 'data_pagamento', valor: r => r.data_pagamento || '' },
+        { titulo: 'pago_por_nome', valor: r => r.pago_por_nome || '' },
+        { titulo: 'observacao', valor: r => r.observacao || '' }
       ];
     } else {
       return;
