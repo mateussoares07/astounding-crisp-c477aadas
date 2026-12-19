@@ -41,11 +41,15 @@ jobs:
           SUPA_KEY: ${{ secrets.SUPA_KEY }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          COELBA_CONTAS: ${{ secrets.COELBA_CONTAS }}
           COELBA_CPF: ${{ secrets.COELBA_CPF }}
           COELBA_SENHA: ${{ secrets.COELBA_SENHA }}
+          COELBA_UCS: ${{ secrets.COELBA_UCS }}
+          COELBA_APENAS_ATIVAS: ${{ secrets.COELBA_APENAS_ATIVAS }}
           SAAE_DOCUMENTO: ${{ secrets.SAAE_DOCUMENTO }}
           SAAE_DOCUMENTOS: ${{ secrets.SAAE_DOCUMENTOS }}
           SAAE_MATRICULAS: ${{ secrets.SAAE_MATRICULAS }}
+          SAAE_MATRICULAS_APENAS: ${{ secrets.SAAE_MATRICULAS_APENAS }}
           SAAE_SENHA: ${{ secrets.SAAE_SENHA }}
           PROVIDER_INPUT: ${{ inputs.provider || 'all' }}
         run: |

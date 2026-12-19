@@ -4,14 +4,28 @@
 SUPA_URL=https://njxmkbottjywjggolott.supabase.co
 SUPA_KEY=COLOQUE_SUA_CHAVE_SB_SECRET_AQUI
 
-# Neoenergia Coelba (BA) - CPF apenas digitos e senha da Agencia Virtual
-COELBA_CPF=
-COELBA_SENHA=
+# ─── NEOENERGIA COELBA (BA) — UMA OU VÁRIAS CONTAS ───
+# Opção A (contas numeradas, mais fácil no PC):
+COELBA_CPF_1=
+COELBA_SENHA_1=
+# Opcional: listar só as UCs / códigos de cliente desejados nesta conta (separados por vírgula)
+COELBA_UCS_1=
 
-# SAAE Bom Jesus da Lapa (BA) - CPF ou CNPJ do titular (apenas digitos)
-# Se tiver mais de um CPF/CNPJ, use SAAE_DOCUMENTOS separados por virgula.
-# A senha so e necessaria se a conta tiver senha ativada no SAAE.
+COELBA_CPF_2=
+COELBA_SENHA_2=
+COELBA_UCS_2=
+
+# Opção B (útil também para o segredo único COELBA_CONTAS no GitHub Actions):
+# COELBA_CONTAS=[{"cpf":"11122233344","senha":"...","ucs":["123456","789012"]},{"cpf":"55566677788","senha":"..."}]
+
+# Se quiser consultar APENAS unidades marcadas como ativas na aba "Unidades" do site:
+# COELBA_APENAS_ATIVAS=true
+
+# ─── SAAE BOM JESUS DA LAPA (BA) — https://www.saaebjlba.com.br ───
+# CPF ou CNPJ do titular (apenas dígitos). Para vários titulares, separe por vírgula em SAAE_DOCUMENTOS.
 SAAE_DOCUMENTO=
 SAAE_DOCUMENTOS=
 SAAE_MATRICULAS=
+# Opcional: restringir somente a estas matrículas mesmo consultando por CPF/CNPJ
+SAAE_MATRICULAS_APENAS=
 SAAE_SENHA=

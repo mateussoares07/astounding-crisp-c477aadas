@@ -270,11 +270,27 @@ def main() -> int:
     parser.add_argument("--headless", action="store_true", help="Executa navegador sem interface gráfica.")
     parser.add_argument("--origem", default="local_pc", help="Origem registrada em sync_logs (github_actions | local_pc).")
     parser.add_argument("--limite-coelba", type=int, default=0, help="Limita quantidade de UCs da Coelba (0 = todas).")
+    parser.add_argument("--apenas-cadastradas", action="store_true", help="Consulta apenas UCs/matrículas ativas já cadastradas em contas_unidades.")
+    parser.add_argument("--listar-unidades", action="store_true", help="Apenas lista localmente as unidades encontradas sem gravar no Supabase.")
     parser.add_argument("--notificar-sempre", action="store_true", help="Envia resumo no Telegram mesmo quando der sucesso.")
     args = parser.parse_args()
 
     raiz = Path(__file__).resolve().parent.parent
     carregar_env_local(raiz)
+
+    em_ci = os.environ.get("GITHUB_ACTIONS", "").lower() == "true"
+    if args.listar_unidades:
+        if em_ci:
+            print("ERRO: --listar-unidades é permitido apenas localmente (nunca em CI público).", file=sys.stderr)
+            return 1
+        provedores_list = ["coelba", "saae_bjl"] if args.provider == "all" else [args.provider]
+        for prov in provedores_list:
+            print(f"\n=== Unidades encontradas ({prov}) ===", flush=True)
+            res = consultar_coelba(headless=args.headless, somente_listar=True) if prov == "coelba" else consultar_saae_bjl(headless=args.headless, somente_listar=True)
+            print(f"Status: {res.status} | Total: {len(res.unidades)} | {res.mensagem_erro}", flush=True)
+            for idx, u in enumerate(res.unidades, start=1):
+                print(f"  {idx:02d}. cod={u.codigo_unidade} | uc={u.numero_uc} | end={u.endereco}", flush=True)
+        return 0
 
     supa_url = (os.environ.get("SUPA_URL") or DEFAULT_SUPA_URL).strip()
     supa_key = (os.environ.get("SUPA_KEY") or "").strip()
@@ -282,8 +298,9 @@ def main() -> int:
         print("ERRO: Defina SUPA_KEY no ambiente (GitHub Secrets ou arquivo .env.contas).", file=sys.stderr)
         return 1
 
-    em_ci = os.environ.get("GITHUB_ACTIONS", "").lower() == "true"
     sb = SupabaseAdminClient(supa_url, supa_key)
+    apenas_ativas_coelba = args.apenas_cadastradas or os.environ.get("COELBA_APENAS_ATIVAS", "").strip().lower() in ("1", "true", "sim", "yes")
+    apenas_ativas_saae = args.apenas_cadastradas or os.environ.get("SAAE_APENAS_ATIVAS", "").strip().lower() in ("1", "true", "sim", "yes")
 
     provedores = ["coelba", "saae_bjl"] if args.provider == "all" else [args.provider]
     resumos_tg: list[str] = []
@@ -293,16 +310,28 @@ def main() -> int:
     for prov in provedores:
         print(f"=== Sincronizando provedor: {prov} ===", flush=True)
         if prov == "coelba":
-            res = consultar_coelba(headless=args.headless, limite=args.limite_coelba, silencioso=em_ci)
+            unids_coelba = sb.select_all("contas_unidades", "provider=eq.coelba")
+            ativas_c = [str(u.get("codigo_unidade") or "") for u in unids_coelba if u.get("ativo") is not False and u.get("codigo_unidade")]
+            bloqueadas_c = [str(u.get("codigo_unidade") or "") for u in unids_coelba if u.get("ativo") is False and u.get("codigo_unidade")]
+            res = consultar_coelba(
+                headless=args.headless,
+                limite=args.limite_coelba,
+                ucs_permitidas=ativas_c if (apenas_ativas_coelba and ativas_c) else None,
+                ucs_bloqueadas=bloqueadas_c,
+                silencioso=em_ci,
+            )
         else:
-            # Busca matrículas/documentos cadastrados na tabela contas_unidades no Supabase
-            unidades_cadastradas = sb.select_all("contas_unidades", "provider=eq.saae_bjl&ativo=eq.true")
-            mats_db = [str(u.get("codigo_unidade") or "") for u in unidades_cadastradas if u.get("codigo_unidade")]
-            docs_db = [str(u.get("documento_titular") or "") for u in unidades_cadastradas if u.get("documento_titular")]
+            unids_saae = sb.select_all("contas_unidades", "provider=eq.saae_bjl")
+            ativas_s = [u for u in unids_saae if u.get("ativo") is not False]
+            bloqueadas_s = [str(u.get("codigo_unidade") or "") for u in unids_saae if u.get("ativo") is False and u.get("codigo_unidade")]
+            mats_db = [str(u.get("codigo_unidade") or "") for u in ativas_s if u.get("codigo_unidade")]
+            docs_db = [str(u.get("documento_titular") or "") for u in ativas_s if u.get("documento_titular")]
             res = consultar_saae_bjl(
                 headless=args.headless,
                 matriculas_extras=mats_db,
                 documentos_extras=docs_db,
+                matriculas_permitidas=mats_db if (apenas_ativas_saae and mats_db) else None,
+                matriculas_bloqueadas=bloqueadas_s,
                 silencioso=em_ci,
             )
 

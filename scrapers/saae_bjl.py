@@ -343,10 +343,18 @@ def _executar_sessao_saae(
         page.remove_listener("response", on_response)
 
 
+def _norm_mat(val: str) -> str:
+    d = limpar_digitos(val)
+    return d.lstrip("0") or ("0" if d else "")
+
+
 def consultar_saae_bjl(
     headless: bool = True,
     matriculas_extras: list[str] | None = None,
     documentos_extras: list[str] | None = None,
+    matriculas_permitidas: list[str] | None = None,
+    matriculas_bloqueadas: list[str] | None = None,
+    somente_listar: bool = False,
     silencioso: bool = False,
 ) -> ResultadoProvider:
     resultado = ResultadoProvider(provider="saae_bjl", tipo="agua")
@@ -381,6 +389,16 @@ def consultar_saae_bjl(
 
     documentos = list(dict.fromkeys([limpar_digitos(x) for x in re.split(r"[,;\s]+", docs_raw) if len(limpar_digitos(x)) in (11, 14)]))
     matriculas = list(dict.fromkeys([limpar_digitos(x) for x in re.split(r"[,;\s]+", mats_raw) if limpar_digitos(x)]))
+
+    allow_raw = os.environ.get("SAAE_MATRICULAS_APENAS", "")
+    allow_set = {_norm_mat(x) for x in re.split(r"[,;\s]+", allow_raw) if _norm_mat(x)} | {
+        _norm_mat(x) for x in (matriculas_permitidas or []) if _norm_mat(x)
+    }
+    block_set = {_norm_mat(x) for x in (matriculas_bloqueadas or []) if _norm_mat(x)}
+    if not somente_listar and block_set:
+        matriculas = [m for m in matriculas if _norm_mat(m) not in block_set]
+    if not somente_listar and allow_set:
+        matriculas = [m for m in matriculas if _norm_mat(m) in allow_set]
 
     if not documentos and not matriculas:
         resultado.status = "nao_configurado"
@@ -450,8 +468,18 @@ def consultar_saae_bjl(
                     )
                     resultado.erros_unidades.append({"codigo_unidade": f"matricula_{idx}", "erro": type(exc).__name__})
 
-            resultado.unidades = list(unidades_por_codigo.values())
-            resultado.faturas = list(faturas_por_chave.values())
+            unidades_filtradas = list(unidades_por_codigo.values())
+            faturas_filtradas = list(faturas_por_chave.values())
+            if not somente_listar:
+                if block_set:
+                    unidades_filtradas = [u for u in unidades_filtradas if _norm_mat(u.codigo_unidade) not in block_set]
+                    faturas_filtradas = [f for f in faturas_filtradas if _norm_mat(f.codigo_unidade) not in block_set]
+                if allow_set:
+                    unidades_filtradas = [u for u in unidades_filtradas if _norm_mat(u.codigo_unidade) in allow_set]
+                    faturas_filtradas = [f for f in faturas_filtradas if _norm_mat(f.codigo_unidade) in allow_set]
+
+            resultado.unidades = unidades_filtradas
+            resultado.faturas = [] if somente_listar else faturas_filtradas
             resultado.unidades_verificadas = len(resultado.unidades)
 
             unidades_com_pendencia = {f.codigo_unidade for f in resultado.faturas}

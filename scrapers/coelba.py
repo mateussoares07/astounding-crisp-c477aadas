@@ -1,15 +1,18 @@
 """
-Conector Neoenergia Coelba (BA) — consulta faturas pendentes de todas as UCs LIGADAS
-e extrai Pix Copia e Cola (e linha digitável se exibida) sem gerar arquivos PDF/HTML/TXT.
+Conector Neoenergia Coelba (BA) — suporta MÚLTIPLAS contas Coelba e filtro de UCs.
+Consulta faturas pendentes das UCs LIGADAS selecionadas e extrai Pix Copia e Cola
+(e linha digitável se exibida) sem gerar arquivos PDF/HTML/TXT.
 
 Reaproveita o fluxo e os seletores validados em coelba_pix.py.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import time
+from dataclasses import dataclass, field
 from typing import Callable
 
 from playwright.sync_api import Page, TimeoutError as PlaywrightTimeoutError, sync_playwright
@@ -31,6 +34,110 @@ URL_LOGIN = f"{BASE_URL}/#/login"
 URL_SELECIONAR_ESTADO = f"{BASE_URL}/#/home/selecionar-estado"
 URL_MEUS_IMOVEIS = f"{BASE_URL}/#/home/meus-imoveis"
 URL_CONSULTAR_DEBITOS = f"{BASE_URL}/#/home/servicos/consultar-debitos"
+
+
+@dataclass
+class ContaCoelbaConfig:
+    cpf: str
+    senha: str
+    nome: str = ""
+    ucs: list[str] = field(default_factory=list)
+
+
+def _norm_uc(val: str) -> str:
+    d = limpar_digitos(val)
+    return d.lstrip("0") or ("0" if d else "")
+
+
+def _split_lista_ucs(raw: str | list[str] | None) -> list[str]:
+    if not raw:
+        return []
+    if isinstance(raw, list):
+        itens = [str(x) for x in raw]
+    else:
+        itens = re.split(r"[,;\s]+", str(raw))
+    return [x.strip() for x in itens if _norm_uc(x)]
+
+
+def carregar_contas_coelba() -> list[ContaCoelbaConfig]:
+    """
+    Lê uma ou mais contas Coelba do ambiente:
+    - COELBA_CONTAS: JSON array [{"cpf":"...","senha":"...","nome":"...","ucs":[...]}]
+      OU texto com linhas/; no formato "cpf|senha" ou "cpf|senha|uc1,uc2"
+    - COELBA_CPF / COELBA_SENHA (+ opcional COELBA_UCS)
+    - COELBA_CPF_1 / COELBA_SENHA_1 (+ opcional COELBA_UCS_1), _2, _3, ...
+    """
+    contas: list[ContaCoelbaConfig] = []
+    cpfs_vistos: set[str] = set()
+
+    def adicionar(cpf_raw: str, senha_raw: str, nome: str = "", ucs_raw: str | list[str] | None = None) -> None:
+        cpf = limpar_digitos(cpf_raw)
+        senha = str(senha_raw or "").strip()
+        if not cpf or not senha or cpf in cpfs_vistos:
+            return
+        cpfs_vistos.add(cpf)
+        contas.append(
+            ContaCoelbaConfig(
+                cpf=cpf,
+                senha=senha,
+                nome=str(nome or "").strip(),
+                ucs=_split_lista_ucs(ucs_raw),
+            )
+        )
+
+    raw_multi = (os.environ.get("COELBA_CONTAS") or "").strip()
+    if raw_multi:
+        if raw_multi.startswith("["):
+            try:
+                arr = json.loads(raw_multi)
+                if isinstance(arr, list):
+                    for item in arr:
+                        if isinstance(item, dict):
+                            adicionar(
+                                str(item.get("cpf") or item.get("login") or ""),
+                                str(item.get("senha") or item.get("password") or ""),
+                                str(item.get("nome") or item.get("apelido") or ""),
+                                item.get("ucs"),
+                            )
+            except Exception:
+                pass
+        else:
+            for bloco in re.split(r"[\r\n;]+", raw_multi):
+                bloco = bloco.strip()
+                if not bloco or bloco.startswith("#"):
+                    continue
+                partes = bloco.split("|")
+                if len(partes) >= 2:
+                    ucs_txt = partes[2] if len(partes) >= 3 else ""
+                    nome_txt = partes[3] if len(partes) >= 4 else ""
+                    adicionar(partes[0], partes[1], nome_txt, ucs_txt)
+
+    # Conta padrão (retrocompatível)
+    adicionar(
+        os.environ.get("COELBA_CPF", ""),
+        os.environ.get("COELBA_SENHA", ""),
+        os.environ.get("COELBA_NOME", ""),
+        os.environ.get("COELBA_UCS", ""),
+    )
+
+    # Contas numeradas: COELBA_CPF_1 / COELBA_SENHA_1, COELBA_CPF_2 / COELBA_SENHA_2, ...
+    indices = sorted(
+        {
+            int(m.group(1))
+            for k in os.environ.keys()
+            for m in [re.match(r"^COELBA_CPF_(\d+)$", k)]
+            if m
+        }
+    )
+    for idx in indices:
+        adicionar(
+            os.environ.get(f"COELBA_CPF_{idx}", ""),
+            os.environ.get(f"COELBA_SENHA_{idx}", ""),
+            os.environ.get(f"COELBA_NOME_{idx}", f"Conta {idx}"),
+            os.environ.get(f"COELBA_UCS_{idx}", ""),
+        )
+
+    return contas
 
 
 def _aguardar_carregamento(page: Page, timeout_ms: int = 30000) -> None:
@@ -66,9 +173,10 @@ def _fazer_login(
     cpf: str,
     senha: str,
     headless: bool,
+    rotulo: str,
     log: Callable[[str], None],
 ) -> None:
-    log("[Coelba 1/4] Abrindo Agência Virtual da Neoenergia...")
+    log(f"[Coelba {rotulo} 1/4] Abrindo Agência Virtual da Neoenergia...")
     page.goto(URL_LOGIN, wait_until="domcontentloaded", timeout=60000)
     _aguardar_carregamento(page)
 
@@ -112,10 +220,10 @@ def _fazer_login(
     btn_entrar.click()
 
     if headless:
-        log("[Coelba 2/4] Autenticando em modo headless...")
+        log(f"[Coelba {rotulo} 2/4] Autenticando em modo headless...")
         login_timeout_ms = 28000
     else:
-        log("[Coelba 2/4] Autenticando (se aparecer CAPTCHA, complete na janela do navegador)...")
+        log(f"[Coelba {rotulo} 2/4] Autenticando (se aparecer CAPTCHA, complete na janela do navegador)...")
         login_timeout_ms = 180000
 
     try:
@@ -196,8 +304,12 @@ def _ir_para_pagina_ucs(page: Page, numero_pagina: int) -> None:
         page.wait_for_timeout(400)
 
 
-def _coletar_ucs_ligadas(page: Page, log: Callable[[str], None]) -> list[tuple[UnidadeVerificada, int]]:
-    log("[Coelba 3/4] Coletando lista de Unidades Consumidoras LIGADAS...")
+def _coletar_ucs_ligadas(
+    page: Page,
+    rotulo: str,
+    log: Callable[[str], None],
+) -> list[tuple[UnidadeVerificada, int]]:
+    log(f"[Coelba {rotulo} 3/4] Coletando lista de Unidades Consumidoras LIGADAS...")
     _aplicar_filtro_ligada(page)
 
     ucs: list[tuple[UnidadeVerificada, int]] = []
@@ -252,6 +364,16 @@ def _coletar_ucs_ligadas(page: Page, log: Callable[[str], None]) -> list[tuple[U
 
     log(f"      Encontradas {len(ucs)} unidade(s) LIGADA(s) em {pagina_atual} página(s).")
     return ucs
+
+
+def _uc_corresponde_conjunto(uc: UnidadeVerificada, conjunto_norm: set[str]) -> bool:
+    candidatos = {
+        _norm_uc(uc.codigo_unidade),
+        _norm_uc(uc.numero_uc),
+        _norm_uc(uc.codigo_cliente),
+    }
+    candidatos.discard("")
+    return bool(candidatos & conjunto_norm)
 
 
 def _extrair_pix_do_modal(page: Page) -> str:
@@ -468,6 +590,9 @@ def _consultar_faturas_uc(
 def consultar_coelba(
     headless: bool = True,
     limite: int = 0,
+    ucs_permitidas: list[str] | None = None,
+    ucs_bloqueadas: list[str] | None = None,
+    somente_listar: bool = False,
     silencioso: bool = False,
 ) -> ResultadoProvider:
     resultado = ResultadoProvider(provider="coelba", tipo="energia")
@@ -476,64 +601,116 @@ def consultar_coelba(
         if not silencioso:
             print(msg, flush=True)
 
-    cpf = os.environ.get("COELBA_CPF", "").strip()
-    senha = os.environ.get("COELBA_SENHA", "").strip()
-    if not cpf or not senha:
+    contas = carregar_contas_coelba()
+    if not contas:
         resultado.status = "nao_configurado"
-        resultado.mensagem_erro = "Credenciais COELBA_CPF e COELBA_SENHA não configuradas."
+        resultado.mensagem_erro = "Credenciais COELBA_CONTAS ou COELBA_CPF/COELBA_SENHA não configuradas."
         return resultado
+
+    global_allow = {_norm_uc(x) for x in _split_lista_ucs(os.environ.get("COELBA_UCS", ""))} | {
+        _norm_uc(x) for x in (ucs_permitidas or []) if _norm_uc(x)
+    }
+    global_block = {_norm_uc(x) for x in (ucs_bloqueadas or []) if _norm_uc(x)}
+
+    contas_ok = 0
+    captcha_ocorreu = False
+    codigos_ja_consultados: set[str] = set()
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=headless)
-        context = browser.new_context(
-            viewport={"width": 1366, "height": 900},
-            permissions=["clipboard-read", "clipboard-write"],
-        )
-        page = context.new_page()
-        page.set_default_timeout(30000)
-
         try:
-            _fazer_login(page, cpf, senha, headless=headless, log=log)
-            ucs_paginadas = _coletar_ucs_ligadas(page, log=log)
-            if limite > 0:
-                ucs_paginadas = ucs_paginadas[:limite]
+            for c_idx, conta in enumerate(contas, start=1):
+                rotulo = f"#{c_idx}/{len(contas)}"
+                context = browser.new_context(
+                    viewport={"width": 1366, "height": 900},
+                    permissions=["clipboard-read", "clipboard-write"],
+                )
+                page = context.new_page()
+                page.set_default_timeout(30000)
 
-            resultado.unidades_verificadas = len(ucs_paginadas)
-            log(f"[Coelba 4/4] Verificando faturas pendentes de {len(ucs_paginadas)} unidade(s)...")
-
-            for idx, (uc, pagina_uc) in enumerate(ucs_paginadas, start=1):
-                log(f"      [{idx}/{len(ucs_paginadas)}] Consultando unidade {idx}...")
                 try:
-                    fats = _consultar_faturas_uc(page, uc, pagina_uc)
-                    uc.ok = True
-                    resultado.unidades.append(uc)
-                    if fats:
-                        resultado.faturas.extend(fats)
-                    else:
-                        resultado.unidades_em_dia.append(uc.codigo_unidade)
-                except Exception as exc:
-                    uc.ok = False
-                    uc.erro = type(exc).__name__
-                    resultado.unidades.append(uc)
-                    resultado.erros_unidades.append(
-                        {"codigo_unidade": f"unidade_{idx}", "erro": type(exc).__name__}
-                    )
+                    _fazer_login(page, conta.cpf, conta.senha, headless=headless, rotulo=rotulo, log=log)
+                    ucs_paginadas = _coletar_ucs_ligadas(page, rotulo=rotulo, log=log)
 
-            if resultado.erros_unidades and len(resultado.erros_unidades) < len(ucs_paginadas):
+                    # Filtro por conta (conta.ucs) e filtro global (COELBA_UCS / ucs_permitidas)
+                    allow_conta = {_norm_uc(x) for x in conta.ucs if _norm_uc(x)}
+                    allow_efetivo = allow_conta or global_allow
+
+                    selecionadas: list[tuple[UnidadeVerificada, int]] = []
+                    for uc, pag in ucs_paginadas:
+                        if uc.codigo_unidade in codigos_ja_consultados:
+                            continue
+                        if not somente_listar:
+                            if global_block and _uc_corresponde_conjunto(uc, global_block):
+                                continue
+                            if allow_efetivo and not _uc_corresponde_conjunto(uc, allow_efetivo):
+                                continue
+                        selecionadas.append((uc, pag))
+
+                    if limite > 0:
+                        selecionadas = selecionadas[:limite]
+
+                    if somente_listar:
+                        for uc, _ in selecionadas:
+                            codigos_ja_consultados.add(uc.codigo_unidade)
+                            resultado.unidades.append(uc)
+                        resultado.unidades_verificadas += len(selecionadas)
+                        contas_ok += 1
+                        continue
+
+                    log(
+                        f"[Coelba {rotulo} 4/4] Verificando faturas de {len(selecionadas)} unidade(s) "
+                        f"(de {len(ucs_paginadas)} ligada(s))..."
+                    )
+                    resultado.unidades_verificadas += len(selecionadas)
+                    contas_ok += 1
+
+                    for idx, (uc, pagina_uc) in enumerate(selecionadas, start=1):
+                        codigos_ja_consultados.add(uc.codigo_unidade)
+                        log(f"      [{rotulo} · {idx}/{len(selecionadas)}] Consultando unidade {idx}...")
+                        try:
+                            fats = _consultar_faturas_uc(page, uc, pagina_uc)
+                            uc.ok = True
+                            resultado.unidades.append(uc)
+                            if fats:
+                                resultado.faturas.extend(fats)
+                            else:
+                                resultado.unidades_em_dia.append(uc.codigo_unidade)
+                        except Exception as exc:
+                            uc.ok = False
+                            uc.erro = type(exc).__name__
+                            resultado.unidades.append(uc)
+                            resultado.erros_unidades.append(
+                                {"codigo_unidade": f"conta_{c_idx}_unid_{idx}", "erro": type(exc).__name__}
+                            )
+
+                except CaptchaPendenteError as exc:
+                    captcha_ocorreu = True
+                    resultado.erros_unidades.append(
+                        {"codigo_unidade": f"conta_{c_idx}", "erro": "captcha_pendente"}
+                    )
+                    resultado.mensagem_erro = str(exc)
+                except Exception as exc:
+                    resultado.erros_unidades.append(
+                        {"codigo_unidade": f"conta_{c_idx}", "erro": type(exc).__name__}
+                    )
+                    if not resultado.mensagem_erro:
+                        resultado.mensagem_erro = f"Erro na conta Coelba {rotulo} ({type(exc).__name__})."
+                finally:
+                    context.close()
+
+            if captcha_ocorreu and contas_ok == 0:
+                resultado.status = "captcha_pendente"
+            elif resultado.erros_unidades and contas_ok > 0:
                 resultado.status = "parcial"
-                resultado.mensagem_erro = f"{len(resultado.erros_unidades)} unidade(s) falharam na consulta."
-            elif resultado.erros_unidades and len(resultado.erros_unidades) == len(ucs_paginadas) and len(ucs_paginadas) > 0:
+                if not resultado.mensagem_erro:
+                    resultado.mensagem_erro = f"{len(resultado.erros_unidades)} consulta(s) falharam."
+            elif resultado.erros_unidades and contas_ok == 0:
                 resultado.status = "erro"
-                resultado.mensagem_erro = "Falha ao consultar todas as unidades da Coelba."
+                if not resultado.mensagem_erro:
+                    resultado.mensagem_erro = "Falha ao consultar contas da Coelba."
             else:
                 resultado.status = "sucesso"
-
-        except CaptchaPendenteError as exc:
-            resultado.status = "captcha_pendente"
-            resultado.mensagem_erro = str(exc)
-        except Exception as exc:
-            resultado.status = "erro"
-            resultado.mensagem_erro = f"Erro na consulta Coelba ({type(exc).__name__})."
         finally:
             browser.close()
 
