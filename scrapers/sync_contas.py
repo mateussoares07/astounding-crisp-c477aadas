@@ -52,22 +52,6 @@ class SupabaseAdminClient:
             headers.update(extra)
         return headers
 
-
-def autenticar_admin_supabase(url: str, publishable_key: str, email: str, senha: str) -> str:
-    payload = json.dumps({"email": email, "password": senha}).encode("utf-8")
-    req = urllib.request.Request(
-        f"{url.rstrip('/')}/auth/v1/token?grant_type=password",
-        data=payload,
-        headers={"apikey": publishable_key, "Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        data = json.loads(resp.read().decode("utf-8", "ignore"))
-        token = str(data.get("access_token") or "").strip()
-        if not token:
-            raise RuntimeError("Login admin no Supabase não retornou token.")
-        return token
-
     def request(
         self,
         method: str,
@@ -109,6 +93,22 @@ def autenticar_admin_supabase(url: str, publishable_key: str, email: str, senha:
 
     def update(self, tabela: str, filtro_query: str, patch: dict[str, Any]) -> Any:
         return self.request("PATCH", f"{tabela}?{filtro_query}", body=patch, extra_headers={"Prefer": "return=minimal"})
+
+
+def autenticar_admin_supabase(url: str, publishable_key: str, email: str, senha: str) -> str:
+    payload = json.dumps({"email": email, "password": senha}).encode("utf-8")
+    req = urllib.request.Request(
+        f"{url.rstrip('/')}/auth/v1/token?grant_type=password",
+        data=payload,
+        headers={"apikey": publishable_key, "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        data = json.loads(resp.read().decode("utf-8", "ignore"))
+        token = str(data.get("access_token") or "").strip()
+        if not token:
+            raise RuntimeError("Login admin no Supabase não retornou token.")
+        return token
 
 
 def _notificar_telegram(mensagem: str) -> None:
