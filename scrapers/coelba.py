@@ -694,6 +694,7 @@ def _consultar_faturas_uc(
                 vencimento=venc_iso,
                 valor=valor_num,
                 situacao=situacao,
+                titular=uc.titular,
                 codigo_pix=codigo_pix,
                 linha_digitavel=linha_digitavel,
                 erro=erro_fatura,
@@ -756,6 +757,8 @@ def consultar_coelba(
                     for uc, pag in ucs_paginadas:
                         if uc.codigo_unidade in codigos_ja_consultados:
                             continue
+                        if conta.nome and not uc.titular:
+                            uc.titular = conta.nome
                         regra_end_ok = _match_regra_endereco(uc, regras_end) if regras_end else None
                         if regra_end_ok and regra_end_ok.apelido and not uc.apelido:
                             uc.apelido = regra_end_ok.apelido

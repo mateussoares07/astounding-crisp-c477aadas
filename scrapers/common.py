@@ -130,6 +130,24 @@ def extrair_linha_digitavel(texto: str) -> str | None:
     return None
 
 
+def extrair_titular_obs(obs: str) -> tuple[str, str]:
+    """Separa prefixo 'Titular: Nome' do restante da observação."""
+    txt = str(obs or "").strip()
+    m = re.match(r"^Titular:\s*([^·|]+?)(?:\s*[·|]\s*(.*))?$", txt, re.IGNORECASE)
+    if not m:
+        return "", txt
+    return m.group(1).strip(), (m.group(2) or "").strip()
+
+
+def montar_obs_com_titular(obs_atual: str, titular: str) -> str:
+    """Mantém observação manual e grava/atualiza 'Titular: Nome' sem duplicar."""
+    tit_atual, resto = extrair_titular_obs(obs_atual)
+    tit_final = str(titular or "").strip() or tit_atual
+    if not tit_final:
+        return resto
+    return f"Titular: {tit_final} · {resto}" if resto else f"Titular: {tit_final}"
+
+
 @dataclass
 class FaturaColetada:
     provider: str
@@ -142,6 +160,7 @@ class FaturaColetada:
     vencimento: str | None
     valor: float
     situacao: str
+    titular: str = ""
     codigo_pix: str = ""
     linha_digitavel: str | None = None
     erro: str | None = None
@@ -154,6 +173,7 @@ class UnidadeVerificada:
     codigo_cliente: str = ""
     endereco: str = ""
     apelido: str = ""
+    titular: str = ""
     ok: bool = True
     erro: str = ""
 

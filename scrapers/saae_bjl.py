@@ -12,6 +12,8 @@ valor, nDias, inscricao, endereco) sem gerar PDFs.
 
 from __future__ import annotations
 
+import base64
+import json
 import os
 import re
 import time
@@ -41,10 +43,25 @@ class SaaeCaptchaPendenteError(RuntimeError):
     """Indica que o reCAPTCHA do SAAE exigiu interação humana."""
 
 
+def _decodificar_jwt_payload(jwt_str: str) -> dict[str, Any]:
+    try:
+        partes = str(jwt_str or "").split(".")
+        if len(partes) < 2:
+            return {}
+        b64 = partes[1] + "=" * ((4 - len(partes[1]) % 4) % 4)
+        raw = base64.urlsafe_b64decode(b64.encode("ascii"))
+        data = json.loads(raw.decode("utf-8", "ignore"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
 def _normalizar_fatura_saae(
     item: dict[str, Any],
     inscricao_fallback: str,
     endereco_por_inscricao: dict[str, str],
+    titular_por_inscricao: dict[str, str],
+    titular_fallback: str = "",
 ) -> FaturaColetada | None:
     inscricao = limpar_digitos(
         str(
@@ -92,6 +109,15 @@ def _normalizar_fatura_saae(
     linha = extrair_linha_digitavel(barras_raw) or (barras_raw if len(limpar_digitos(barras_raw)) >= 44 else None)
 
     endereco = str(item.get("endereco") or endereco_por_inscricao.get(inscricao) or "").strip()
+    titular = str(
+        item.get("nome")
+        or item.get("titular")
+        or item.get("proprietario")
+        or item.get("cliente")
+        or titular_por_inscricao.get(inscricao)
+        or titular_fallback
+        or ""
+    ).strip()
     erro = None
     if not pix and not linha:
         erro = "Fatura listada sem código Pix nem código de barras no portal."
@@ -107,6 +133,7 @@ def _normalizar_fatura_saae(
         vencimento=venc_iso,
         valor=valor,
         situacao=situacao,
+        titular=titular,
         codigo_pix=pix,
         linha_digitavel=linha,
         erro=erro,
@@ -124,7 +151,7 @@ def _executar_sessao_saae(
     capturados_debitos: list[dict[str, Any]] = []
     capturados_imoveis: list[dict[str, Any]] = []
     login_erros: list[str] = []
-    jwt_recebido = {"ok": False, "solicitar_senha": False, "endereco": "", "inscricao": ""}
+    jwt_recebido = {"ok": False, "solicitar_senha": False, "endereco": "", "inscricao": "", "name": ""}
 
     def on_response(resp) -> None:
         url = resp.url
@@ -136,6 +163,13 @@ def _executar_sessao_saae(
                     data = resp.json()
                     if isinstance(data, dict) and data.get("jwt"):
                         jwt_recebido["ok"] = True
+                        claims = _decodificar_jwt_payload(str(data.get("jwt") or ""))
+                        if claims.get("name"):
+                            jwt_recebido["name"] = str(claims.get("name")).strip()
+                        if claims.get("endereco"):
+                            jwt_recebido["endereco"] = str(claims.get("endereco")).strip()
+                        if claims.get("inscricao"):
+                            jwt_recebido["inscricao"] = limpar_digitos(str(claims.get("inscricao")))
                 elif resp.status >= 400:
                     txt = resp.text()[:200]
                     login_erros.append(f"HTTP {resp.status}: {txt}")
@@ -274,17 +308,26 @@ def _executar_sessao_saae(
                     break
                 page.wait_for_timeout(400)
 
-        # Monta mapa de endereços por inscrição a partir de /imoveis
+        # Monta mapa de endereços e titulares por inscrição a partir de /imoveis e JWT
         endereco_por_inscricao: dict[str, str] = {}
+        titular_por_inscricao: dict[str, str] = {}
+        titular_sessao = str(jwt_recebido.get("name") or "").strip()
+        if jwt_recebido.get("inscricao") and jwt_recebido.get("endereco"):
+            endereco_por_inscricao[str(jwt_recebido["inscricao"])] = str(jwt_recebido["endereco"])
+        if jwt_recebido.get("inscricao") and titular_sessao:
+            titular_por_inscricao[str(jwt_recebido["inscricao"])] = titular_sessao
         unidades: list[UnidadeVerificada] = []
         vistos_imoveis: set[str] = set()
 
         for im in capturados_imoveis:
             ins = limpar_digitos(str(im.get("inscricao") or im.get("matricula") or ""))
             end = str(im.get("endereco") or im.get("logradouro") or "").strip()
+            tit = str(im.get("nome") or im.get("proprietario") or im.get("titular") or im.get("cliente") or titular_sessao or "").strip()
             if ins:
                 if end:
                     endereco_por_inscricao[ins] = end
+                if tit:
+                    titular_por_inscricao[ins] = tit
                 if ins not in vistos_imoveis:
                     vistos_imoveis.add(ins)
                     unidades.append(
@@ -293,6 +336,7 @@ def _executar_sessao_saae(
                             numero_uc=ins,
                             codigo_cliente=ins,
                             endereco=end,
+                            titular=tit,
                             ok=True,
                         )
                     )
@@ -304,7 +348,8 @@ def _executar_sessao_saae(
                     codigo_unidade=digitos,
                     numero_uc=digitos,
                     codigo_cliente=digitos,
-                    endereco=endereco_por_inscricao.get(digitos, ""),
+                    endereco=endereco_por_inscricao.get(digitos, "") or str(jwt_recebido.get("endereco") or ""),
+                    titular=titular_por_inscricao.get(digitos, "") or titular_sessao,
                     ok=True,
                 )
             )
@@ -317,6 +362,8 @@ def _executar_sessao_saae(
                 raw_fat,
                 inscricao_fallback=digitos if modo == "inscricao" else "",
                 endereco_por_inscricao=endereco_por_inscricao,
+                titular_por_inscricao=titular_por_inscricao,
+                titular_fallback=titular_sessao,
             )
             if not fat:
                 continue
@@ -333,6 +380,7 @@ def _executar_sessao_saae(
                         numero_uc=fat.codigo_unidade,
                         codigo_cliente=fat.codigo_unidade,
                         endereco=fat.endereco,
+                        titular=fat.titular or titular_sessao,
                         ok=True,
                     )
                 )

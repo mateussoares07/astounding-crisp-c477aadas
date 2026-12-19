@@ -19,7 +19,13 @@ from pathlib import Path
 from typing import Any
 
 from .coelba import consultar_coelba
-from .common import ResultadoProvider, agora_bahia_iso, carregar_env_local
+from .common import (
+    ResultadoProvider,
+    agora_bahia_iso,
+    carregar_env_local,
+    extrair_titular_obs,
+    montar_obs_com_titular,
+)
 from .saae_bjl import consultar_saae_bjl
 
 DEFAULT_SUPA_URL = "https://njxmkbottjywjggolott.supabase.co"
@@ -157,6 +163,10 @@ def sincronizar_resultado_no_supabase(
                 patch_u["endereco"] = u.endereco
             if u.apelido and not ex.get("apelido"):
                 patch_u["apelido"] = u.apelido
+            if u.titular:
+                nova_obs_u = montar_obs_com_titular(str(ex.get("observacao") or ""), u.titular)
+                if nova_obs_u != str(ex.get("observacao") or ""):
+                    patch_u["observacao"] = nova_obs_u
             if patch_u:
                 sb.update(
                     "contas_unidades",
@@ -165,6 +175,7 @@ def sincronizar_resultado_no_supabase(
                 )
                 ex.update(patch_u)
         else:
+            obs_u = montar_obs_com_titular("", u.titular)
             sb.insert(
                 "contas_unidades",
                 {
@@ -173,11 +184,16 @@ def sincronizar_resultado_no_supabase(
                     "codigo_unidade": u.codigo_unidade,
                     "apelido": u.apelido or "",
                     "endereco": u.endereco,
+                    "observacao": obs_u,
                     "ativo": True,
                 },
                 prefer="resolution=ignore-duplicates,return=minimal",
             )
-            mapa_unidades[u.codigo_unidade] = {"codigo_unidade": u.codigo_unidade, "apelido": u.apelido or ""}
+            mapa_unidades[u.codigo_unidade] = {
+                "codigo_unidade": u.codigo_unidade,
+                "apelido": u.apelido or "",
+                "observacao": obs_u,
+            }
 
     # 2. Upsert idempotente de faturas em contas_consumo
     existentes_contas = sb.select_all(
@@ -193,7 +209,10 @@ def sincronizar_resultado_no_supabase(
     for fat in res.faturas:
         chave = (fat.codigo_unidade, fat.referencia)
         chaves_pendentes_portal.add(chave)
-        apelido_unidade = str((mapa_unidades.get(fat.codigo_unidade) or {}).get("apelido") or "")
+        unid_info = mapa_unidades.get(fat.codigo_unidade) or {}
+        apelido_unidade = str(unid_info.get("apelido") or "")
+        titular_unid, _ = extrair_titular_obs(str(unid_info.get("observacao") or ""))
+        titular_fat = str(fat.titular or "").strip() or titular_unid
         ex = mapa_contas.get(chave)
 
         if ex:
@@ -214,6 +233,10 @@ def sincronizar_resultado_no_supabase(
                 patch["linha_digitavel"] = fat.linha_digitavel
             if not ex.get("apelido") and apelido_unidade:
                 patch["apelido"] = apelido_unidade
+            if titular_fat:
+                nova_obs = montar_obs_com_titular(str(ex.get("observacao") or ""), titular_fat)
+                if nova_obs != str(ex.get("observacao") or ""):
+                    patch["observacao"] = nova_obs
             # Se tinha sido marcada como QUITADA_PORTAL antes mas reapareceu pendente, volta a PENDENTE
             if ex.get("status") == "QUITADA_PORTAL":
                 patch["status"] = "PENDENTE"
@@ -237,6 +260,7 @@ def sincronizar_resultado_no_supabase(
                     "codigo_pix": fat.codigo_pix or "",
                     "linha_digitavel": fat.linha_digitavel or "",
                     "status": "PENDENTE",
+                    "observacao": montar_obs_com_titular("", titular_fat),
                     "erro": fat.erro or "",
                     "ultima_sync_em": agora,
                 },

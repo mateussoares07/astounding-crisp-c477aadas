@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.18.1">
+<meta name="app-version" content="2026.12.19.1">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -192,6 +192,14 @@
   .cons-badge.agua{background:var(--info-soft);color:var(--info-text);border:1px solid var(--info-border)}
   .cons-unit-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-subtle)}
   .cons-log-row{padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface-subtle);font-size:13px;line-height:1.4}
+  .cons-filters{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+  @media(max-width:720px){.cons-filters{grid-template-columns:1fr 1fr}}
+  @media(max-width:460px){.cons-filters{grid-template-columns:1fr}}
+  .cons-filters .sel-pill{width:100%;font-size:13.5px;font-weight:600;min-height:38px;padding:7px 10px}
+  .cons-addr-group{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+  .cons-addr-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:var(--surface-subtle);border:1px solid var(--border);font-size:13px;font-weight:700;color:var(--text)}
+  .cons-addr-head small{font-weight:600;color:var(--text-2);font-size:12px}
+  .cons-titular-tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--text);background:var(--surface-subtle);border:1px solid var(--border);padding:2px 7px;border-radius:6px}
   .scan-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
   @media(max-width:460px){.scan-grid{grid-template-columns:1fr}}
   .scan-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 14px;border-radius:var(--r-md);border:1.5px dashed var(--border-strong);background:var(--surface-subtle);color:var(--text);cursor:pointer;font-family:inherit;text-align:center;transition:all .14s}
@@ -662,12 +670,18 @@
   <div id="cons-sync-bar" class="cons-sync-bar"></div>
   <div class="kpi-grid" id="cons-stats"></div>
   <div class="tabs-strip" id="cons-tabs"></div>
-  <div class="bol-filters" style="grid-template-columns:1fr">
+  <div class="cons-filters">
+    <select id="cons-ordem" class="sel-pill" onchange="consOrdem=this.value;renderConsumo()" aria-label="Classificação">
+      <option value="endereco" selected>📍 Classificar por endereço</option>
+      <option value="vencimento">📅 Classificar por vencimento</option>
+    </select>
+    <select id="cons-end" class="sel-pill" onchange="consEndFiltro=this.value;renderConsumo()" aria-label="Filtrar por endereço"></select>
+    <select id="cons-titular" class="sel-pill" onchange="consTitularFiltro=this.value;renderConsumo()" aria-label="Filtrar por titular"></select>
     <select id="cons-mes" class="sel-pill" onchange="consMesFiltro=this.value;renderConsumo()" aria-label="Filtrar por mês"></select>
   </div>
   <div class="search-wrap">
     <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    <input class="search-field" type="text" id="cons-search" placeholder="Buscar apelido, endereço, UC/matrícula, referência ou código..." oninput="renderConsumo()">
+    <input class="search-field" type="text" id="cons-search" placeholder="Buscar endereço, titular, apelido, UC/matrícula, referência ou código..." oninput="renderConsumo()">
     <button type="button" class="search-clear" id="cons-search-clear" onclick="elx('cons-search').value='';renderConsumo()" aria-label="Limpar busca">×</button>
   </div>
   <div id="cons-subtotal" class="bol-subtotal"></div>
@@ -1120,9 +1134,15 @@
         <input id="ce-apelido" type="text" autocomplete="off" placeholder="Ex: Gráfica, Casa Centro, Galpão">
       </div>
     </div>
-    <div class="field">
-      <label for="ce-end">Endereço</label>
-      <input id="ce-end" type="text" autocomplete="off" placeholder="Endereço da unidade">
+    <div class="duas">
+      <div class="field">
+        <label for="ce-end">Endereço *</label>
+        <input id="ce-end" type="text" autocomplete="off" placeholder="Ex: Rua Bela Vista, 1175">
+      </div>
+      <div class="field">
+        <label for="ce-titular">Titular da conta</label>
+        <input id="ce-titular" type="text" autocomplete="off" placeholder="Ex: João Paulo, SVC, Preserva">
+      </div>
     </div>
     <div class="duas">
       <div class="field">
@@ -1177,6 +1197,16 @@
         <div class="field">
           <label for="cu-apelido">Apelido do imóvel *</label>
           <input id="cu-apelido" type="text" autocomplete="off" placeholder="Ex: Gráfica Centro">
+        </div>
+        <div class="field">
+          <label for="cu-titular">Titular da conta</label>
+          <input id="cu-titular" type="text" autocomplete="off" placeholder="Ex: João Paulo, SVC, Preserva">
+        </div>
+      </div>
+      <div class="duas">
+        <div class="field">
+          <label for="cu-end">Endereço do imóvel</label>
+          <input id="cu-end" type="text" autocomplete="off" placeholder="Ex: Rua Virgilio Fraga, 112">
         </div>
         <div class="field">
           <label for="cu-doc">CPF/CNPJ titular <span style="font-weight:400;color:var(--text-2)">(opcional, SAAE)</span></label>
@@ -1554,6 +1584,7 @@ let currentBolEditId = null, currentBolPagId = null, bolRemoverAnexo = false;
 let currentConsEditId = null, currentConsPagId = null;
 let empFilter = 'ativos', alugFilter = 'imoveis', bolFilter = 'pendentes', consFilter = 'pendentes';
 let alugMesFiltro = '', bolMesFiltro = '', bolEmpFiltro = '', consMesFiltro = '';
+let consEndFiltro = '', consTitularFiltro = '', consOrdem = 'endereco';
 
 function today() { return new Date().toISOString().split('T')[0]; }
 function fmt(v) { return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -4463,6 +4494,55 @@ function apelidoDaUnidade(provider, codigoUnidade, fallbackApelido) {
   return (u && u.apelido) || fallbackApelido || '';
 }
 
+function separarTitularObs(obs) {
+  const txt = String(obs || '').trim();
+  const m = txt.match(/^Titular:\s*([^·|]+?)(?:\s*[·|]\s*(.*))?$/i);
+  if (!m) return { titular: '', obsLimpa: txt };
+  return { titular: m[1].trim(), obsLimpa: (m[2] || '').trim() };
+}
+
+function montarObsComTitular(obsLimpa, titular) {
+  const tit = String(titular || '').trim();
+  const resto = separarTitularObs(obsLimpa).obsLimpa;
+  if (!tit) return resto;
+  return resto ? `Titular: ${tit} · ${resto}` : `Titular: ${tit}`;
+}
+
+function titularDaConta(c) {
+  if (!c) return '';
+  if (c.titular && String(c.titular).trim()) return String(c.titular).trim();
+  const p = separarTitularObs(c.observacao);
+  if (p.titular) return p.titular;
+  const u = DB.contasUnidades.find(x => x.provider === c.provider && x.codigo_unidade === c.codigo_unidade);
+  if (u) {
+    if (u.titular && String(u.titular).trim()) return String(u.titular).trim();
+    const pu = separarTitularObs(u.observacao);
+    if (pu.titular) return pu.titular;
+  }
+  return '';
+}
+
+function enderecoPrincipalConta(c) {
+  const u = DB.contasUnidades.find(x => x.provider === c.provider && x.codigo_unidade === c.codigo_unidade);
+  const raw = String((c && c.endereco) || (u && u.endereco) || '').trim();
+  if (!raw) return 'Sem endereço informado';
+  // Remove sufixo redundante "- BOM JESUS DA LAPA - BA, 47600-000" para agrupar Luz + Água do mesmo endereço
+  const limpo = raw.replace(/\s*-\s*BOM JESUS DA LAPA.*$/i, '').replace(/,\s*47600-?000.*$/i, '').trim();
+  return limpo || raw;
+}
+
+function chaveGrupoEndereco(c) {
+  const end = enderecoPrincipalConta(c);
+  return end.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/\b(mal\.?|marechal)\b/g, 'marechal')
+    .replace(/\b(r\.?|rua)\b/g, 'rua')
+    .replace(/\b(av\.?|avenida)\b/g, 'avenida')
+    .replace(/\b(tv\.?|travessa)\b/g, 'travessa')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function fmtDataHoraCurta(iso) {
   if (!iso) return 'nunca';
   try {
@@ -4538,6 +4618,33 @@ function renderConsFiltros() {
     sel.innerHTML = `<option value="">Todos os meses</option>` +
       meses.map(m => `<option value="${m}"${consMesFiltro === m ? ' selected' : ''}>${esc(mesLabel(m + '-01'))}</option>`).join('');
   }
+
+  const endMap = new Map();
+  DB.contasConsumo.forEach(c => {
+    const k = chaveGrupoEndereco(c);
+    const lbl = enderecoPrincipalConta(c);
+    if (!endMap.has(k)) endMap.set(k, { label: lbl, count: 0 });
+    endMap.get(k).count++;
+  });
+  const ends = [...endMap.entries()].sort((a, b) => a[1].label.localeCompare(b[1].label, 'pt-BR'));
+  const selEnd = elx('cons-end');
+  if (selEnd) {
+    selEnd.innerHTML = `<option value="">Todos os endereços</option>` +
+      ends.map(([k, v]) => `<option value="${esc(k)}"${consEndFiltro === k ? ' selected' : ''}>${esc(v.label)} (${v.count})</option>`).join('');
+  }
+
+  const titMap = new Map();
+  DB.contasConsumo.forEach(c => {
+    const t = titularDaConta(c);
+    if (!t) return;
+    titMap.set(t, (titMap.get(t) || 0) + 1);
+  });
+  const tits = [...titMap.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const selTit = elx('cons-titular');
+  if (selTit) {
+    selTit.innerHTML = `<option value="">Todos os titulares</option>` +
+      tits.map(t => `<option value="${esc(t)}"${consTitularFiltro === t ? ' selected' : ''}>${esc(t)} (${titMap.get(t)})</option>`).join('');
+  }
 }
 
 function setConsFilter(f) {
@@ -4578,11 +4685,14 @@ function renderConsumo() {
   else if (consFilter === 'pagas') lista = lista.filter(c => c.status !== 'PENDENTE');
 
   if (consMesFiltro) lista = lista.filter(c => String(c.vencimento || '').slice(0, 7) === consMesFiltro);
+  if (consEndFiltro) lista = lista.filter(c => chaveGrupoEndereco(c) === consEndFiltro);
+  if (consTitularFiltro) lista = lista.filter(c => titularDaConta(c) === consTitularFiltro);
   if (q) {
     const qDigits = q.replace(/\D/g, '');
     lista = lista.filter(c => {
       const ap = apelidoDaUnidade(c.provider, c.codigo_unidade, c.apelido);
-      const hay = [ap, c.endereco, c.codigo_unidade, c.numero_uc, c.codigo_cliente, c.referencia, c.situacao, c.provider, c.pago_por_nome, c.observacao, fmtDate(c.vencimento)]
+      const tit = titularDaConta(c);
+      const hay = [ap, tit, c.endereco, c.codigo_unidade, c.numero_uc, c.codigo_cliente, c.referencia, c.situacao, c.provider, c.pago_por_nome, c.observacao, fmtDate(c.vencimento)]
         .join(' ').toLowerCase();
       if (hay.includes(q)) return true;
       if (qDigits && (String(c.codigo_unidade || '').includes(qDigits) || String(c.linha_digitavel || '').replace(/\D/g, '').includes(qDigits))) return true;
@@ -4608,7 +4718,7 @@ function renderConsumo() {
     return;
   }
 
-  cont.innerHTML = lista.map(c => {
+  const renderCardConsumo = c => {
     const ehLuz = c.tipo === 'energia';
     const pago = c.status === 'PAGO';
     const quitPortal = c.status === 'QUITADA_PORTAL';
@@ -4629,13 +4739,16 @@ function renderConsumo() {
     }
 
     const apelido = apelidoDaUnidade(c.provider, c.codigo_unidade, c.apelido);
-    const titulo = apelido || c.endereco || `${ehLuz ? 'UC' : 'Matrícula'} ${c.codigo_unidade}`;
+    const titular = titularDaConta(c);
+    const obsLimpa = separarTitularObs(c.observacao).obsLimpa;
+    const titulo = apelido || enderecoPrincipalConta(c) || `${ehLuz ? 'UC' : 'Matrícula'} ${c.codigo_unidade}`;
     const provBadge = ehLuz
       ? `<span class="cons-badge luz">⚡ Coelba</span>`
       : `<span class="cons-badge agua">💧 SAAE</span>`;
 
     const infoParts = [];
-    if (apelido && c.endereco) infoParts.push(`<span>${esc(c.endereco)}</span>`);
+    if (titular) infoParts.push(`<span class="cons-titular-tag">👤 Titular: ${esc(titular)}</span>`);
+    if (consOrdem !== 'endereco' && c.endereco) infoParts.push(`<span>${esc(enderecoPrincipalConta(c))}</span>`);
     infoParts.push(`<span>${ehLuz ? 'UC' : 'Inscr.'} <strong>${esc(c.numero_uc || c.codigo_unidade)}</strong></span>`);
     if (c.referencia) infoParts.push(`<span>Ref. <strong>${esc(c.referencia)}</strong></span>`);
     if (c.vencimento) infoParts.push(`<span>Venc. <strong>${fmtDate(c.vencimento)}</strong></span>`);
@@ -4668,7 +4781,7 @@ function renderConsumo() {
         </div>
       </div>
       <div class="bol-subline">${infoParts.join('<span class="bol-dot">·</span>')}${pagoTag}</div>
-      ${c.observacao ? `<div class="bol-obs">Obs.: ${esc(c.observacao)}</div>` : ''}
+      ${obsLimpa ? `<div class="bol-obs">Obs.: ${esc(obsLimpa)}</div>` : ''}
       ${c.erro && pendente ? `<div class="bol-obs" style="color:var(--danger-text)">Aviso: ${esc(c.erro)}</div>` : ''}
       <div class="bol-foot">
         ${previewCode}
@@ -4683,7 +4796,29 @@ function renderConsumo() {
         </div>
       </div>
     </div>`;
-  }).join('');
+  };
+
+  if (consOrdem === 'endereco') {
+    const grupos = new Map();
+    lista.forEach(c => {
+      const k = chaveGrupoEndereco(c);
+      if (!grupos.has(k)) grupos.set(k, { label: enderecoPrincipalConta(c), itens: [] });
+      grupos.get(k).itens.push(c);
+    });
+    const ordGrupos = [...grupos.values()].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
+    cont.innerHTML = ordGrupos.map(g => {
+      const somaGrupo = r2(g.itens.reduce((s, x) => s + Number(x.valor || 0), 0));
+      return `<div class="cons-addr-group">
+        <div class="cons-addr-head">
+          <span>📍 ${esc(g.label)}</span>
+          <small>${g.itens.length} conta${g.itens.length === 1 ? '' : 's'} · <strong>${fmt(somaGrupo)}</strong></small>
+        </div>
+        ${g.itens.map(renderCardConsumo).join('')}
+      </div>`;
+    }).join('');
+  } else {
+    cont.innerHTML = lista.map(renderCardConsumo).join('');
+  }
 }
 
 function abrirPagarConsumo(id) {
@@ -4691,12 +4826,13 @@ function abrirPagarConsumo(id) {
   if (!c) return;
   currentConsPagId = c.id;
   const ap = apelidoDaUnidade(c.provider, c.codigo_unidade, c.apelido);
-  const nome = `${c.tipo === 'energia' ? '⚡ Coelba' : '💧 SAAE BJL'} · ${ap || c.endereco || c.codigo_unidade}`;
-  elx('cp-resumo').innerHTML = `<b>${esc(nome)}</b><br>Ref. <b>${esc(c.referencia)}</b> · Vencimento: <b>${fmtDate(c.vencimento)}</b> · Valor: <b>${fmt(c.valor)}</b>`;
+  const tit = titularDaConta(c);
+  const nome = `${c.tipo === 'energia' ? '⚡ Coelba' : '💧 SAAE BJL'} · ${ap || enderecoPrincipalConta(c) || c.codigo_unidade}`;
+  elx('cp-resumo').innerHTML = `<b>${esc(nome)}</b>${tit ? '<br>Titular: <b>' + esc(tit) + '</b>' : ''}<br>Ref. <b>${esc(c.referencia)}</b> · Vencimento: <b>${fmtDate(c.vencimento)}</b> · Valor: <b>${fmt(c.valor)}</b>`;
   const logado = nomeUsuarioLogado();
   elx('cp-quem').value = logado;
   elx('cp-data').value = hojeISO();
-  elx('cp-obs').value = c.observacao || '';
+  elx('cp-obs').value = separarTitularObs(c.observacao).obsLimpa;
   const sugs = [];
   const add = n => { const t = String(n || '').trim(); if (t && !sugs.some(x => x.toLowerCase() === t.toLowerCase())) sugs.push(t); };
   add(logado); add('Mateus'); add('João Paulo');
@@ -4723,7 +4859,7 @@ async function confirmarPagamentoConsumo() {
       pago_por_user_id: (authSession && authSession.user_id) || null,
       pago_por_email: (authSession && authSession.email) || '',
       pago_por_nome: quem,
-      observacao: obs
+      observacao: montarObsComTitular(obs, titularDaConta(c))
     };
     const rows = await sbUpdate('contas_consumo', c.id, patch);
     Object.assign(c, (rows && rows[0]) || patch);
@@ -4773,6 +4909,7 @@ function abrirNovoConsumo() {
   elx('ce-unidade').value = '';
   elx('ce-apelido').value = '';
   elx('ce-end').value = '';
+  elx('ce-titular').value = '';
   elx('ce-venc').value = hojeISO();
   elx('ce-val').value = '';
   elx('ce-pix').value = '';
@@ -4791,11 +4928,12 @@ function abrirEditarConsumo(id) {
   elx('ce-unidade').value = c.codigo_unidade || '';
   elx('ce-apelido').value = apelidoDaUnidade(c.provider, c.codigo_unidade, c.apelido);
   elx('ce-end').value = c.endereco || '';
+  elx('ce-titular').value = titularDaConta(c);
   elx('ce-venc').value = c.vencimento ? String(c.vencimento).slice(0, 10) : '';
   elx('ce-val').value = Number(c.valor || 0).toFixed(2);
   elx('ce-pix').value = c.codigo_pix || '';
   elx('ce-barras').value = c.linha_digitavel || '';
-  elx('ce-obs').value = c.observacao || '';
+  elx('ce-obs').value = separarTitularObs(c.observacao).obsLimpa;
   openModal('cons-edit');
 }
 
@@ -4806,11 +4944,12 @@ async function salvarConsumo() {
   const codigo_unidade = elx('ce-unidade').value.trim();
   const apelido = elx('ce-apelido').value.trim();
   const endereco = elx('ce-end').value.trim();
+  const titular = elx('ce-titular').value.trim();
   const vencimento = elx('ce-venc').value || null;
   const valor = r2(elx('ce-val').value);
   const codigo_pix = elx('ce-pix').value.trim();
   const linha_digitavel = elx('ce-barras').value.trim();
-  const observacao = elx('ce-obs').value.trim();
+  const observacao = montarObsComTitular(elx('ce-obs').value.trim(), titular);
 
   if (!referencia || !codigo_unidade || elx('ce-val').value === '') {
     return aviso('Preencha referência, UC/matrícula e valor.', 'erro');
@@ -4822,11 +4961,18 @@ async function salvarConsumo() {
       const patch = { tipo, provider: existing.provider || provider, referencia, codigo_unidade, numero_uc: codigo_unidade, apelido, endereco, vencimento, valor, codigo_pix, linha_digitavel, observacao };
       const rows = await sbUpdate('contas_consumo', existing.id, patch);
       Object.assign(existing, (rows && rows[0]) || patch);
-      // Também atualiza o apelido na tabela contas_unidades se existir
       const u = DB.contasUnidades.find(x => x.provider === existing.provider && x.codigo_unidade === existing.codigo_unidade);
-      if (u && apelido && u.apelido !== apelido) {
-        await sbUpdate('contas_unidades', u.id, { apelido }).catch(() => {});
-        u.apelido = apelido;
+      if (u) {
+        const upU = {};
+        if (apelido && u.apelido !== apelido) upU.apelido = apelido;
+        if (titular) {
+          const novaObsU = montarObsComTitular(u.observacao, titular);
+          if (novaObsU !== (u.observacao || '')) upU.observacao = novaObsU;
+        }
+        if (Object.keys(upU).length) {
+          await sbUpdate('contas_unidades', u.id, upU).catch(() => {});
+          Object.assign(u, upU);
+        }
       }
       aviso('Conta atualizada.');
     } else {
@@ -4864,6 +5010,8 @@ async function excluirConsumo(id) {
 function abrirUnidadesConsumo() {
   elx('cu-codigo').value = '';
   elx('cu-apelido').value = '';
+  elx('cu-titular').value = '';
+  elx('cu-end').value = '';
   elx('cu-doc').value = '';
   renderUnidadesConsumo();
   openModal('cons-unidades');
@@ -4875,22 +5023,25 @@ function renderUnidadesConsumo() {
     cont.innerHTML = `<div class="empty" style="padding:18px">Nenhuma unidade cadastrada ainda.<br>As UCs da Coelba aparecem aqui automaticamente após a primeira consulta; para água (SAAE BJL), cadastre acima a matrícula ou CPF/CNPJ titular.</div>`;
     return;
   }
-  const ord = DB.contasUnidades.slice().sort((a, b) => String(a.provider).localeCompare(String(b.provider)) || String(a.apelido || a.codigo_unidade).localeCompare(String(b.apelido || b.codigo_unidade), 'pt-BR'));
+  const ord = DB.contasUnidades.slice().sort((a, b) => String(a.endereco || a.apelido || a.codigo_unidade).localeCompare(String(b.endereco || b.apelido || b.codigo_unidade), 'pt-BR'));
   cont.innerHTML = ord.map(u => {
     const ehLuz = u.tipo === 'energia';
     const badge = ehLuz ? `<span class="cons-badge luz">⚡ Coelba</span>` : `<span class="cons-badge agua">💧 SAAE</span>`;
+    const tit = separarTitularObs(u.observacao).titular || '';
     return `<div class="cons-unit-row">
       <div style="flex:1;min-width:200px">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
           ${badge}
           <strong>${esc(u.codigo_unidade)}</strong>
+          ${tit ? `<span class="cons-titular-tag">👤 ${esc(tit)}</span>` : ''}
           ${u.documento_titular ? `<span class="chip chip-gray">Doc: ${esc(u.documento_titular)}</span>` : ''}
           ${!u.ativo ? `<span class="chip chip-red">Inativa</span>` : ''}
         </div>
-        ${u.endereco ? `<div style="font-size:12px;color:var(--text-2);margin-bottom:5px">${esc(u.endereco)}</div>` : ''}
+        ${u.endereco ? `<div style="font-size:12px;color:var(--text-2);margin-bottom:5px">📍 ${esc(u.endereco)}</div>` : ''}
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-          <input id="cu-ap-${u.id}" type="text" value="${esc(u.apelido || '')}" placeholder="Dar apelido (ex: Gráfica, Casa)" style="flex:1;min-width:160px;padding:6px 9px;font-size:13px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text)">
-          <button type="button" class="btn btn-brand btn-xs" onclick="salvarApelidoUnidade('${u.id}')">Salvar apelido</button>
+          <input id="cu-ap-${u.id}" type="text" value="${esc(u.apelido || '')}" placeholder="Apelido (ex: Gráfica, Casa)" style="flex:1;min-width:130px;padding:6px 9px;font-size:13px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text)">
+          <input id="cu-tit-${u.id}" type="text" value="${esc(tit)}" placeholder="Titular da conta" style="flex:1;min-width:120px;padding:6px 9px;font-size:13px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text)">
+          <button type="button" class="btn btn-brand btn-xs" onclick="salvarApelidoUnidade('${u.id}')">Salvar</button>
           <button type="button" class="btn btn-xs" onclick="alternarAtivoUnidade('${u.id}')">${u.ativo ? 'Desativar' : 'Ativar'}</button>
           <button type="button" class="btn btn-danger btn-xs" onclick="excluirUnidadeConsumo('${u.id}')">Excluir</button>
         </div>
@@ -4904,16 +5055,22 @@ async function salvarNovaUnidadeConsumo() {
   const tipo = provider === 'coelba' ? 'energia' : 'agua';
   const codigo_unidade = elx('cu-codigo').value.replace(/\D/g, '') || elx('cu-codigo').value.trim();
   const apelido = elx('cu-apelido').value.trim();
+  const titular = elx('cu-titular').value.trim();
+  const endereco = elx('cu-end').value.trim();
   const documento_titular = elx('cu-doc').value.replace(/\D/g, '');
   if (!codigo_unidade || !apelido) return aviso('Informe o código da matrícula/UC e um apelido.', 'erro');
   loading(true);
   try {
-    const rows = await sbInsert('contas_unidades', { provider, tipo, codigo_unidade, apelido, documento_titular, ativo: true });
+    const observacao = montarObsComTitular('', titular);
+    const rows = await sbInsert('contas_unidades', { provider, tipo, codigo_unidade, apelido, endereco, documento_titular, observacao, ativo: true });
     if (rows && rows[0]) DB.contasUnidades.push(rows[0]);
     elx('cu-codigo').value = '';
     elx('cu-apelido').value = '';
+    elx('cu-titular').value = '';
+    elx('cu-end').value = '';
     elx('cu-doc').value = '';
     renderUnidadesConsumo();
+    renderConsFiltros();
     renderConsumo();
     aviso('Unidade cadastrada.');
   } catch (e) {
@@ -4927,15 +5084,20 @@ async function salvarApelidoUnidade(id) {
   const u = DB.contasUnidades.find(x => x.id === id);
   if (!u) return;
   const inp = elx('cu-ap-' + id);
+  const inpTit = elx('cu-tit-' + id);
   const apelido = (inp ? inp.value : '').trim();
+  const titular = (inpTit ? inpTit.value : '').trim();
+  const observacao = montarObsComTitular(u.observacao, titular);
   loading(true);
   try {
-    await sbUpdate('contas_unidades', u.id, { apelido });
+    await sbUpdate('contas_unidades', u.id, { apelido, observacao });
     u.apelido = apelido;
+    u.observacao = observacao;
+    renderConsFiltros();
     renderConsumo();
-    aviso('Apelido salvo.');
+    aviso('Unidade atualizada.');
   } catch (e) {
-    erroAmigavel(e, 'Não foi possível salvar o apelido.');
+    erroAmigavel(e, 'Não foi possível salvar a unidade.');
   } finally {
     loading(false);
   }
@@ -5224,6 +5386,7 @@ async function exportarBackupCSV(tipo) {
         { titulo: 'tipo', valor: r => r.tipo },
         { titulo: 'codigo_unidade', valor: r => r.codigo_unidade },
         { titulo: 'apelido', valor: r => r.apelido || '' },
+        { titulo: 'titular', valor: r => titularDaConta(r) },
         { titulo: 'endereco', valor: r => r.endereco || '' },
         { titulo: 'referencia', valor: r => r.referencia || '' },
         { titulo: 'vencimento', valor: r => r.vencimento || '' },
