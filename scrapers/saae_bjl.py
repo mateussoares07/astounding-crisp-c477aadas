@@ -159,43 +159,40 @@ def _executar_sessao_saae(
 
     page.on("response", on_response)
     try:
-        # Limpa sessão anterior para consultar outro CPF/inscrição com segurança
-        page.goto(URL_ENTRAR, wait_until="domcontentloaded", timeout=60000)
-        try:
-            page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
-        except Exception:
-            pass
-        page.reload(wait_until="domcontentloaded", timeout=60000)
+        # Abre direto a rota /entrar em contexto limpo (commit evita timeout por assets lentos)
+        page.goto(URL_ENTRAR, wait_until="commit", timeout=60000)
 
         # Aguarda o formulário de login Angular carregar (app-login-embedded na rota /entrar ou app-login no modal)
         login_root = page.locator("app-login, app-login-embedded").first
-        login_root.wait_for(state="visible", timeout=50000)
-        page.wait_for_timeout(800)
+        login_root.wait_for(state="visible", timeout=60000)
+        page.wait_for_timeout(1000)
 
         digitos = limpar_digitos(valor_identificacao)
         if modo == "documento":
-            tab_cpf = login_root.locator('nb-tabset .tab-link:has-text("CPF/CNPJ"), a:has-text("CPF/CNPJ")').first
+            tab_cpf = login_root.locator('a.tab-link:has-text("CPF/CNPJ")').first
             if tab_cpf.count() > 0 and tab_cpf.is_visible():
                 tab_cpf.click()
-                page.wait_for_timeout(400)
+                page.wait_for_timeout(500)
             inp = login_root.locator('input[name="documento"]').first
             inp.wait_for(state="visible", timeout=15000)
             inp.click()
-            inp.fill(digitos)
-            page.wait_for_timeout(300)
+            inp.fill("")
+            inp.press_sequentially(digitos, delay=40)
+            page.wait_for_timeout(350)
         else:
-            tab_imovel = login_root.locator('nb-tabset .tab-link:has-text("Imóvel"), a:has-text("Imóvel")').first
+            tab_imovel = login_root.locator('a.tab-link:has-text("IMÓVEL"), a.tab-link:has-text("Imóvel")').first
             if tab_imovel.count() > 0 and tab_imovel.is_visible():
                 tab_imovel.click()
-                page.wait_for_timeout(400)
+                page.wait_for_timeout(500)
             inp = login_root.locator('input[name="inscricao"]').first
             inp.wait_for(state="visible", timeout=15000)
             inp.click()
-            inp.fill(digitos)
-            page.wait_for_timeout(300)
+            inp.fill("")
+            inp.press_sequentially(digitos, delay=40)
+            page.wait_for_timeout(350)
 
-        # Clica no botão principal do card de login (Verificar / Entrar)
-        btn_enviar = login_root.locator("button.modern-button, button[nbbutton]").first
+        # Clica no botão principal do card de login (ACESSAR / Entrar)
+        btn_enviar = login_root.locator("button.modern-button, button[type='submit']").first
         btn_enviar.wait_for(state="visible", timeout=10000)
         btn_enviar.click()
 
@@ -451,14 +448,6 @@ def consultar_saae_bjl(
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=headless)
-        context = browser.new_context(
-            viewport={"width": 1366, "height": 900},
-            permissions=["clipboard-read", "clipboard-write"],
-            ignore_https_errors=True,
-        )
-        page = context.new_page()
-        page.set_default_timeout(30000)
-
         unidades_por_codigo: dict[str, UnidadeVerificada] = {}
         faturas_por_chave: dict[tuple[str, str], FaturaColetada] = {}
         consultas_ok = 0
@@ -468,6 +457,13 @@ def consultar_saae_bjl(
         try:
             for idx, doc in enumerate(documentos, start=1):
                 log(f"[SAAE BJL] Consultando titular {idx}/{len(documentos)} (CPF/CNPJ)...")
+                context = browser.new_context(
+                    viewport={"width": 1366, "height": 900},
+                    permissions=["clipboard-read", "clipboard-write"],
+                    ignore_https_errors=True,
+                )
+                page = context.new_page()
+                page.set_default_timeout(30000)
                 try:
                     us, fats = _executar_sessao_saae(
                         page, "documento", doc, senha, headless=headless, log=log
@@ -482,12 +478,23 @@ def consultar_saae_bjl(
                     resultado.erros_unidades.append({"codigo_unidade": f"titular_{idx}", "erro": "captcha_pendente"})
                     resultado.mensagem_erro = str(exc)
                 except Exception as exc:
+                    if not silencioso:
+                        log(f"      [ERRO SAAE titular {idx}] {type(exc).__name__}: {str(exc)[:180]}")
                     resultado.erros_unidades.append({"codigo_unidade": f"titular_{idx}", "erro": type(exc).__name__})
+                finally:
+                    context.close()
 
             # Consulta apenas matrículas que ainda não foram cobertas pelo(s) CPF/CNPJ
             mats_restantes = [m for m in matriculas if m not in unidades_por_codigo]
             for idx, mat in enumerate(mats_restantes, start=1):
                 log(f"[SAAE BJL] Consultando matrícula {idx}/{len(mats_restantes)}...")
+                context = browser.new_context(
+                    viewport={"width": 1366, "height": 900},
+                    permissions=["clipboard-read", "clipboard-write"],
+                    ignore_https_errors=True,
+                )
+                page = context.new_page()
+                page.set_default_timeout(30000)
                 try:
                     us, fats = _executar_sessao_saae(
                         page, "inscricao", mat, senha, headless=headless, log=log
@@ -505,10 +512,14 @@ def consultar_saae_bjl(
                     resultado.erros_unidades.append({"codigo_unidade": f"matricula_{idx}", "erro": "captcha_pendente"})
                     resultado.mensagem_erro = str(exc)
                 except Exception as exc:
+                    if not silencioso:
+                        log(f"      [ERRO SAAE matricula {idx}] {type(exc).__name__}: {str(exc)[:180]}")
                     unidades_por_codigo[mat] = UnidadeVerificada(
                         codigo_unidade=mat, numero_uc=mat, codigo_cliente=mat, ok=False, erro=type(exc).__name__
                     )
                     resultado.erros_unidades.append({"codigo_unidade": f"matricula_{idx}", "erro": type(exc).__name__})
+                finally:
+                    context.close()
 
             enderecos_permitidos = _parse_enderecos_saae(os.environ.get("SAAE_ENDERECOS_APENAS", ""))
             mats_explicitas = {_norm_mat(x) for x in matriculas}

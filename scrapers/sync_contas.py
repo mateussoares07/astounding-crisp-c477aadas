@@ -7,8 +7,10 @@ sem gerar PDFs/HTMLs/TXTs e sem imprimir dados pessoais em logs públicos.
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -288,6 +290,26 @@ def sincronizar_resultado_no_supabase(
     return faturas_gravadas, faturas_quitadas
 
 
+def _salvar_credencial_env_local(raiz: Path, email: str, senha: str) -> None:
+    env_path = raiz / ".env.contas"
+    if not env_path.exists():
+        env_path.write_text(
+            f"SUPA_URL={DEFAULT_SUPA_URL}\nSUPA_USER_EMAIL={email}\nSUPA_USER_PASSWORD={senha}\n",
+            encoding="utf-8",
+        )
+        return
+    txt = env_path.read_text(encoding="utf-8")
+    if re.search(r"^SUPA_USER_EMAIL=", txt, re.M):
+        txt = re.sub(r"^SUPA_USER_EMAIL=.*$", f"SUPA_USER_EMAIL={email}", txt, flags=re.M)
+    else:
+        txt = f"SUPA_USER_EMAIL={email}\n" + txt
+    if re.search(r"^SUPA_USER_PASSWORD=", txt, re.M):
+        txt = re.sub(r"^SUPA_USER_PASSWORD=.*$", f"SUPA_USER_PASSWORD={senha}", txt, flags=re.M)
+    else:
+        txt = f"SUPA_USER_PASSWORD={senha}\n" + txt
+    env_path.write_text(txt, encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sincroniza contas mensais de Luz (Coelba) e Água (SAAE BJL) no Supabase.")
     parser.add_argument("--provider", choices=["all", "coelba", "saae_bjl"], default="all")
@@ -326,6 +348,22 @@ def main() -> int:
         sb = SupabaseAdminClient(supa_url, supa_key)
     elif supa_email and supa_pass:
         token = autenticar_admin_supabase(supa_url, supa_pub, supa_email, supa_pass)
+        sb = SupabaseAdminClient(supa_url, supa_pub, bearer_token=token)
+    elif not em_ci and sys.stdin.isatty():
+        print("\n=== Configuracao unica de acesso ao site Gestao Financeira ===", flush=True)
+        print("Digite seu e-mail e senha de ADMIN do proprio site (ficara salvo apenas localmente em .env.contas).", flush=True)
+        email_in = input("E-mail admin do site: ").strip()
+        senha_in = getpass.getpass("Senha do site: ").strip()
+        if not email_in or not senha_in:
+            print("ERRO: E-mail e senha sao obrigatorios.", file=sys.stderr)
+            return 1
+        try:
+            token = autenticar_admin_supabase(supa_url, supa_pub, email_in, senha_in)
+        except Exception as exc:
+            print(f"ERRO: Nao foi possivel autenticar no site ({exc}).", file=sys.stderr)
+            return 1
+        _salvar_credencial_env_local(raiz, email_in, senha_in)
+        print("Acesso validado e salvo localmente em .env.contas!\n", flush=True)
         sb = SupabaseAdminClient(supa_url, supa_pub, bearer_token=token)
     else:
         print(

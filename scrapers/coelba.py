@@ -282,16 +282,21 @@ def _fazer_login(
     input_cpf.wait_for(state="visible", timeout=15000)
     page.wait_for_timeout(500)
     input_cpf.click()
-    input_cpf.fill(cpf_digitos[:-1])
-    page.wait_for_timeout(150)
-    input_cpf.press(cpf_digitos[-1])
+    input_cpf.fill("")
+    # Digitação sequencial evita bug da máscara CPF/CNPJ do Angular ao preencher 14 dígitos (CNPJ)
+    input_cpf.press_sequentially(cpf_digitos, delay=45)
     page.wait_for_timeout(300)
+    if limpar_digitos(input_cpf.input_value()) != cpf_digitos:
+        input_cpf.click()
+        page.keyboard.press("Control+A")
+        page.keyboard.press("Backspace")
+        input_cpf.press_sequentially(cpf_digitos, delay=65)
+        page.wait_for_timeout(300)
 
     input_senha = page.locator("#password")
     input_senha.click()
-    input_senha.fill(senha[:-1])
-    page.wait_for_timeout(150)
-    input_senha.press(senha[-1])
+    input_senha.fill("")
+    input_senha.press_sequentially(senha, delay=30)
     page.wait_for_timeout(400)
 
     btn_entrar = page.locator("button.btn-neoprimary.w-50")
@@ -311,20 +316,34 @@ def _fazer_login(
 
     if headless:
         log(f"[Coelba {rotulo} 2/4] Autenticando em modo headless...")
-        login_timeout_ms = 28000
+        login_timeout_s = 28
     else:
         log(f"[Coelba {rotulo} 2/4] Autenticando (se aparecer CAPTCHA, complete na janela do navegador)...")
-        login_timeout_ms = 180000
+        login_timeout_s = 180
 
-    try:
-        page.wait_for_function(
-            "() => !window.location.hash.includes('/login')",
-            timeout=login_timeout_ms,
-        )
-    except PlaywrightTimeoutError as exc:
+    inicio_login = time.time()
+    autenticou = False
+    while time.time() - inicio_login < login_timeout_s:
+        try:
+            if "/login" not in (page.url or ""):
+                autenticou = True
+                break
+            # Detecta erro explícito de senha/credencial para não ficar 3 min esperando
+            snack = page.locator("simple-snack-bar, .mat-snack-bar-container, mat-dialog-container .alert-danger, mat-dialog-container mat-error").first
+            if snack.count() > 0 and snack.is_visible():
+                txt_err = re.sub(r"\s+", " ", (snack.inner_text() or "").strip())
+                if txt_err and re.search(r"inv[aá]lid|incorret|n[aã]o encontrad|bloquead|expirad", txt_err, re.IGNORECASE):
+                    raise RuntimeError(f"Coelba recusou login ({rotulo}): {txt_err[:120]}")
+        except RuntimeError:
+            raise
+        except Exception:
+            pass
+        page.wait_for_timeout(500)
+
+    if not autenticou:
         raise CaptchaPendenteError(
-            "Login permaneceu na tela inicial (portal exigiu CAPTCHA ou senha incorreta)."
-        ) from exc
+            "Login permaneceu na tela inicial (portal exigiu CAPTCHA ou confirmação manual)."
+        )
 
     _aguardar_carregamento(page)
 
