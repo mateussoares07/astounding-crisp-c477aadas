@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import re
 import time
+import unicodedata
 from typing import Any, Callable
 
 from playwright.sync_api import Page, TimeoutError as PlaywrightTimeoutError, sync_playwright
@@ -164,36 +165,37 @@ def _executar_sessao_saae(
             page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
         except Exception:
             pass
-        page.goto(URL_ENTRAR, wait_until="domcontentloaded", timeout=60000)
+        page.reload(wait_until="domcontentloaded", timeout=60000)
 
-        # Aguarda o formulário de login Angular carregar (bundle grande no SAAE)
-        page.locator("app-login").first.wait_for(state="visible", timeout=45000)
+        # Aguarda o formulário de login Angular carregar (app-login-embedded na rota /entrar ou app-login no modal)
+        login_root = page.locator("app-login, app-login-embedded").first
+        login_root.wait_for(state="visible", timeout=50000)
         page.wait_for_timeout(800)
 
         digitos = limpar_digitos(valor_identificacao)
         if modo == "documento":
-            tab_cpf = page.locator('nb-tabset .tab-link:has-text("CPF/CNPJ"), a:has-text("CPF/CNPJ")').first
+            tab_cpf = login_root.locator('nb-tabset .tab-link:has-text("CPF/CNPJ"), a:has-text("CPF/CNPJ")').first
             if tab_cpf.count() > 0 and tab_cpf.is_visible():
                 tab_cpf.click()
                 page.wait_for_timeout(400)
-            inp = page.locator('input[name="documento"]').first
+            inp = login_root.locator('input[name="documento"]').first
             inp.wait_for(state="visible", timeout=15000)
             inp.click()
             inp.fill(digitos)
             page.wait_for_timeout(300)
         else:
-            tab_imovel = page.locator('nb-tabset .tab-link:has-text("Imóvel"), a:has-text("Imóvel")').first
+            tab_imovel = login_root.locator('nb-tabset .tab-link:has-text("Imóvel"), a:has-text("Imóvel")').first
             if tab_imovel.count() > 0 and tab_imovel.is_visible():
                 tab_imovel.click()
                 page.wait_for_timeout(400)
-            inp = page.locator('input[name="inscricao"]').first
+            inp = login_root.locator('input[name="inscricao"]').first
             inp.wait_for(state="visible", timeout=15000)
             inp.click()
             inp.fill(digitos)
             page.wait_for_timeout(300)
 
         # Clica no botão principal do card de login (Verificar / Entrar)
-        btn_enviar = page.locator('app-login button.modern-button, app-login button[nbbutton]').first
+        btn_enviar = login_root.locator("button.modern-button, button[nbbutton]").first
         btn_enviar.wait_for(state="visible", timeout=10000)
         btn_enviar.click()
 
@@ -206,11 +208,11 @@ def _executar_sessao_saae(
             if "/entrar" not in page.url and jwt_recebido["ok"]:
                 saiu_login = True
                 break
-            inp_senha = page.locator('input[name="senha"]').first
+            inp_senha = login_root.locator('input[name="senha"]').first
             if inp_senha.count() > 0 and inp_senha.is_visible():
                 pediu_senha = True
                 break
-            alerta = page.locator("app-login nb-alert").first
+            alerta = login_root.locator("nb-alert").first
             if alerta.count() > 0 and alerta.is_visible():
                 msg = (alerta.inner_text() or "").strip()
                 if msg:
@@ -220,18 +222,18 @@ def _executar_sessao_saae(
         if pediu_senha:
             if not senha:
                 raise RuntimeError("Esta conta do SAAE exige senha cadastrada (defina SAAE_SENHA).")
-            inp_senha = page.locator('input[name="senha"]').first
+            inp_senha = login_root.locator('input[name="senha"]').first
             inp_senha.click()
             inp_senha.fill(senha)
             page.wait_for_timeout(300)
-            btn_entrar = page.locator('app-login button.modern-button, app-login button:has-text("Entrar")').first
+            btn_entrar = login_root.locator('button.modern-button, button:has-text("Entrar")').first
             btn_entrar.click()
             inicio2 = time.time()
             while time.time() - inicio2 < timeout_login_s:
                 if "/entrar" not in page.url:
                     saiu_login = True
                     break
-                alerta = page.locator("app-login nb-alert").first
+                alerta = login_root.locator("nb-alert").first
                 if alerta.count() > 0 and alerta.is_visible():
                     msg = (alerta.inner_text() or "").strip()
                     if msg:
@@ -346,6 +348,46 @@ def _executar_sessao_saae(
 def _norm_mat(val: str) -> str:
     d = limpar_digitos(val)
     return d.lstrip("0") or ("0" if d else "")
+
+
+def _norm_txt(val: str) -> str:
+    s = unicodedata.normalize("NFKD", str(val or "")).encode("ascii", "ignore").decode("ascii")
+    s = re.sub(r"[^a-zA-Z0-9\s]", " ", s).lower()
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _endereco_casa_saae(endereco_real: str, padrao: str) -> bool:
+    alvo = _norm_txt(endereco_real)
+    if not alvo:
+        return False
+    stop = {"rua", "r", "av", "avenida", "travessa", "tv", "bairro", "de", "do", "da", "dos", "das", "n", "nr"}
+    tokens = [t for t in _norm_txt(padrao).split() if t and t not in stop]
+    if not tokens:
+        return False
+    aliases = {"mal": "marechal", "guaray": "guarany"}
+    for tok in tokens:
+        alt = aliases.get(tok, tok)
+        if tok.isdigit():
+            if not re.search(rf"(?<!\d){re.escape(tok)}(?!\d)", alvo):
+                return False
+        elif tok not in alvo and alt not in alvo:
+            return False
+    return True
+
+
+def _parse_enderecos_saae(raw: str) -> list[tuple[str, str]]:
+    out: list[tuple[str, str]] = []
+    for bloco in re.split(r"[;\r\n]+", str(raw or "")):
+        bloco = bloco.strip()
+        if not bloco:
+            continue
+        if "=" in bloco:
+            ch, ap = bloco.split("=", 1)
+            if ch.strip():
+                out.append((ch.strip(), ap.strip()))
+        else:
+            out.append((bloco, ""))
+    return out
 
 
 def consultar_saae_bjl(
@@ -468,15 +510,30 @@ def consultar_saae_bjl(
                     )
                     resultado.erros_unidades.append({"codigo_unidade": f"matricula_{idx}", "erro": type(exc).__name__})
 
+            enderecos_permitidos = _parse_enderecos_saae(os.environ.get("SAAE_ENDERECOS_APENAS", ""))
+            mats_explicitas = {_norm_mat(x) for x in matriculas}
+
             unidades_filtradas = list(unidades_por_codigo.values())
             faturas_filtradas = list(faturas_por_chave.values())
             if not somente_listar:
                 if block_set:
                     unidades_filtradas = [u for u in unidades_filtradas if _norm_mat(u.codigo_unidade) not in block_set]
                     faturas_filtradas = [f for f in faturas_filtradas if _norm_mat(f.codigo_unidade) not in block_set]
-                if allow_set:
-                    unidades_filtradas = [u for u in unidades_filtradas if _norm_mat(u.codigo_unidade) in allow_set]
-                    faturas_filtradas = [f for f in faturas_filtradas if _norm_mat(f.codigo_unidade) in allow_set]
+                if allow_set or enderecos_permitidos:
+                    codigos_aceitos: set[str] = set()
+                    for u in unidades_filtradas:
+                        nm = _norm_mat(u.codigo_unidade)
+                        if (allow_set and nm in allow_set) or (nm in mats_explicitas):
+                            codigos_aceitos.add(nm)
+                            continue
+                        for pad, ap in enderecos_permitidos:
+                            if _endereco_casa_saae(u.endereco, pad):
+                                if ap and not u.apelido:
+                                    u.apelido = ap
+                                codigos_aceitos.add(nm)
+                                break
+                    unidades_filtradas = [u for u in unidades_filtradas if _norm_mat(u.codigo_unidade) in codigos_aceitos]
+                    faturas_filtradas = [f for f in faturas_filtradas if _norm_mat(f.codigo_unidade) in codigos_aceitos]
 
             resultado.unidades = unidades_filtradas
             resultado.faturas = [] if somente_listar else faturas_filtradas

@@ -50,6 +50,7 @@ jobs:
           SAAE_DOCUMENTOS: ${{ secrets.SAAE_DOCUMENTOS }}
           SAAE_MATRICULAS: ${{ secrets.SAAE_MATRICULAS }}
           SAAE_MATRICULAS_APENAS: ${{ secrets.SAAE_MATRICULAS_APENAS }}
+          SAAE_ENDERECOS_APENAS: ${{ secrets.SAAE_ENDERECOS_APENAS }}
           SAAE_SENHA: ${{ secrets.SAAE_SENHA }}
           PROVIDER_INPUT: ${{ inputs.provider || 'all' }}
         run: |

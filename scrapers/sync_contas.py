@@ -24,23 +24,41 @@ DEFAULT_SUPA_URL = "https://njxmkbottjywjggolott.supabase.co"
 
 
 class SupabaseAdminClient:
-    """Cliente REST minimalista (stdlib) compatível com chaves sb_secret_* e service_role."""
+    """Cliente REST minimalista (stdlib) compatível com sb_secret_*, service_role ou login JWT de admin."""
 
-    def __init__(self, url: str, api_key: str) -> None:
+    def __init__(self, url: str, api_key: str, bearer_token: str = "") -> None:
         self.url = url.rstrip("/")
         self.api_key = api_key.strip()
+        self.bearer_token = bearer_token.strip()
 
     def _headers(self, extra: dict[str, str] | None = None) -> dict[str, str]:
         headers = {
             "apikey": self.api_key,
             "Content-Type": "application/json",
         }
-        # Chaves modernas sb_secret_* / sb_publishable_* não são JWT
-        if not self.api_key.startswith("sb_"):
+        if self.bearer_token:
+            headers["Authorization"] = f"Bearer {self.bearer_token}"
+        elif not self.api_key.startswith("sb_"):
             headers["Authorization"] = f"Bearer {self.api_key}"
         if extra:
             headers.update(extra)
         return headers
+
+
+def autenticar_admin_supabase(url: str, publishable_key: str, email: str, senha: str) -> str:
+    payload = json.dumps({"email": email, "password": senha}).encode("utf-8")
+    req = urllib.request.Request(
+        f"{url.rstrip('/')}/auth/v1/token?grant_type=password",
+        data=payload,
+        headers={"apikey": publishable_key, "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        data = json.loads(resp.read().decode("utf-8", "ignore"))
+        token = str(data.get("access_token") or "").strip()
+        if not token:
+            raise RuntimeError("Login admin no Supabase não retornou token.")
+        return token
 
     def request(
         self,
@@ -132,12 +150,18 @@ def sincronizar_resultado_no_supabase(
     for u in res.unidades:
         ex = mapa_unidades.get(u.codigo_unidade)
         if ex:
+            patch_u: dict[str, Any] = {}
             if u.endereco and u.endereco != ex.get("endereco"):
+                patch_u["endereco"] = u.endereco
+            if u.apelido and not ex.get("apelido"):
+                patch_u["apelido"] = u.apelido
+            if patch_u:
                 sb.update(
                     "contas_unidades",
                     f"id=eq.{urllib.parse.quote(str(ex['id']))}",
-                    {"endereco": u.endereco},
+                    patch_u,
                 )
+                ex.update(patch_u)
         else:
             sb.insert(
                 "contas_unidades",
@@ -145,13 +169,13 @@ def sincronizar_resultado_no_supabase(
                     "provider": res.provider,
                     "tipo": res.tipo,
                     "codigo_unidade": u.codigo_unidade,
-                    "apelido": "",
+                    "apelido": u.apelido or "",
                     "endereco": u.endereco,
                     "ativo": True,
                 },
                 prefer="resolution=ignore-duplicates,return=minimal",
             )
-            mapa_unidades[u.codigo_unidade] = {"codigo_unidade": u.codigo_unidade, "apelido": ""}
+            mapa_unidades[u.codigo_unidade] = {"codigo_unidade": u.codigo_unidade, "apelido": u.apelido or ""}
 
     # 2. Upsert idempotente de faturas em contas_consumo
     existentes_contas = sb.select_all(
@@ -294,11 +318,21 @@ def main() -> int:
 
     supa_url = (os.environ.get("SUPA_URL") or DEFAULT_SUPA_URL).strip()
     supa_key = (os.environ.get("SUPA_KEY") or "").strip()
-    if not supa_key:
-        print("ERRO: Defina SUPA_KEY no ambiente (GitHub Secrets ou arquivo .env.contas).", file=sys.stderr)
-        return 1
+    supa_email = (os.environ.get("SUPA_USER_EMAIL") or "").strip()
+    supa_pass = (os.environ.get("SUPA_USER_PASSWORD") or "").strip()
+    supa_pub = (os.environ.get("SUPA_PUBLISHABLE_KEY") or "sb_publishable_XBz3VVHcPYa9i36veI3z4A_VtBJGHx1").strip()
 
-    sb = SupabaseAdminClient(supa_url, supa_key)
+    if supa_key:
+        sb = SupabaseAdminClient(supa_url, supa_key)
+    elif supa_email and supa_pass:
+        token = autenticar_admin_supabase(supa_url, supa_pub, supa_email, supa_pass)
+        sb = SupabaseAdminClient(supa_url, supa_pub, bearer_token=token)
+    else:
+        print(
+            "ERRO: Defina SUPA_KEY (chave sb_secret_...) OU SUPA_USER_EMAIL + SUPA_USER_PASSWORD no .env.contas.",
+            file=sys.stderr,
+        )
+        return 1
     apenas_ativas_coelba = args.apenas_cadastradas or os.environ.get("COELBA_APENAS_ATIVAS", "").strip().lower() in ("1", "true", "sim", "yes")
     apenas_ativas_saae = args.apenas_cadastradas or os.environ.get("SAAE_APENAS_ATIVAS", "").strip().lower() in ("1", "true", "sim", "yes")
 

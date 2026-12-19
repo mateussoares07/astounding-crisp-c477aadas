@@ -153,6 +153,7 @@ class UnidadeVerificada:
     numero_uc: str = ""
     codigo_cliente: str = ""
     endereco: str = ""
+    apelido: str = ""
     ok: bool = True
     erro: str = ""
 

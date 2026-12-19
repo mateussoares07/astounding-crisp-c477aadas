@@ -1,7 +1,6 @@
 """
-Conector Neoenergia Coelba (BA) — suporta MÚLTIPLAS contas Coelba e filtro de UCs.
-Consulta faturas pendentes das UCs LIGADAS selecionadas e extrai Pix Copia e Cola
-(e linha digitável se exibida) sem gerar arquivos PDF/HTML/TXT.
+Conector Neoenergia Coelba (BA) — suporta MÚLTIPLAS contas Coelba, filtro por UC e/ou
+por endereço (com apelido automático da planilha), sem gerar arquivos PDF/HTML/TXT.
 
 Reaproveita o fluxo e os seletores validados em coelba_pix.py.
 """
@@ -12,6 +11,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -37,16 +37,51 @@ URL_CONSULTAR_DEBITOS = f"{BASE_URL}/#/home/servicos/consultar-debitos"
 
 
 @dataclass
+class RegraAlvo:
+    chave: str       # UC/código cliente OU trecho de endereço normalizado
+    apelido: str = ""
+
+
+@dataclass
 class ContaCoelbaConfig:
     cpf: str
     senha: str
     nome: str = ""
     ucs: list[str] = field(default_factory=list)
+    regras_endereco: list[RegraAlvo] = field(default_factory=list)
+    apelido_padrao: str = ""
 
 
 def _norm_uc(val: str) -> str:
     d = limpar_digitos(val)
     return d.lstrip("0") or ("0" if d else "")
+
+
+def _norm_txt(val: str) -> str:
+    s = unicodedata.normalize("NFKD", str(val or "")).encode("ascii", "ignore").decode("ascii")
+    s = re.sub(r"[^a-zA-Z0-9\s]", " ", s).lower()
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _endereco_casa(endereco_real: str, padrao: str) -> bool:
+    """Verifica se todos os tokens relevantes do padrão aparecem no endereço real."""
+    alvo = _norm_txt(endereco_real)
+    if not alvo:
+        return False
+    stop = {"rua", "r", "av", "avenida", "travessa", "tv", "bairro", "de", "do", "da", "dos", "das", "n", "nr"}
+    tokens = [t for t in _norm_txt(padrao).split() if t and t not in stop]
+    if not tokens:
+        return False
+    # Aceita abreviações comuns: mal -> marechal, guaray -> guarany
+    aliases = {"mal": "marechal", "guaray": "guarany"}
+    for tok in tokens:
+        alt = aliases.get(tok, tok)
+        if tok.isdigit():
+            if not re.search(rf"(?<!\d){re.escape(tok)}(?!\d)", alvo):
+                return False
+        elif tok not in alvo and alt not in alvo:
+            return False
+    return True
 
 
 def _split_lista_ucs(raw: str | list[str] | None) -> list[str]:
@@ -59,18 +94,52 @@ def _split_lista_ucs(raw: str | list[str] | None) -> list[str]:
     return [x.strip() for x in itens if _norm_uc(x)]
 
 
+def _parse_regras_endereco(raw: str | list | None) -> list[RegraAlvo]:
+    """Aceita lista JSON [{"endereco": "...", "apelido": "..."}] ou string 'end=apelido;end2=apelido2'."""
+    regras: list[RegraAlvo] = []
+    if not raw:
+        return regras
+    if isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, dict):
+                ch = str(item.get("endereco") or item.get("chave") or "").strip()
+                ap = str(item.get("apelido") or "").strip()
+                if ch:
+                    regras.append(RegraAlvo(chave=ch, apelido=ap))
+            elif isinstance(item, str) and item.strip():
+                regras.append(RegraAlvo(chave=item.strip()))
+        return regras
+    for bloco in re.split(r"[;\r\n]+", str(raw)):
+        bloco = bloco.strip()
+        if not bloco:
+            continue
+        if "=" in bloco:
+            ch, ap = bloco.split("=", 1)
+            if ch.strip():
+                regras.append(RegraAlvo(chave=ch.strip(), apelido=ap.strip()))
+        else:
+            regras.append(RegraAlvo(chave=bloco))
+    return regras
+
+
 def carregar_contas_coelba() -> list[ContaCoelbaConfig]:
     """
     Lê uma ou mais contas Coelba do ambiente:
-    - COELBA_CONTAS: JSON array [{"cpf":"...","senha":"...","nome":"...","ucs":[...]}]
-      OU texto com linhas/; no formato "cpf|senha" ou "cpf|senha|uc1,uc2"
-    - COELBA_CPF / COELBA_SENHA (+ opcional COELBA_UCS)
-    - COELBA_CPF_1 / COELBA_SENHA_1 (+ opcional COELBA_UCS_1), _2, _3, ...
+    - COELBA_CONTAS: JSON array [{"cpf":"...","senha":"...","nome":"...","ucs":[...],"enderecos":[{"endereco":"...","apelido":"..."}],"apelido_padrao":"..."}]
+    - COELBA_CPF / COELBA_SENHA (+ opcional COELBA_UCS / COELBA_ENDERECOS)
+    - COELBA_CPF_1 / COELBA_SENHA_1 (+ opcional COELBA_UCS_1 / COELBA_ENDERECOS_1 / COELBA_APELIDO_1), _2, _3, ...
     """
     contas: list[ContaCoelbaConfig] = []
     cpfs_vistos: set[str] = set()
 
-    def adicionar(cpf_raw: str, senha_raw: str, nome: str = "", ucs_raw: str | list[str] | None = None) -> None:
+    def adicionar(
+        cpf_raw: str,
+        senha_raw: str,
+        nome: str = "",
+        ucs_raw: str | list[str] | None = None,
+        ends_raw: str | list | None = None,
+        apelido_padrao: str = "",
+    ) -> None:
         cpf = limpar_digitos(cpf_raw)
         senha = str(senha_raw or "").strip()
         if not cpf or not senha or cpf in cpfs_vistos:
@@ -82,6 +151,8 @@ def carregar_contas_coelba() -> list[ContaCoelbaConfig]:
                 senha=senha,
                 nome=str(nome or "").strip(),
                 ucs=_split_lista_ucs(ucs_raw),
+                regras_endereco=_parse_regras_endereco(ends_raw),
+                apelido_padrao=str(apelido_padrao or "").strip(),
             )
         )
 
@@ -98,6 +169,8 @@ def carregar_contas_coelba() -> list[ContaCoelbaConfig]:
                                 str(item.get("senha") or item.get("password") or ""),
                                 str(item.get("nome") or item.get("apelido") or ""),
                                 item.get("ucs"),
+                                item.get("enderecos"),
+                                str(item.get("apelido_padrao") or ""),
                             )
             except Exception:
                 pass
@@ -112,15 +185,15 @@ def carregar_contas_coelba() -> list[ContaCoelbaConfig]:
                     nome_txt = partes[3] if len(partes) >= 4 else ""
                     adicionar(partes[0], partes[1], nome_txt, ucs_txt)
 
-    # Conta padrão (retrocompatível)
     adicionar(
         os.environ.get("COELBA_CPF", ""),
         os.environ.get("COELBA_SENHA", ""),
         os.environ.get("COELBA_NOME", ""),
         os.environ.get("COELBA_UCS", ""),
+        os.environ.get("COELBA_ENDERECOS", ""),
+        os.environ.get("COELBA_APELIDO", ""),
     )
 
-    # Contas numeradas: COELBA_CPF_1 / COELBA_SENHA_1, COELBA_CPF_2 / COELBA_SENHA_2, ...
     indices = sorted(
         {
             int(m.group(1))
@@ -135,6 +208,8 @@ def carregar_contas_coelba() -> list[ContaCoelbaConfig]:
             os.environ.get(f"COELBA_SENHA_{idx}", ""),
             os.environ.get(f"COELBA_NOME_{idx}", f"Conta {idx}"),
             os.environ.get(f"COELBA_UCS_{idx}", ""),
+            os.environ.get(f"COELBA_ENDERECOS_{idx}", ""),
+            os.environ.get(f"COELBA_APELIDO_{idx}", ""),
         )
 
     return contas
@@ -165,7 +240,7 @@ def _aguardar_carregamento(page: Page, timeout_ms: int = 30000) -> None:
 
 
 class CaptchaPendenteError(RuntimeError):
-    """Indica que o portal exigiu CAPTCHA e não foi concluído dentro do tempo limite."""
+    """Indica que o portal exigiu CAPTCHA ou bloqueio anti-bot (ex.: Akamai WAF em headless)."""
 
 
 def _fazer_login(
@@ -177,7 +252,22 @@ def _fazer_login(
     log: Callable[[str], None],
 ) -> None:
     log(f"[Coelba {rotulo} 1/4] Abrindo Agência Virtual da Neoenergia...")
-    page.goto(URL_LOGIN, wait_until="domcontentloaded", timeout=60000)
+    resp = page.goto(URL_LOGIN, wait_until="domcontentloaded", timeout=60000)
+    if resp and resp.status == 403:
+        raise CaptchaPendenteError(
+            "Portal da Coelba bloqueou acesso automático (HTTP 403 Akamai WAF). Execute scripts\\rodar-contas.bat no PC com navegador visível."
+        )
+    try:
+        titulo = (page.title() or "").strip().lower()
+        if "access denied" in titulo:
+            raise CaptchaPendenteError(
+                "Portal da Coelba bloqueou acesso automático (Access Denied). Execute scripts\\rodar-contas.bat no PC com navegador visível."
+            )
+    except CaptchaPendenteError:
+        raise
+    except Exception:
+        pass
+
     _aguardar_carregamento(page)
 
     btn_login = page.get_by_role("button", name="LOGIN")
@@ -233,7 +323,7 @@ def _fazer_login(
         )
     except PlaywrightTimeoutError as exc:
         raise CaptchaPendenteError(
-            "Login permaneceu na tela inicial (portal exigiu CAPTCHA ou confirmação manual)."
+            "Login permaneceu na tela inicial (portal exigiu CAPTCHA ou senha incorreta)."
         ) from exc
 
     _aguardar_carregamento(page)
@@ -374,6 +464,13 @@ def _uc_corresponde_conjunto(uc: UnidadeVerificada, conjunto_norm: set[str]) -> 
     }
     candidatos.discard("")
     return bool(candidatos & conjunto_norm)
+
+
+def _match_regra_endereco(uc: UnidadeVerificada, regras: list[RegraAlvo]) -> RegraAlvo | None:
+    for r in regras:
+        if _endereco_casa(uc.endereco, r.chave):
+            return r
+    return None
 
 
 def _extrair_pix_do_modal(page: Page) -> str:
@@ -632,18 +729,29 @@ def consultar_coelba(
                     _fazer_login(page, conta.cpf, conta.senha, headless=headless, rotulo=rotulo, log=log)
                     ucs_paginadas = _coletar_ucs_ligadas(page, rotulo=rotulo, log=log)
 
-                    # Filtro por conta (conta.ucs) e filtro global (COELBA_UCS / ucs_permitidas)
-                    allow_conta = {_norm_uc(x) for x in conta.ucs if _norm_uc(x)}
-                    allow_efetivo = allow_conta or global_allow
+                    allow_conta_ucs = {_norm_uc(x) for x in conta.ucs if _norm_uc(x)}
+                    regras_end = conta.regras_endereco
+                    tem_filtro_conta = bool(allow_conta_ucs or regras_end)
 
                     selecionadas: list[tuple[UnidadeVerificada, int]] = []
                     for uc, pag in ucs_paginadas:
                         if uc.codigo_unidade in codigos_ja_consultados:
                             continue
+                        regra_end_ok = _match_regra_endereco(uc, regras_end) if regras_end else None
+                        if regra_end_ok and regra_end_ok.apelido and not uc.apelido:
+                            uc.apelido = regra_end_ok.apelido
+                        elif conta.apelido_padrao and not uc.apelido:
+                            uc.apelido = conta.apelido_padrao
+
                         if not somente_listar:
                             if global_block and _uc_corresponde_conjunto(uc, global_block):
                                 continue
-                            if allow_efetivo and not _uc_corresponde_conjunto(uc, allow_efetivo):
+                            if tem_filtro_conta:
+                                bateu_uc = bool(allow_conta_ucs and _uc_corresponde_conjunto(uc, allow_conta_ucs))
+                                bateu_end = bool(regra_end_ok)
+                                if not (bateu_uc or bateu_end):
+                                    continue
+                            elif global_allow and not _uc_corresponde_conjunto(uc, global_allow):
                                 continue
                         selecionadas.append((uc, pag))
 
