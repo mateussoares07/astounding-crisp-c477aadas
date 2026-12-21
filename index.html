@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.19.1">
+<meta name="app-version" content="2026.12.21.1">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1021,23 +1021,27 @@
     </div>
     <div class="duas">
       <div class="field">
-        <label for="b-venc">Vencimento *</label>
-        <input id="b-venc" type="date">
+        <label for="b-emiss">Data de emissão</label>
+        <input id="b-emiss" type="date">
       </div>
       <div class="field">
-        <label for="b-val">Valor (R$) *</label>
-        <input id="b-val" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00">
+        <label for="b-venc">Vencimento *</label>
+        <input id="b-venc" type="date">
       </div>
     </div>
     <div class="duas">
       <div class="field">
-        <label for="b-doc">Nº Documento / NF</label>
-        <input id="b-doc" type="text" autocomplete="off" placeholder="Ex: 3359903, FGTS">
+        <label for="b-val">Valor (R$) *</label>
+        <input id="b-val" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00">
       </div>
       <div class="field">
         <label for="b-parc">Parcela</label>
         <input id="b-parc" type="text" autocomplete="off" placeholder="Ex: 1/3, 2/4, Única">
       </div>
+    </div>
+    <div class="field">
+      <label for="b-doc">Nº Documento / NF</label>
+      <input id="b-doc" type="text" autocomplete="off" placeholder="Ex: 3359903, FGTS">
     </div>
     <div class="field">
       <label for="b-arquivo">Anexo do boleto (PDF ou imagem — opcional)</label>
@@ -3774,7 +3778,7 @@ function renderBoletos() {
   if (q) {
     const qDigits = q.replace(/\D/g, '');
     lista = lista.filter(b => {
-      const hay = [b.fornecedor, b.empresa, b.numero_documento, b.parcela, b.codigo_barras, b.pago_por_nome, b.pago_por_email, b.observacao, fmtDate(b.vencimento)]
+      const hay = [b.fornecedor, b.empresa, b.numero_documento, b.parcela, b.codigo_barras, b.pago_por_nome, b.pago_por_email, b.observacao, fmtDate(b.vencimento), b.data_emissao ? fmtDate(b.data_emissao) : '']
         .join(' ').toLowerCase();
       if (hay.includes(q)) return true;
       if (qDigits && String(b.codigo_barras || '').replace(/\D/g, '').includes(qDigits)) return true;
@@ -3822,6 +3826,7 @@ function renderBoletos() {
 
     const infoParts = [];
     if (b.empresa) infoParts.push(`<span>${esc(b.empresa)}</span>`);
+    if (b.data_emissao) infoParts.push(`<span>Emiss. <strong>${fmtDate(b.data_emissao)}</strong></span>`);
     infoParts.push(`<span>Venc. <strong>${fmtDate(b.vencimento)}</strong></span>`);
     if (b.numero_documento) infoParts.push(`<span>Doc. <strong>${esc(b.numero_documento)}</strong></span>`);
     if (b.parcela) infoParts.push(`<span>Parc. <strong>${esc(b.parcela)}</strong></span>`);
@@ -3907,7 +3912,7 @@ function abrirNovoBoleto() {
   preencherDatalistsBoletos();
   elx('b-modal-titulo').textContent = 'Novo boleto';
   elx('b-salvar').textContent = 'Salvar boleto';
-  ['b-cod', 'b-forn', 'b-emp', 'b-val', 'b-doc', 'b-parc', 'b-obs'].forEach(id => { elx(id).value = ''; });
+  ['b-cod', 'b-forn', 'b-emp', 'b-emiss', 'b-val', 'b-doc', 'b-parc', 'b-obs'].forEach(id => { elx(id).value = ''; });
   elx('b-venc').value = hojeISO();
   elx('b-arquivo').value = '';
   elx('b-cod-dica').className = 'dica';
@@ -3929,6 +3934,7 @@ function abrirEditarBoleto(id) {
   elx('b-cod').value = b.codigo_barras || '';
   elx('b-forn').value = b.fornecedor || '';
   elx('b-emp').value = b.empresa || '';
+  elx('b-emiss').value = String(b.data_emissao || '').slice(0, 10);
   elx('b-venc').value = String(b.vencimento || '').slice(0, 10);
   elx('b-val').value = Number(b.valor || 0).toFixed(2);
   elx('b-doc').value = b.numero_documento || '';
@@ -4062,6 +4068,7 @@ function abrirFormComBoletoLido(item, arquivo) {
     elx('b-salvar').textContent = 'Atualizar boleto';
     elx('b-forn').value = b.fornecedor || item.fornecedor || '';
     elx('b-emp').value = b.empresa || item.empresa || '';
+    elx('b-emiss').value = String(b.data_emissao || item.data_emissao || '').slice(0, 10);
     elx('b-venc').value = item.vencimento || String(b.vencimento || '').slice(0, 10);
     elx('b-val').value = Number(item.valor || b.valor || 0).toFixed(2);
     elx('b-doc').value = b.numero_documento || item.numero_documento || '';
@@ -4075,6 +4082,7 @@ function abrirFormComBoletoLido(item, arquivo) {
     elx('b-salvar').textContent = 'Salvar boleto';
     elx('b-forn').value = item.fornecedor || '';
     elx('b-emp').value = item.empresa || '';
+    elx('b-emiss').value = String(item.data_emissao || '').slice(0, 10);
     elx('b-venc').value = item.vencimento || hojeISO();
     elx('b-val').value = Number(item.valor || 0) > 0 ? Number(item.valor).toFixed(2) : '';
     elx('b-doc').value = item.numero_documento || '';
@@ -4125,7 +4133,7 @@ function renderRevisaoLoteBoletos(itens, arquivo) {
             <strong style="font-size:14px">${esc(it.fornecedor || 'Fornecedor não identificado')}</strong>
             <strong style="font-size:14px">${fmt(it.valor)}</strong>
           </div>
-          <div class="dica" style="margin:2px 0 6px">${esc(it.empresa || 'Sem empresa')} · Venc. <b>${fmtDate(it.vencimento)}</b>${it.parcela ? ' · Parc. ' + esc(it.parcela) : ''}${it.numero_documento ? ' · Doc. ' + esc(it.numero_documento) : ''}</div>
+          <div class="dica" style="margin:2px 0 6px">${esc(it.empresa || 'Sem empresa')}${it.data_emissao ? ' · Emiss. <b>' + fmtDate(it.data_emissao) + '</b>' : ''} · Venc. <b>${fmtDate(it.vencimento)}</b>${it.parcela ? ' · Parc. ' + esc(it.parcela) : ''}${it.numero_documento ? ' · Doc. ' + esc(it.numero_documento) : ''}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${badgeCod}${badgeMatch}</div>
           ${it.codigo_barras ? `<div class="bol-code-txt" style="font-size:11.5px;margin-bottom:6px">${esc(it.codigo_barras)}</div>` : ''}
           <button type="button" class="btn btn-sm" onclick="abrirFormComBoletoLido(bolLoteLido[${idx}],bolLoteLido[${idx}].arquivo)">Revisar individualmente</button>
@@ -4170,6 +4178,7 @@ async function salvarLoteBoletosLidos() {
       if (matchAt) {
         const patch = {
           codigo_barras: it.codigo_barras || matchAt.codigo_barras || '',
+          data_emissao: matchAt.data_emissao || it.data_emissao || null,
           vencimento: it.vencimento || matchAt.vencimento,
           valor: Number(it.valor || matchAt.valor || 0),
           numero_documento: matchAt.numero_documento || it.numero_documento || '',
@@ -4188,6 +4197,7 @@ async function salvarLoteBoletosLidos() {
         const novo = {
           fornecedor: it.fornecedor || 'Boleto sem nome',
           empresa: it.empresa || '',
+          data_emissao: it.data_emissao || null,
           vencimento: it.vencimento || hojeISO(),
           valor: r2(it.valor || 0),
           numero_documento: it.numero_documento || '',
@@ -4256,6 +4266,7 @@ async function aoEscolherArquivoLeitor(inputEl) {
 async function salvarBoleto() {
   const fornecedor = elx('b-forn').value.trim();
   const empresa = elx('b-emp').value.trim();
+  const data_emissao = elx('b-emiss').value || null;
   const vencimento = elx('b-venc').value;
   const valor = r2(elx('b-val').value);
   const numero_documento = elx('b-doc').value.trim();
@@ -4279,7 +4290,7 @@ async function salvarBoleto() {
     let saved = null;
 
     if (existing) {
-      const patch = { fornecedor, empresa, vencimento, valor, numero_documento, parcela, codigo_barras, observacao };
+      const patch = { fornecedor, empresa, data_emissao, vencimento, valor, numero_documento, parcela, codigo_barras, observacao };
       if (bolRemoverAnexo && !file) {
         if (existing.arquivo_path) await sbStorageDelete(existing.arquivo_path);
         patch.arquivo_path = '';
@@ -4290,7 +4301,7 @@ async function salvarBoleto() {
       saved = (rows && rows[0]) || { ...existing, ...patch };
     } else {
       const novo = {
-        fornecedor, empresa, vencimento, valor, numero_documento, parcela, codigo_barras, observacao,
+        fornecedor, empresa, data_emissao, vencimento, valor, numero_documento, parcela, codigo_barras, observacao,
         status: 'PENDENTE', origem: 'MANUAL'
       };
       const rows = await sbInsert('boletos', novo);
@@ -5362,6 +5373,7 @@ async function exportarBackupCSV(tipo) {
       linhas = await sbGetAll('boletos');
       colunas = [
         { titulo: 'id', valor: r => r.id },
+        { titulo: 'data_emissao', valor: r => r.data_emissao || '' },
         { titulo: 'vencimento', valor: r => r.vencimento },
         { titulo: 'fornecedor', valor: r => r.fornecedor },
         { titulo: 'empresa', valor: r => r.empresa },
