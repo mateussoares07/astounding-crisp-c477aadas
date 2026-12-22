@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.21.1">
+<meta name="app-version" content="2026.12.21.2">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -164,6 +164,9 @@
   .bol-btns{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
   .bol-code-txt{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--text);word-break:break-all;line-height:1.35;flex:1;min-width:180px;user-select:all;-webkit-user-select:all}
   .bol-pago-tag{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--brand-text);background:var(--brand-soft);padding:3px 8px;border-radius:6px}
+  .bol-cat-strip{margin-bottom:10px}
+  .bol-cat-badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--info-soft);color:var(--info-text);border:1px solid var(--info-border);flex-shrink:0}
+  .bol-title-row{display:flex;align-items:center;gap:7px;min-width:0}
   .bol-file-box{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 11px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border);margin-top:6px;font-size:12.5px}
   .kpi.amber{background:var(--amber-soft);border-color:var(--amber-border)}
   .kpi.amber .kpi-label,.kpi.amber .kpi-val{color:var(--amber-text)}
@@ -630,6 +633,7 @@
       <button class="btn btn-brand btn-sm" onclick="abrirNovoBoleto()">+ Novo</button>
     </div>
   </div>
+  <div class="tabs-strip bol-cat-strip" id="bol-cats"></div>
   <div class="kpi-grid" id="bol-stats"></div>
   <div class="tabs-strip" id="bol-tabs"></div>
   <div class="bol-filters">
@@ -1005,9 +1009,20 @@
     </div>
     <div id="b-alerta-leitura" class="banner-aviso hidden"></div>
     <div class="field">
+      <label for="b-cat">Categoria *</label>
+      <select id="b-cat" class="sel-pill" style="width:100%;min-height:42px">
+        <option value="fornecedores">Fornecedores</option>
+        <option value="impostos">🏛️ Receita Federal e FGTS</option>
+      </select>
+    </div>
+    <div class="field">
       <label for="b-cod">Código de barras / Linha digitável <span style="font-weight:400;color:var(--text-2)">(opcional)</span></label>
       <input id="b-cod" type="text" autocomplete="off" placeholder="Cole aqui a linha digitável ou código de barras" oninput="aoDigitarCodigoBoleto()">
       <div class="dica" id="b-cod-dica">Ao colar uma linha digitável bancária (47 dígitos), valor e vencimento são preenchidos automaticamente.</div>
+    </div>
+    <div class="field">
+      <label for="b-pix">Pix Copia e Cola <span style="font-weight:400;color:var(--text-2)">(opcional — DAS, DARF, FGTS Digital)</span></label>
+      <input id="b-pix" type="text" autocomplete="off" placeholder="000201...">
     </div>
     <div class="field">
       <label for="b-forn">Fornecedor / Beneficiário *</label>
@@ -1587,7 +1602,7 @@ let currentEmpId = null, currentAlugPagCtx = null, currentImovId = null;
 let currentBolEditId = null, currentBolPagId = null, bolRemoverAnexo = false;
 let currentConsEditId = null, currentConsPagId = null;
 let empFilter = 'ativos', alugFilter = 'imoveis', bolFilter = 'pendentes', consFilter = 'pendentes';
-let alugMesFiltro = '', bolMesFiltro = '', bolEmpFiltro = '', consMesFiltro = '';
+let alugMesFiltro = '', bolCatFiltro = 'todos', bolMesFiltro = '', bolEmpFiltro = '', consMesFiltro = '';
 let consEndFiltro = '', consTitularFiltro = '', consOrdem = 'endereco';
 
 function today() { return new Date().toISOString().split('T')[0]; }
@@ -3639,29 +3654,40 @@ async function copiarCodigoBoleto(id, btnEl) {
   const b = DB.boletos.find(x => x.id === id);
   const cod = (b && b.codigo_barras || '').trim();
   if (!cod) return aviso('Este boleto não possui código cadastrado.', 'erro');
+  await copiarTextoComFeedback(cod, btnEl, 'Código do boleto copiado! Cole no app do banco.');
+}
+
+async function copiarPixBoleto(id, btnEl) {
+  const b = DB.boletos.find(x => x.id === id);
+  const pix = (b && b.codigo_pix || '').trim();
+  if (!pix) return aviso('Este boleto não possui Pix Copia e Cola cadastrado.', 'erro');
+  await copiarTextoComFeedback(pix, btnEl, 'Pix Copia e Cola copiado! Cole no app do banco.');
+}
+
+async function copiarTextoComFeedback(texto, btnEl, msgOk) {
   let copiado = false;
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(cod);
+      await navigator.clipboard.writeText(texto);
       copiado = true;
     }
   } catch (_) {}
   if (!copiado) {
     try {
       const ta = document.createElement('textarea');
-      ta.value = cod;
+      ta.value = texto;
       ta.setAttribute('readonly', '');
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
-      ta.setSelectionRange(0, cod.length);
+      ta.setSelectionRange(0, texto.length);
       copiado = document.execCommand('copy');
       ta.remove();
     } catch (_) {}
   }
   if (copiado) {
-    aviso('Código do boleto copiado! Cole no app do banco.');
+    aviso(msgOk);
     if (btnEl) {
       const orig = btnEl.textContent;
       btnEl.textContent = 'Copiado!';
@@ -3672,16 +3698,50 @@ async function copiarCodigoBoleto(id, btnEl) {
   }
 }
 
+function categoriaBoleto(b) {
+  return b && b.categoria === 'impostos' ? 'impostos' : 'fornecedores';
+}
+
+function boletosDaCategoria() {
+  if (bolCatFiltro === 'fornecedores') return DB.boletos.filter(b => categoriaBoleto(b) === 'fornecedores');
+  if (bolCatFiltro === 'impostos') return DB.boletos.filter(b => categoriaBoleto(b) === 'impostos');
+  return DB.boletos;
+}
+
+function setBolCat(cat) {
+  bolCatFiltro = cat;
+  renderBolStats();
+  renderBolFiltros();
+  renderBoletos();
+}
+
+function renderBolCats() {
+  const el = elx('bol-cats');
+  if (!el) return;
+  const fornPend = DB.boletos.filter(b => categoriaBoleto(b) === 'fornecedores' && b.status !== 'PAGO').length;
+  const impPend = DB.boletos.filter(b => categoriaBoleto(b) === 'impostos' && b.status !== 'PAGO').length;
+  const cats = [
+    ['todos', 'Todos', fornPend + impPend],
+    ['fornecedores', 'Fornecedores', fornPend],
+    ['impostos', '🏛️ Receita Federal e FGTS', impPend]
+  ];
+  el.innerHTML = cats.map(([id, lbl, cnt]) =>
+    `<button class="tab-pill ${bolCatFiltro === id ? 'active' : ''}" onclick="setBolCat('${id}')">${lbl}<span class="tab-cnt">${cnt}</span></button>`
+  ).join('');
+}
+
 function renderBolStats() {
+  renderBolCats();
+  const base = boletosDaCategoria();
   const hoje = hojeISO();
   const mesAtual = hoje.slice(0, 7);
-  const pend = DB.boletos.filter(b => b.status !== 'PAGO');
+  const pend = base.filter(b => b.status !== 'PAGO');
   const venc = pend.filter(b => String(b.vencimento || '').slice(0, 10) < hoje);
   const prox7 = pend.filter(b => {
     const diff = diasEntreISO(hoje, b.vencimento);
     return diff >= 0 && diff <= 7;
   });
-  const pagosMes = DB.boletos.filter(b => b.status === 'PAGO' && String(b.data_pagamento || b.vencimento || '').slice(0, 7) === mesAtual);
+  const pagosMes = base.filter(b => b.status === 'PAGO' && String(b.data_pagamento || b.vencimento || '').slice(0, 7) === mesAtual);
 
   const sum = arr => r2(arr.reduce((s, b) => s + Number(b.valor || 0), 0));
   elx('bol-stats').innerHTML = `
@@ -3708,8 +3768,10 @@ function renderBolStats() {
 }
 
 function renderBolFiltros() {
-  const mesesSet = new Set(DB.boletos.map(b => String(b.vencimento || '').slice(0, 7)).filter(x => /^\d{4}-\d{2}$/.test(x)));
+  const base = boletosDaCategoria();
+  const mesesSet = new Set(base.map(b => String(b.vencimento || '').slice(0, 7)).filter(x => /^\d{4}-\d{2}$/.test(x)));
   const meses = [...mesesSet].sort();
+  if (bolMesFiltro && !mesesSet.has(bolMesFiltro)) bolMesFiltro = '';
   const selMes = elx('bol-mes');
   if (selMes) {
     selMes.innerHTML = `<option value="">Todos os meses</option>` +
@@ -3717,11 +3779,12 @@ function renderBolFiltros() {
   }
 
   const empMap = new Map();
-  DB.boletos.forEach(b => {
+  base.forEach(b => {
     const emp = (b.empresa || '').trim();
     if (!emp) return;
     empMap.set(emp, (empMap.get(emp) || 0) + 1);
   });
+  if (bolEmpFiltro && !empMap.has(bolEmpFiltro)) bolEmpFiltro = '';
   const empresas = [...empMap.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const selEmp = elx('bol-emp');
   if (selEmp) {
@@ -3745,18 +3808,20 @@ function setBolFilter(f) {
 }
 
 function renderBoletos() {
+  renderBolCats();
+  const base = boletosDaCategoria();
   const hoje = hojeISO();
-  const pend = DB.boletos.filter(b => b.status !== 'PAGO');
+  const pend = base.filter(b => b.status !== 'PAGO');
   const venc = pend.filter(b => String(b.vencimento || '').slice(0, 10) < hoje);
   const venceHoje = pend.filter(b => String(b.vencimento || '').slice(0, 10) === hoje);
-  const pagos = DB.boletos.filter(b => b.status === 'PAGO');
+  const pagos = base.filter(b => b.status === 'PAGO');
 
   const tabs = [
     ['pendentes', 'Pendentes', pend.length],
     ['vencidos', 'Vencidos', venc.length],
     ['hoje', 'Hoje', venceHoje.length],
     ['pagos', 'Pagos', pagos.length],
-    ['todos', 'Todos', DB.boletos.length]
+    ['todos', 'Todos', base.length]
   ];
   elx('bol-tabs').innerHTML = tabs.map(([id, lbl, cnt]) =>
     `<button class="tab-pill ${bolFilter === id ? 'active' : ''}" onclick="setBolFilter('${id}')">${lbl}<span class="tab-cnt">${cnt}</span></button>`
@@ -3767,7 +3832,7 @@ function renderBoletos() {
   const clr = elx('bol-search-clear');
   if (clr) clr.classList.toggle('show', q.length > 0);
 
-  let lista = DB.boletos.slice();
+  let lista = base.slice();
   if (bolFilter === 'pendentes') lista = lista.filter(b => b.status !== 'PAGO');
   else if (bolFilter === 'vencidos') lista = lista.filter(b => b.status !== 'PAGO' && String(b.vencimento || '').slice(0, 10) < hoje);
   else if (bolFilter === 'hoje') lista = lista.filter(b => b.status !== 'PAGO' && String(b.vencimento || '').slice(0, 10) === hoje);
@@ -3778,7 +3843,8 @@ function renderBoletos() {
   if (q) {
     const qDigits = q.replace(/\D/g, '');
     lista = lista.filter(b => {
-      const hay = [b.fornecedor, b.empresa, b.numero_documento, b.parcela, b.codigo_barras, b.pago_por_nome, b.pago_por_email, b.observacao, fmtDate(b.vencimento), b.data_emissao ? fmtDate(b.data_emissao) : '']
+      const catLbl = categoriaBoleto(b) === 'impostos' ? 'receita federal fgts impostos das darf' : 'fornecedores';
+      const hay = [b.fornecedor, b.empresa, catLbl, b.numero_documento, b.parcela, b.codigo_barras, b.codigo_pix, b.pago_por_nome, b.pago_por_email, b.observacao, fmtDate(b.vencimento), b.data_emissao ? fmtDate(b.data_emissao) : '']
         .join(' ').toLowerCase();
       if (hay.includes(q)) return true;
       if (qDigits && String(b.codigo_barras || '').replace(/\D/g, '').includes(qDigits)) return true;
@@ -3839,15 +3905,21 @@ function renderBoletos() {
       pagoTag = `<span class="bol-pago-tag">✓ Pago por ${esc(quem)}${quando ? ' em ' + quando : ''}${hora ? ' às ' + hora : ''}</span>`;
     }
 
+    const ehImposto = categoriaBoleto(b) === 'impostos';
     const ehPdf = String(b.arquivo_mime || '').includes('pdf') || /\.pdf$/i.test(b.arquivo_nome || '');
-    const codPill = b.codigo_barras
+    const temCod = !!(b.codigo_barras && b.codigo_barras.trim());
+    const temPix = !!(b.codigo_pix && b.codigo_pix.trim());
+    const codPill = temCod
       ? `<div class="bol-code-pill" title="Clique para copiar o código completo" onclick="copiarCodigoBoleto('${b.id}',null)">${esc(b.codigo_barras)}</div>`
-      : '';
+      : (temPix ? `<div class="bol-code-pill" title="Clique para copiar o Pix Copia e Cola" onclick="copiarPixBoleto('${b.id}',null)">PIX: ${esc(b.codigo_pix)}</div>` : '');
 
     return `<div class="entity-card no-click bol-card ${stCls}">
       <div class="bol-head">
         <div class="bol-title-wrap">
-          <div class="bol-name" title="${esc(b.fornecedor)}">${esc(b.fornecedor)}</div>
+          <div class="bol-title-row">
+            ${ehImposto ? '<span class="bol-cat-badge">🏛️ Receita / FGTS</span>' : ''}
+            <div class="bol-name" title="${esc(b.fornecedor)}">${esc(b.fornecedor)}</div>
+          </div>
         </div>
         <div class="bol-right">
           <span class="chip ${chipCls}">${chipTxt}</span>
@@ -3859,7 +3931,8 @@ function renderBoletos() {
       <div class="bol-foot">
         ${codPill}
         <div class="bol-btns">
-          ${b.codigo_barras ? `<button type="button" class="btn btn-info btn-xs" onclick="copiarCodigoBoleto('${b.id}',this)">Copiar código</button>` : ''}
+          ${temPix ? `<button type="button" class="btn btn-brand btn-xs" onclick="copiarPixBoleto('${b.id}',this)">⚡ Copiar Pix</button>` : ''}
+          ${temCod ? `<button type="button" class="btn btn-info btn-xs" onclick="copiarCodigoBoleto('${b.id}',this)">Copiar código</button>` : ''}
           ${!pago
             ? `<button type="button" class="btn btn-brand btn-xs" onclick="abrirPagarBoleto('${b.id}')">Pagar</button>`
             : `<button type="button" class="btn btn-xs" onclick="desfazerPagamentoBoleto('${b.id}')">Desfazer</button>`}
@@ -3912,7 +3985,8 @@ function abrirNovoBoleto() {
   preencherDatalistsBoletos();
   elx('b-modal-titulo').textContent = 'Novo boleto';
   elx('b-salvar').textContent = 'Salvar boleto';
-  ['b-cod', 'b-forn', 'b-emp', 'b-emiss', 'b-val', 'b-doc', 'b-parc', 'b-obs'].forEach(id => { elx(id).value = ''; });
+  ['b-cod', 'b-pix', 'b-forn', 'b-emp', 'b-emiss', 'b-val', 'b-doc', 'b-parc', 'b-obs'].forEach(id => { elx(id).value = ''; });
+  elx('b-cat').value = bolCatFiltro === 'impostos' ? 'impostos' : 'fornecedores';
   elx('b-venc').value = hojeISO();
   elx('b-arquivo').value = '';
   elx('b-cod-dica').className = 'dica';
@@ -3931,7 +4005,9 @@ function abrirEditarBoleto(id) {
   preencherDatalistsBoletos();
   elx('b-modal-titulo').textContent = 'Editar boleto';
   elx('b-salvar').textContent = 'Salvar alterações';
+  elx('b-cat').value = categoriaBoleto(b);
   elx('b-cod').value = b.codigo_barras || '';
+  elx('b-pix').value = b.codigo_pix || '';
   elx('b-forn').value = b.fornecedor || '';
   elx('b-emp').value = b.empresa || '';
   elx('b-emiss').value = String(b.data_emissao || '').slice(0, 10);
@@ -4073,7 +4149,9 @@ function abrirFormComBoletoLido(item, arquivo) {
     elx('b-val').value = Number(item.valor || b.valor || 0).toFixed(2);
     elx('b-doc').value = b.numero_documento || item.numero_documento || '';
     elx('b-parc').value = b.parcela || item.parcela || '';
+    elx('b-cat').value = b.categoria === 'impostos' || item.categoria === 'impostos' ? 'impostos' : 'fornecedores';
     elx('b-cod').value = item.codigo_barras || '';
+    elx('b-pix').value = b.codigo_pix || item.codigo_pix || '';
     elx('b-obs').value = b.observacao || item.observacao || '';
     alerta = 'Encontramos este boleto já cadastrado sem código — ao salvar, ele será atualizado com o código e o anexo (sem duplicar).';
   } else {
@@ -4087,7 +4165,9 @@ function abrirFormComBoletoLido(item, arquivo) {
     elx('b-val').value = Number(item.valor || 0) > 0 ? Number(item.valor).toFixed(2) : '';
     elx('b-doc').value = item.numero_documento || '';
     elx('b-parc').value = item.parcela || '';
+    elx('b-cat').value = item.categoria === 'impostos' ? 'impostos' : (bolCatFiltro === 'impostos' ? 'impostos' : 'fornecedores');
     elx('b-cod').value = item.codigo_barras || '';
+    elx('b-pix').value = item.codigo_pix || '';
     elx('b-obs').value = item.observacao || '';
     if (match && match.tipo === 'duplicado') {
       alerta = `⚠️ Atenção: já existe um boleto cadastrado com este mesmo código (${match.boleto.fornecedor} · venc. ${fmtDate(match.boleto.vencimento)}).`;
@@ -4177,7 +4257,9 @@ async function salvarLoteBoletosLidos() {
       const matchAt = it.match && it.match.tipo === 'atualizar' ? it.match.boleto : null;
       if (matchAt) {
         const patch = {
+          categoria: matchAt.categoria === 'impostos' || it.categoria === 'impostos' ? 'impostos' : 'fornecedores',
           codigo_barras: it.codigo_barras || matchAt.codigo_barras || '',
+          codigo_pix: it.codigo_pix || matchAt.codigo_pix || '',
           data_emissao: matchAt.data_emissao || it.data_emissao || null,
           vencimento: it.vencimento || matchAt.vencimento,
           valor: Number(it.valor || matchAt.valor || 0),
@@ -4195,6 +4277,7 @@ async function salvarLoteBoletosLidos() {
         salvos++;
       } else {
         const novo = {
+          categoria: it.categoria === 'impostos' ? 'impostos' : 'fornecedores',
           fornecedor: it.fornecedor || 'Boleto sem nome',
           empresa: it.empresa || '',
           data_emissao: it.data_emissao || null,
@@ -4203,6 +4286,7 @@ async function salvarLoteBoletosLidos() {
           numero_documento: it.numero_documento || '',
           parcela: it.parcela || '',
           codigo_barras: it.codigo_barras || '',
+          codigo_pix: it.codigo_pix || '',
           observacao: it.observacao || '',
           status: 'PENDENTE',
           origem: 'MANUAL',
@@ -4264,6 +4348,7 @@ async function aoEscolherArquivoLeitor(inputEl) {
 }
 
 async function salvarBoleto() {
+  const categoria = elx('b-cat').value === 'impostos' ? 'impostos' : 'fornecedores';
   const fornecedor = elx('b-forn').value.trim();
   const empresa = elx('b-emp').value.trim();
   const data_emissao = elx('b-emiss').value || null;
@@ -4272,6 +4357,7 @@ async function salvarBoleto() {
   const numero_documento = elx('b-doc').value.trim();
   const parcela = elx('b-parc').value.trim();
   const codigo_barras = elx('b-cod').value.trim();
+  const codigo_pix = elx('b-pix').value.trim();
   const observacao = elx('b-obs').value.trim();
   const fileInput = elx('b-arquivo');
   const file = (fileInput && fileInput.files && fileInput.files[0]) || bolArquivoPendente || null;
@@ -4290,7 +4376,7 @@ async function salvarBoleto() {
     let saved = null;
 
     if (existing) {
-      const patch = { fornecedor, empresa, data_emissao, vencimento, valor, numero_documento, parcela, codigo_barras, observacao };
+      const patch = { categoria, fornecedor, empresa, data_emissao, vencimento, valor, numero_documento, parcela, codigo_barras, codigo_pix, observacao };
       if (bolRemoverAnexo && !file) {
         if (existing.arquivo_path) await sbStorageDelete(existing.arquivo_path);
         patch.arquivo_path = '';
@@ -4301,7 +4387,7 @@ async function salvarBoleto() {
       saved = (rows && rows[0]) || { ...existing, ...patch };
     } else {
       const novo = {
-        fornecedor, empresa, data_emissao, vencimento, valor, numero_documento, parcela, codigo_barras, observacao,
+        categoria, fornecedor, empresa, data_emissao, vencimento, valor, numero_documento, parcela, codigo_barras, codigo_pix, observacao,
         status: 'PENDENTE', origem: 'MANUAL'
       };
       const rows = await sbInsert('boletos', novo);
@@ -5373,6 +5459,7 @@ async function exportarBackupCSV(tipo) {
       linhas = await sbGetAll('boletos');
       colunas = [
         { titulo: 'id', valor: r => r.id },
+        { titulo: 'categoria', valor: r => categoriaBoleto(r) === 'impostos' ? 'Receita Federal e FGTS' : 'Fornecedores' },
         { titulo: 'data_emissao', valor: r => r.data_emissao || '' },
         { titulo: 'vencimento', valor: r => r.vencimento },
         { titulo: 'fornecedor', valor: r => r.fornecedor },
@@ -5382,6 +5469,7 @@ async function exportarBackupCSV(tipo) {
         { titulo: 'valor', valor: r => r.valor },
         { titulo: 'status', valor: r => r.status },
         { titulo: 'codigo_barras', valor: r => r.codigo_barras },
+        { titulo: 'codigo_pix', valor: r => r.codigo_pix || '' },
         { titulo: 'data_pagamento', valor: r => r.data_pagamento || '' },
         { titulo: 'pago_em', valor: r => r.pago_em || '' },
         { titulo: 'pago_por_nome', valor: r => r.pago_por_nome || '' },
