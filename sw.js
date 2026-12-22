@@ -1,6 +1,6 @@
 // Service Worker do PWA — cache apenas dos arquivos estáticos do aplicativo.
 // NUNCA faz cache de chamadas ao Supabase (dados financeiros vêm sempre ao vivo).
-const CACHE_NAME = 'gf-app-shell-v3';
+const CACHE_NAME = 'gf-app-shell-v4';
 const STATIC_ASSETS = [
   './manifest.webmanifest',
   './icons/apple-touch-icon.png',
@@ -64,5 +64,59 @@ self.addEventListener('fetch', event => {
       }
       return res;
     }))
+  );
+});
+
+// ─── NOTIFICAÇÕES PUSH NATIVAS (LEMBRETE DIÁRIO ÀS 21h) ───
+self.addEventListener('push', event => {
+  let dados = {};
+  try {
+    dados = event.data ? event.data.json() : {};
+  } catch (_) {
+    dados = { title: 'Gestão Financeira', body: event.data ? event.data.text() : 'Você tem boletos pendentes.' };
+  }
+  const title = dados.title || '🔔 Lembrete de Boletos';
+  const body = dados.body || 'Confira seus boletos vencendo hoje ou atrasados.';
+  const targetUrl = dados.url || './#boletos';
+  const tag = dados.tag || 'gf-boletos-21h';
+
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(title, {
+        body,
+        icon: './icons/icon-192.png',
+        badge: './icons/icon-192.png',
+        vibrate: [220, 100, 220, 100, 300],
+        silent: false,
+        requireInteraction: true,
+        tag,
+        renotify: true,
+        data: { url: targetUrl }
+      }),
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clis => {
+        clis.forEach(c => {
+          try { c.postMessage({ type: 'PUSH_RECEIVED', title, body, url: targetUrl }); } catch (_) {}
+        });
+      })
+    ])
+  );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const targetUrl = (event.notification && event.notification.data && event.notification.data.url) || './#boletos';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clis => {
+      for (const client of clis) {
+        if ('focus' in client) {
+          client.focus();
+          try { client.postMessage({ type: 'OPEN_PAGE', page: 'boletos' }); } catch (_) {}
+          return;
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    })
   );
 });

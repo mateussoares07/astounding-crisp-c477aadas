@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.21.2">
+<meta name="app-version" content="2026.12.21.3">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -167,6 +167,12 @@
   .bol-cat-strip{margin-bottom:10px}
   .bol-cat-badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--info-soft);color:var(--info-text);border:1px solid var(--info-border);flex-shrink:0}
   .bol-title-row{display:flex;align-items:center;gap:7px;min-width:0}
+  .js-push-btn{position:relative}
+  .js-push-btn.push-on::after{content:'';position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 2px var(--surface)}
+  .push-status-card{padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-subtle);margin-bottom:14px;font-size:13.5px;line-height:1.45}
+  .push-status-card.ok{background:var(--brand-soft);border-color:var(--brand-border);color:var(--brand-text)}
+  .push-status-card.warn{background:var(--amber-soft);border-color:var(--amber-border);color:var(--amber-text)}
+  .push-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border:1px solid var(--border);border-radius:11px;background:var(--surface-subtle);margin-bottom:10px}
   .bol-file-box{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 11px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border);margin-top:6px;font-size:12.5px}
   .kpi.amber{background:var(--amber-soft);border-color:var(--amber-border)}
   .kpi.amber .kpi-label,.kpi.amber .kpi-val{color:var(--amber-text)}
@@ -429,6 +435,9 @@
       <button class="desk-link" onclick="abrirBackup()">Backup</button>
     </nav>
     <div style="display:flex;align-items:center;gap:8px">
+      <button class="icon-btn sq js-admin-only js-push-btn" title="Notificações de boletos às 21h" aria-label="Notificações de boletos" onclick="abrirModalPush()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </button>
       <button class="icon-btn sq js-sync-btn" title="Atualizar dados" aria-label="Atualizar dados" onclick="atualizarTudoManual()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
       </button>
@@ -490,6 +499,9 @@
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+      <button class="icon-btn sq js-admin-only js-push-btn" title="Notificações de boletos às 21h" aria-label="Notificações de boletos" onclick="abrirModalPush()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </button>
       <button class="icon-btn sq js-sync-btn" title="Atualizar dados" aria-label="Atualizar dados" onclick="atualizarTudoManual()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
       </button>
@@ -622,6 +634,9 @@
     <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
       <button class="icon-btn sq js-theme-btn js-boletos-only hidden" title="Alternar tema" onclick="alternarTema()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="icon-btn sq js-admin-only js-push-btn" title="Notificações de boletos às 21h" aria-label="Notificações de boletos" onclick="abrirModalPush()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
       </button>
       <button class="icon-btn sq js-sync-btn" title="Atualizar dados" aria-label="Atualizar dados" onclick="atualizarTudoManual()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
@@ -1287,6 +1302,33 @@
     <div id="backup-info" class="dica"></div>
     <div class="modal-footer">
       <button class="btn btn-lg" onclick="closeModal('backup')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NOTIFICAÇÕES PUSH & SOM (LEMBRETE 21h — ADMIN) -->
+<div id="modal-push" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <h2>🔔 Lembrete de boletos (21h)</h2>
+    <p class="dica" style="margin:-8px 0 14px">Todo dia às <b>21:00</b>, este aparelho recebe uma notificação nativa com som avisando os boletos pendentes que vencem no dia e o resumo de atrasados — mesmo com o app fechado.</p>
+    <div id="push-status-box" class="push-status-card">Verificando suporte deste aparelho...</div>
+    <div id="push-ios-tip" class="push-status-card warn hidden">
+      📱 <b>iPhone / iPad:</b> para receber notificações com som, primeiro instale este app na Tela de Início (<b>Compartilhar → Adicionar à Tela de Início</b>) e abra pelo ícone instalado.
+    </div>
+    <div class="push-row">
+      <div>
+        <div style="font-weight:600;font-size:14px">Som de alerta no app</div>
+        <div class="dica" style="margin:2px 0 0">Toca um toque sonoro ao receber alerta ou ao testar.</div>
+      </div>
+      <input type="checkbox" id="push-som-chk" style="width:20px;height:20px;cursor:pointer" onchange="salvarPrefSomPush(this.checked)">
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
+      <button type="button" id="push-btn-toggle" class="btn btn-brand btn-lg" style="flex:1;min-width:190px" onclick="alternarPushDispositivo()">Ativar neste aparelho</button>
+      <button type="button" id="push-btn-test" class="btn btn-info btn-lg" onclick="testarNotificacaoPush()">🔊 Testar som e alerta</button>
+    </div>
+    <div class="dica" id="push-meta-info" style="margin-top:10px"></div>
+    <div class="modal-footer">
+      <button class="btn btn-lg" onclick="closeModal('push')">Fechar</button>
     </div>
   </div>
 </div>
@@ -5718,14 +5760,287 @@ async function abrirInstalarApp() {
 }
 
 atualizarBotoesInstalar();
+
+// ─── NOTIFICAÇÕES PUSH NATIVAS (21h) + ALERTA SONORO (SOMENTE ADMIN POR ENQUANTO) ───
+const VAPID_PUBLIC_KEY = 'BFhlIDJiJWHcuhCLLgykBnSCeLHvIROCsAGZ2MLb7UXtFP9R02hcZ5V0MoihVgQtYgIGir-Is0UqvXvO-X8LwT4';
+const PUSH_SOM_KEY = 'gf_push_som_v1';
+const PUSH_INAPP_21H_KEY = 'gf_alerta_21h_dia';
+
+function somPushAtivo() {
+  try { return localStorage.getItem(PUSH_SOM_KEY) !== '0'; } catch (_) { return true; }
+}
+
+function salvarPrefSomPush(ativo) {
+  try { localStorage.setItem(PUSH_SOM_KEY, ativo ? '1' : '0'); } catch (_) {}
+  if (ativo) tocarSomAlerta(true);
+}
+
+function tocarSomAlerta(forcar = false) {
+  if (!forcar && !somPushAtivo()) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const agora = ctx.currentTime;
+    // Toque duplo limpo e agradável (Mi5 -> Lá5 -> Dó#6)
+    const notas = [
+      { f: 659.25, t: 0.00, d: 0.14, g: 0.22 },
+      { f: 880.00, t: 0.16, d: 0.16, g: 0.24 },
+      { f: 1108.73, t: 0.34, d: 0.28, g: 0.22 }
+    ];
+    notas.forEach(n => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.f, agora + n.t);
+      gain.gain.setValueAtTime(0.0001, agora + n.t);
+      gain.gain.exponentialRampToValueAtTime(n.g, agora + n.t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, agora + n.t + n.d);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(agora + n.t);
+      osc.stop(agora + n.t + n.d + 0.03);
+    });
+    setTimeout(() => { try { ctx.close(); } catch (_) {} }, 900);
+  } catch (_) {}
+}
+
+function base64UrlParaUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+function suportePushDisponivel() {
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+async function obterPushSubAtual() {
+  if (!suportePushDisponivel()) return null;
+  try {
+    const reg = swRegAtual || await navigator.serviceWorker.ready;
+    if (!reg || !reg.pushManager) return null;
+    return await reg.pushManager.getSubscription();
+  } catch (_) {
+    return null;
+  }
+}
+
+async function atualizarIndicadorPush() {
+  const btns = document.querySelectorAll('.js-push-btn');
+  if (!ehAdmin()) {
+    btns.forEach(b => b.classList.remove('push-on'));
+    return;
+  }
+  const sub = await obterPushSubAtual();
+  const ativo = Boolean(sub) && Notification.permission === 'granted';
+  btns.forEach(b => b.classList.toggle('push-on', ativo));
+}
+
+async function salvarAssinaturaPushNoBanco(sub) {
+  if (!authSession || !authSession.user_id || !sub) return;
+  const json = sub.toJSON ? sub.toJSON() : {};
+  const endpoint = sub.endpoint || json.endpoint || '';
+  const p256dh = (json.keys && json.keys.p256dh) || '';
+  const auth = (json.keys && json.keys.auth) || '';
+  if (!endpoint || !p256dh || !auth) throw new Error('Chaves de push incompletas neste navegador.');
+  await sbFetch('push_subscriptions?on_conflict=endpoint', {
+    method: 'POST',
+    prefer: 'resolution=merge-duplicates,return=minimal',
+    body: JSON.stringify({
+      user_id: authSession.user_id,
+      email: authSession.email || '',
+      nome: authSession.nome || '',
+      perfil: authSession.perfil || 'admin',
+      endpoint,
+      p256dh,
+      auth,
+      user_agent: String(navigator.userAgent || '').slice(0, 220),
+      ativo: true,
+      atualizado_em: new Date().toISOString()
+    })
+  });
+}
+
+async function abrirModalPush() {
+  if (!ehAdmin()) return;
+  openModal('push');
+  await renderModalPush();
+}
+
+async function renderModalPush() {
+  const box = elx('push-status-box');
+  const iosTip = elx('push-ios-tip');
+  const btnToggle = elx('push-btn-toggle');
+  const btnTest = elx('push-btn-test');
+  const meta = elx('push-meta-info');
+  const chkSom = elx('push-som-chk');
+  if (chkSom) chkSom.checked = somPushAtivo();
+
+  const precisaInstalarIOS = ehIOS() && !estaNoModoApp();
+  if (iosTip) iosTip.classList.toggle('hidden', !precisaInstalarIOS);
+
+  if (!suportePushDisponivel()) {
+    box.className = 'push-status-card warn';
+    box.innerHTML = precisaInstalarIOS
+      ? '<b>Instale o app na Tela de Início primeiro</b> para liberar notificações push com som no iPhone.'
+      : 'Este navegador não suporta notificações Web Push. Use Chrome, Edge ou instale o app no celular.';
+    btnToggle.disabled = true;
+    btnToggle.textContent = 'Indisponível neste navegador';
+    btnTest.disabled = false;
+    meta.textContent = '';
+    return;
+  }
+
+  btnToggle.disabled = false;
+  const perm = Notification.permission;
+  const sub = await obterPushSubAtual();
+
+  if (perm === 'denied') {
+    box.className = 'push-status-card warn';
+    box.innerHTML = '🚫 <b>Notificações bloqueadas no navegador.</b> Libere a permissão nas configurações do site/aparelho e clique em ativar novamente.';
+    btnToggle.textContent = 'Permissão bloqueada';
+    btnToggle.disabled = true;
+  } else if (sub && perm === 'granted') {
+    box.className = 'push-status-card ok';
+    box.innerHTML = '✅ <b>Ativo neste aparelho!</b> Você receberá o lembrete com som todos os dias às <b>21:00</b> quando houver boletos vencendo hoje ou atrasados.';
+    btnToggle.className = 'btn btn-danger btn-lg';
+    btnToggle.textContent = 'Desativar neste aparelho';
+  } else {
+    box.className = 'push-status-card';
+    box.innerHTML = '🔕 <b>Desativado neste aparelho.</b> Toque no botão abaixo e permita as notificações para receber o alerta diário das 21h com som.';
+    btnToggle.className = 'btn btn-brand btn-lg';
+    btnToggle.textContent = '🔔 Ativar neste aparelho';
+  }
+
+  try {
+    const minhas = await sbFetch('push_subscriptions?select=id,ativo&ativo=eq.true');
+    const qtd = Array.isArray(minhas) ? minhas.length : 0;
+    meta.textContent = qtd > 0
+      ? `Seus aparelhos ativos nesta conta: ${qtd} · Disparo automático diário às 21:00 (horário de Brasília/Bahia).`
+      : 'Nenhum aparelho cadastrado ainda nesta conta.';
+  } catch (_) {
+    meta.textContent = 'Disparo automático diário às 21:00 (horário de Brasília/Bahia).';
+  }
+  atualizarIndicadorPush();
+}
+
+async function alternarPushDispositivo() {
+  if (!ehAdmin() || !suportePushDisponivel()) return;
+  loading(true);
+  try {
+    const reg = swRegAtual || await navigator.serviceWorker.ready;
+    const subAtual = await reg.pushManager.getSubscription();
+
+    if (subAtual) {
+      const ep = subAtual.endpoint;
+      await subAtual.unsubscribe().catch(() => {});
+      if (ep) {
+        await sbFetch('push_subscriptions?endpoint=eq.' + encodeURIComponent(ep), {
+          method: 'DELETE',
+          prefer: 'return=minimal'
+        }).catch(() => {});
+      }
+      aviso('Notificações desativadas neste aparelho.');
+    } else {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        aviso('Permissão de notificação não concedida.', 'erro');
+        await renderModalPush();
+        return;
+      }
+      const novaSub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: base64UrlParaUint8Array(VAPID_PUBLIC_KEY)
+      });
+      await salvarAssinaturaPushNoBanco(novaSub);
+      tocarSomAlerta(true);
+      aviso('Notificações ativadas com sucesso neste aparelho!');
+    }
+    await renderModalPush();
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível alterar as notificações push.');
+  } finally {
+    loading(false);
+  }
+}
+
+async function testarNotificacaoPush() {
+  if (!ehAdmin()) return;
+  tocarSomAlerta(true);
+  const sub = await obterPushSubAtual();
+  if (!sub || Notification.permission !== 'granted') {
+    aviso('Som testado! Ative as notificações neste aparelho para testar o alerta push nativo.');
+    return;
+  }
+  loading(true);
+  try {
+    await salvarAssinaturaPushNoBanco(sub);
+    const token = await renovarSessao(false);
+    const res = await fetch(SUPA_URL + '/functions/v1/enviar-push-boletos', {
+      method: 'POST',
+      headers: {
+        'apikey': SUPA_KEY,
+        'Authorization': 'Bearer ' + token,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ teste: true })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    if (data.enviados > 0) {
+      aviso('Notificação push enviada! Confira a barra de notificações do aparelho.');
+    } else {
+      aviso('Som testado, mas nenhum aparelho ativo respondeu ao push.', 'erro');
+    }
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível enviar a notificação de teste.');
+  } finally {
+    loading(false);
+  }
+}
+
+function verificarLembreteNoAppPos21h() {
+  if (!ehAdmin() || !somPushAtivo()) return;
+  try {
+    const agora = new Date();
+    const hora = agora.getHours();
+    if (hora < 21) return;
+    const hoje = hojeISO();
+    if (localStorage.getItem(PUSH_INAPP_21H_KEY) === hoje) return;
+    const vencemHoje = DB.boletos.filter(b => b.status !== 'PAGO' && String(b.vencimento || '').slice(0, 10) === hoje);
+    if (!vencemHoje.length) return;
+    localStorage.setItem(PUSH_INAPP_21H_KEY, hoje);
+    tocarSomAlerta(false);
+    aviso(`🔔 Atenção: ${vencemHoje.length} boleto(s) vencendo hoje ainda pendente(s)!`);
+  } catch (_) {}
+}
+
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   const tinhaController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (tinhaController) tratarNovaVersaoDetectada('sw');
   });
+  navigator.serviceWorker.addEventListener('message', ev => {
+    const d = ev && ev.data;
+    if (!d) return;
+    if (d.type === 'PUSH_RECEIVED') {
+      tocarSomAlerta(false);
+      aviso(d.title || '🔔 Lembrete de Boletos');
+    } else if (d.type === 'OPEN_PAGE' && d.page) {
+      goTo(d.page);
+    }
+  });
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
-      .then(reg => { swRegAtual = reg; })
+      .then(reg => {
+        swRegAtual = reg;
+        atualizarIndicadorPush();
+      })
       .catch(() => {});
   });
 }
@@ -5750,7 +6065,10 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     atualizarUsuarioTela();
     await loadAll();
     alugMesFiltro = hojeISO().slice(0, 7);
-    goTo(paginaInicialPorPerfil());
+    const hashAlvo = location.hash === '#boletos' ? 'boletos' : paginaInicialPorPerfil();
+    goTo(hashAlvo);
+    atualizarIndicadorPush();
+    verificarLembreteNoAppPos21h();
   } catch (e) {
     if (e && e.message === 'AUTH_REQUIRED') {
       mostrarTelaLogin('Sua sessão expirou. Entre novamente.');
