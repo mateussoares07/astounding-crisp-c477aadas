@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.21.3">
+<meta name="app-version" content="2026.12.23.1">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3109,6 +3109,7 @@ function renderImoveis(el) {
     const right = atrasados.length > 0
       ? `<span class="chip chip-red">${atrasados.length} em atraso</span><div class="ec-amount" style="margin-top:4px;font-size:14.5px">${fmt(r2(atrasados.length * Number(i.valor)))}</div>`
       : `<span class="chip ${i.ativo === false ? 'chip-gray' : 'chip-green'}">${i.ativo === false ? 'Desligado' : 'Em dia'}</span>`;
+    const waUrl = atrasados.length > 0 ? urlWhatsApp(i.telefone, msgWhatsAppImov(i)) : '';
     return `<div class="entity-card ${stCls}" onclick="openImovDetail('${i.id}')">
       <div class="ec-top">
         <div><div class="ec-name">${esc(i.inq)}</div><div class="ec-sub">${esc(i.end)}${i.ativo === false ? ' · desligado' : ''}</div></div>
@@ -3119,6 +3120,7 @@ function renderImoveis(el) {
         <span class="meta-tag">Aluguel <strong>${fmt(i.valor)}</strong></span>
         <span class="meta-tag">Início <strong>${fmtDate(i.inicio)}</strong></span>
       </div>
+      ${waUrl ? `<div class="ec-actions">${btnWhatsAppHtml(waUrl, 'Cobrar no WhatsApp')}</div>` : ''}
     </div>`;
   }).join('') + '</div>';
 }
