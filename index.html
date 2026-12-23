@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.23.1">
+<meta name="app-version" content="2026.12.23.2">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -641,6 +641,10 @@
       <button class="icon-btn sq js-sync-btn" title="Atualizar dados" aria-label="Atualizar dados" onclick="atualizarTudoManual()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
       </button>
+      <button class="btn btn-wa-soft btn-sm" onclick="abrirContatosBoletos()" title="WhatsApp do financeiro dos fornecedores e CNPJs">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        Contatos
+      </button>
       <button class="btn btn-info btn-sm" onclick="abrirLeitorBoleto()" title="Ler boleto por foto ou PDF">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
         Foto/PDF
@@ -1090,6 +1094,63 @@
   </div>
 </div>
 
+<!-- MODAL CONTATOS FINANCEIRO (WHATSAPP FORNECEDORES & CNPJs) -->
+<div id="modal-bol-contatos" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <h2>WhatsApp Financeiro dos Fornecedores</h2>
+    <p class="dica" style="margin:-8px 0 12px">Clique em <b>WhatsApp</b> para falar direto com o financeiro já com a mensagem pronta (empresa compradora + CNPJ). Você também pode cadastrar novos fornecedores ou ajustar CNPJs abaixo.</p>
+    <div class="field" style="margin-bottom:12px">
+      <label for="bc-emp-msg">Empresa compradora na mensagem (ao chamar daqui)</label>
+      <select id="bc-emp-msg" class="sel-pill" style="width:100%;min-height:40px" onchange="renderContatosBoletosModal()"></select>
+    </div>
+    <div class="tabs-strip" style="margin-bottom:10px">
+      <button type="button" id="bc-tab-forn" class="tab-pill active" onclick="setAbaContatosBol('fornecedores')">Fornecedores (WhatsApp)</button>
+      <button type="button" id="bc-tab-emp" class="tab-pill" onclick="setAbaContatosBol('empresas')">Empresas (CNPJs)</button>
+    </div>
+    <div id="bc-sec-forn">
+      <div id="bc-forn-list" class="list-stack" style="max-height:36vh;overflow-y:auto;margin-bottom:12px"></div>
+      <div style="border-top:1px solid var(--border);padding-top:12px">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-3);margin-bottom:8px">Adicionar / atualizar fornecedor</div>
+        <div class="duas">
+          <div class="field">
+            <label for="bc-forn-nome">Fornecedor *</label>
+            <input id="bc-forn-nome" type="text" list="bol-forn-list" autocomplete="off" placeholder="Ex: RIO BRANCO, GOULD LASER">
+          </div>
+          <div class="field">
+            <label for="bc-forn-wa">WhatsApp financeiro *</label>
+            <input id="bc-forn-wa" type="tel" autocomplete="off" placeholder="Ex: +55 77 99999-0000">
+          </div>
+        </div>
+        <div class="field">
+          <label for="bc-forn-kw">Apelidos / palavras-chave <span style="font-weight:400;color:var(--text-2)">(opcional, separados por vírgula — ex: gould, modeba)</span></label>
+          <input id="bc-forn-kw" type="text" autocomplete="off" placeholder="Ex: rheimar, lp tintas">
+        </div>
+        <button type="button" class="btn btn-brand btn-sm" onclick="salvarContatoFornecedor()">+ Salvar contato</button>
+      </div>
+    </div>
+    <div id="bc-sec-emp" class="hidden">
+      <div id="bc-emp-list" class="list-stack" style="max-height:36vh;overflow-y:auto;margin-bottom:12px"></div>
+      <div style="border-top:1px solid var(--border);padding-top:12px">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-3);margin-bottom:8px">Adicionar / atualizar empresa compradora</div>
+        <div class="duas">
+          <div class="field">
+            <label for="bc-emp-nome">Empresa *</label>
+            <input id="bc-emp-nome" type="text" list="bol-emp-list" autocomplete="off" placeholder="Ex: JP SERVIÇOS GRAFICOS LTDA">
+          </div>
+          <div class="field">
+            <label for="bc-emp-doc">CNPJ / CPF *</label>
+            <input id="bc-emp-doc" type="text" autocomplete="off" placeholder="00.000.000/0001-00">
+          </div>
+        </div>
+        <button type="button" class="btn btn-brand btn-sm" onclick="salvarEmpresaCnpj()">+ Salvar empresa</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-lg" onclick="closeModal('bol-contatos')">Fechar</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL REGISTRAR PAGAMENTO (BOLETO) -->
 <div id="modal-bol-pag" class="modal-overlay hidden">
   <div class="modal modal-lg">
@@ -1425,7 +1486,7 @@ function aplicarVisibilidadePerfil() {
 function limparSessao() {
   authSession = null;
   try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (_) {}
-  DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], contasConsumo: [], contasUnidades: [], syncLogs: [], tabelasOk: false };
+  DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], boletoFornecedores: [], boletoEmpresas: [], contasConsumo: [], contasUnidades: [], syncLogs: [], tabelasOk: false };
   currentEmpId = null; currentAlugPagCtx = null; currentImovId = null;
   currentBolEditId = null; currentBolPagId = null;
   currentConsEditId = null; currentConsPagId = null;
@@ -1639,7 +1700,7 @@ async function sbDelete(table, id) { return sbFetch(table + '?id=eq.' + id, { me
 async function sbDeleteWhere(table, col, val) { return sbFetch(table + '?' + col + '=eq.' + val, { method: 'DELETE', prefer: 'return=minimal' }); }
 
 // ─── STATE ───
-let DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], contasConsumo: [], contasUnidades: [], syncLogs: [], tabelasOk: false };
+let DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], boletoFornecedores: [], boletoEmpresas: [], contasConsumo: [], contasUnidades: [], syncLogs: [], tabelasOk: false };
 let currentEmpId = null, currentAlugPagCtx = null, currentImovId = null;
 let currentBolEditId = null, currentBolPagId = null, bolRemoverAnexo = false;
 let currentConsEditId = null, currentConsPagId = null;
@@ -1690,7 +1751,11 @@ async function loadAll(opts = {}) {
   if (!silencioso) loading(true);
   try {
     if (!ehAdmin()) {
-      const bols = await sbGetAll('boletos');
+      const [bols, bolForns, bolEmps] = await Promise.all([
+        sbGetAll('boletos'),
+        sbGetAll('boleto_fornecedores').catch(() => []),
+        sbGetAll('boleto_empresas').catch(() => [])
+      ]);
       DB.emprestimos = [];
       DB.meses = [];
       DB.pagamentos = [];
@@ -1701,14 +1766,18 @@ async function loadAll(opts = {}) {
       DB.syncLogs = [];
       DB.tabelasOk = false;
       DB.boletos = Array.isArray(bols) ? bols : [];
+      DB.boletoFornecedores = Array.isArray(bolForns) ? bolForns : [];
+      DB.boletoEmpresas = Array.isArray(bolEmps) ? bolEmps : [];
       ultimoSyncMs = Date.now();
       return;
     }
-    const [emps, imovs, pags, bols, cons, unids, logs] = await Promise.all([
+    const [emps, imovs, pags, bols, bolForns, bolEmps, cons, unids, logs] = await Promise.all([
       sbGetAll('emprestimos'),
       sbGet('imoveis'),
       sbGet('alug_pags'),
       sbGetAll('boletos').catch(() => []),
+      sbGetAll('boleto_fornecedores').catch(() => []),
+      sbGetAll('boleto_empresas').catch(() => []),
       sbGetAll('contas_consumo').catch(() => []),
       sbGetAll('contas_unidades').catch(() => []),
       sbFetch('sync_logs?select=*&order=executado_em.desc&limit=30').catch(() => [])
@@ -1719,6 +1788,8 @@ async function loadAll(opts = {}) {
     DB.imoveis = imovs.map(i => ({ ...i, end: i.endereco }));
     DB.alugPags = pags.map(p => ({ ...p, imovelId: p.imovel_id, data: p.data_pag }));
     DB.boletos = Array.isArray(bols) ? bols : [];
+    DB.boletoFornecedores = Array.isArray(bolForns) ? bolForns : [];
+    DB.boletoEmpresas = Array.isArray(bolEmps) ? bolEmps : [];
     DB.contasConsumo = Array.isArray(cons) ? cons : [];
     DB.contasUnidades = Array.isArray(unids) ? unids : [];
     DB.syncLogs = Array.isArray(logs) ? logs : [];
@@ -2131,6 +2202,69 @@ function msgWhatsAppImov(imov, mesEspecifico) {
 function btnWhatsAppHtml(url, rotulo, cls = 'btn btn-wa-soft btn-sm') {
   if (!url) return '';
   return `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${WA_ICON_SVG}${esc(rotulo)}</a>`;
+}
+
+function normTextoBol(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function buscarContatoFornecedor(fornecedorNome) {
+  const alvo = normTextoBol(fornecedorNome);
+  if (!alvo || !Array.isArray(DB.boletoFornecedores) || !DB.boletoFornecedores.length) return null;
+  for (const f of DB.boletoFornecedores) {
+    if (!f.whatsapp) continue;
+    if (normTextoBol(f.fornecedor) === alvo) return f;
+  }
+  for (const f of DB.boletoFornecedores) {
+    if (!f.whatsapp) continue;
+    const kws = String(f.palavras_chave || '').split(',').map(normTextoBol).filter(Boolean);
+    if (kws.some(kw => alvo.includes(kw))) return f;
+  }
+  for (const f of DB.boletoFornecedores) {
+    if (!f.whatsapp) continue;
+    const fn = normTextoBol(f.fornecedor);
+    if (fn && (alvo.includes(fn) || fn.includes(alvo))) return f;
+  }
+  return null;
+}
+
+function buscarEmpresaCnpj(empresaNome) {
+  const alvo = normTextoBol(empresaNome);
+  if (!alvo || !Array.isArray(DB.boletoEmpresas) || !DB.boletoEmpresas.length) return null;
+  for (const e of DB.boletoEmpresas) {
+    if (normTextoBol(e.empresa) === alvo) return e;
+  }
+  for (const e of DB.boletoEmpresas) {
+    const kws = String(e.palavras_chave || '').split(',').map(normTextoBol).filter(Boolean);
+    if (kws.some(kw => alvo.includes(kw))) return e;
+  }
+  for (const e of DB.boletoEmpresas) {
+    const en = normTextoBol(e.empresa);
+    if (en && (alvo.includes(en) || en.includes(alvo))) return e;
+  }
+  return null;
+}
+
+function msgWhatsAppBoleto(empresaNome, documentoOpcional) {
+  const reg = buscarEmpresaCnpj(empresaNome);
+  const nomeEmp = String((reg && reg.empresa) || empresaNome || '').trim();
+  const doc = String(documentoOpcional !== undefined ? documentoOpcional : ((reg && reg.documento) || '')).trim();
+  const dig = doc.replace(/\D/g, '');
+  if (nomeEmp && doc) {
+    const rotuloDoc = dig.length === 11 ? 'do CPF' : 'do CNPJ';
+    return `Olá, tudo bem? Estou entrando em contato para consulta de boleto da empresa ${nomeEmp}, ${rotuloDoc} ${doc}.`;
+  }
+  if (nomeEmp) {
+    return `Olá, tudo bem? Estou entrando em contato para consulta de boleto da empresa ${nomeEmp}.`;
+  }
+  return 'Olá, tudo bem? Estou entrando em contato para consulta de boleto.';
+}
+
+function urlWhatsAppBoleto(b) {
+  if (!b || categoriaBoleto(b) === 'impostos') return '';
+  const contato = buscarContatoFornecedor(b.fornecedor);
+  if (!contato || !contato.whatsapp) return '';
+  return urlWhatsApp(contato.whatsapp, msgWhatsAppBoleto(b.empresa));
 }
 
 const ym = d => String(d).slice(0, 7);
@@ -3953,6 +4087,7 @@ function renderBoletos() {
     const ehPdf = String(b.arquivo_mime || '').includes('pdf') || /\.pdf$/i.test(b.arquivo_nome || '');
     const temCod = !!(b.codigo_barras && b.codigo_barras.trim());
     const temPix = !!(b.codigo_pix && b.codigo_pix.trim());
+    const waBolUrl = urlWhatsAppBoleto(b);
     const codPill = temCod
       ? `<div class="bol-code-pill" title="Clique para copiar o código completo" onclick="copiarCodigoBoleto('${b.id}',null)">${esc(b.codigo_barras)}</div>`
       : (temPix ? `<div class="bol-code-pill" title="Clique para copiar o Pix Copia e Cola" onclick="copiarPixBoleto('${b.id}',null)">PIX: ${esc(b.codigo_pix)}</div>` : '');
@@ -3975,6 +4110,7 @@ function renderBoletos() {
       <div class="bol-foot">
         ${codPill}
         <div class="bol-btns">
+          ${waBolUrl ? btnWhatsAppHtml(waBolUrl, 'WhatsApp', 'btn btn-wa-soft btn-xs') : ''}
           ${temPix ? `<button type="button" class="btn btn-brand btn-xs" onclick="copiarPixBoleto('${b.id}',this)">⚡ Copiar Pix</button>` : ''}
           ${temCod ? `<button type="button" class="btn btn-info btn-xs" onclick="copiarCodigoBoleto('${b.id}',this)">Copiar código</button>` : ''}
           ${!pago
@@ -4468,6 +4604,178 @@ async function salvarBoleto() {
     aviso(existing ? 'Boleto atualizado.' : 'Boleto cadastrado.');
   } catch (e) {
     erroAmigavel(e, 'Não foi possível salvar o boleto.');
+  } finally {
+    loading(false);
+  }
+}
+
+let abaContatosBol = 'fornecedores';
+
+function setAbaContatosBol(aba) {
+  abaContatosBol = aba;
+  elx('bc-tab-forn').classList.toggle('active', aba === 'fornecedores');
+  elx('bc-tab-emp').classList.toggle('active', aba === 'empresas');
+  elx('bc-sec-forn').classList.toggle('hidden', aba !== 'fornecedores');
+  elx('bc-sec-emp').classList.toggle('hidden', aba !== 'empresas');
+}
+
+function abrirContatosBoletos() {
+  preencherDatalistsBoletos();
+  setAbaContatosBol('fornecedores');
+  const sel = elx('bc-emp-msg');
+  const emps = (DB.boletoEmpresas || []).slice().sort((a, b) => String(a.empresa || '').localeCompare(String(b.empresa || ''), 'pt-BR'));
+  const atual = sel.value;
+  sel.innerHTML = emps.map(e =>
+    `<option value="${esc(e.empresa)}">${esc(e.empresa)}${e.documento ? ' · ' + esc(e.documento) : ''}</option>`
+  ).join('') + '<option value="">(Sem empresa específica)</option>';
+  if (atual && [...sel.options].some(o => o.value === atual)) sel.value = atual;
+  renderContatosBoletosModal();
+  openModal('bol-contatos');
+}
+
+function renderContatosBoletosModal() {
+  const empSel = elx('bc-emp-msg') ? elx('bc-emp-msg').value : '';
+  const forns = (DB.boletoFornecedores || []).slice().sort((a, b) => String(a.fornecedor || '').localeCompare(String(b.fornecedor || ''), 'pt-BR'));
+  const fl = elx('bc-forn-list');
+  if (!forns.length) {
+    fl.innerHTML = '<div class="empty" style="padding:18px">Nenhum contato cadastrado ainda.</div>';
+  } else {
+    fl.innerHTML = forns.map(f => {
+      const wa = urlWhatsApp(f.whatsapp, msgWhatsAppBoleto(empSel));
+      return `<div class="cons-unit-row">
+        <div style="min-width:0;flex:1">
+          <div style="font-weight:700;font-size:13.5px">${esc(f.fornecedor)}</div>
+          <div class="dica" style="margin:2px 0 0">${esc(f.whatsapp || 'Sem número')}${f.observacao ? ' · ' + esc(f.observacao) : ''}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap">
+          ${wa ? btnWhatsAppHtml(wa, 'WhatsApp', 'btn btn-wa btn-xs') : ''}
+          <button type="button" class="btn btn-xs" onclick="editarContatoFornecedor('${f.id}')">Editar</button>
+          <button type="button" class="btn btn-danger btn-xs" onclick="excluirContatoFornecedor('${f.id}')">Excluir</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  const emps = (DB.boletoEmpresas || []).slice().sort((a, b) => String(a.empresa || '').localeCompare(String(b.empresa || ''), 'pt-BR'));
+  const el = elx('bc-emp-list');
+  if (!emps.length) {
+    el.innerHTML = '<div class="empty" style="padding:18px">Nenhuma empresa cadastrada ainda.</div>';
+  } else {
+    el.innerHTML = emps.map(e => `<div class="cons-unit-row">
+      <div style="min-width:0;flex:1">
+        <div style="font-weight:700;font-size:13.5px">${esc(e.empresa)}</div>
+        <div class="dica" style="margin:2px 0 0">${esc(e.documento || 'Sem CNPJ/CPF cadastrado')}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0">
+        <button type="button" class="btn btn-xs" onclick="editarEmpresaCnpj('${e.id}')">Editar</button>
+        <button type="button" class="btn btn-danger btn-xs" onclick="excluirEmpresaCnpj('${e.id}')">Excluir</button>
+      </div>
+    </div>`).join('');
+  }
+}
+
+function editarContatoFornecedor(id) {
+  const f = (DB.boletoFornecedores || []).find(x => x.id === id);
+  if (!f) return;
+  elx('bc-forn-nome').value = f.fornecedor || '';
+  elx('bc-forn-wa').value = f.whatsapp || '';
+  elx('bc-forn-kw').value = f.palavras_chave || '';
+  elx('bc-forn-wa').focus();
+}
+
+async function salvarContatoFornecedor() {
+  const fornecedor = elx('bc-forn-nome').value.trim();
+  const whatsapp = elx('bc-forn-wa').value.trim();
+  const palavras_chave = elx('bc-forn-kw').value.trim();
+  if (!fornecedor || !whatsapp) return aviso('Informe o fornecedor e o número do WhatsApp.', 'erro');
+  if (!normalizarTelefoneWA(whatsapp)) return aviso('Número de WhatsApp inválido. Informe com DDD (ex: +55 77 99999-0000).', 'erro');
+  loading(true);
+  try {
+    const ex = (DB.boletoFornecedores || []).find(x => normTextoBol(x.fornecedor) === normTextoBol(fornecedor));
+    if (ex) {
+      const rows = await sbUpdate('boleto_fornecedores', ex.id, { fornecedor, whatsapp, palavras_chave, atualizado_em: new Date().toISOString() });
+      Object.assign(ex, (rows && rows[0]) || { fornecedor, whatsapp, palavras_chave });
+    } else {
+      const rows = await sbInsert('boleto_fornecedores', { fornecedor, whatsapp, palavras_chave });
+      if (rows && rows[0]) DB.boletoFornecedores.push(rows[0]);
+    }
+    elx('bc-forn-nome').value = '';
+    elx('bc-forn-wa').value = '';
+    elx('bc-forn-kw').value = '';
+    renderContatosBoletosModal();
+    renderBoletos();
+    aviso('Contato salvo!');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível salvar o contato.');
+  } finally {
+    loading(false);
+  }
+}
+
+async function excluirContatoFornecedor(id) {
+  const f = (DB.boletoFornecedores || []).find(x => x.id === id);
+  if (!f || !confirm(`Excluir o contato de "${f.fornecedor}"?`)) return;
+  loading(true);
+  try {
+    await sbDelete('boleto_fornecedores', id);
+    DB.boletoFornecedores = DB.boletoFornecedores.filter(x => x.id !== id);
+    renderContatosBoletosModal();
+    renderBoletos();
+    aviso('Contato removido.');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível remover o contato.');
+  } finally {
+    loading(false);
+  }
+}
+
+function editarEmpresaCnpj(id) {
+  const e = (DB.boletoEmpresas || []).find(x => x.id === id);
+  if (!e) return;
+  elx('bc-emp-nome').value = e.empresa || '';
+  elx('bc-emp-doc').value = e.documento || '';
+  elx('bc-emp-doc').focus();
+}
+
+async function salvarEmpresaCnpj() {
+  const empresa = elx('bc-emp-nome').value.trim();
+  const documento = elx('bc-emp-doc').value.trim();
+  if (!empresa || !documento) return aviso('Informe o nome da empresa e o CNPJ/CPF.', 'erro');
+  loading(true);
+  try {
+    const ex = (DB.boletoEmpresas || []).find(x => normTextoBol(x.empresa) === normTextoBol(empresa));
+    if (ex) {
+      const rows = await sbUpdate('boleto_empresas', ex.id, { empresa, documento, atualizado_em: new Date().toISOString() });
+      Object.assign(ex, (rows && rows[0]) || { empresa, documento });
+    } else {
+      const rows = await sbInsert('boleto_empresas', { empresa, documento });
+      if (rows && rows[0]) DB.boletoEmpresas.push(rows[0]);
+    }
+    elx('bc-emp-nome').value = '';
+    elx('bc-emp-doc').value = '';
+    abrirContatosBoletos();
+    setAbaContatosBol('empresas');
+    renderBoletos();
+    aviso('CNPJ salvo!');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível salvar o CNPJ.');
+  } finally {
+    loading(false);
+  }
+}
+
+async function excluirEmpresaCnpj(id) {
+  const e = (DB.boletoEmpresas || []).find(x => x.id === id);
+  if (!e || !confirm(`Excluir a empresa "${e.empresa}" da lista de CNPJs?`)) return;
+  loading(true);
+  try {
+    await sbDelete('boleto_empresas', id);
+    DB.boletoEmpresas = DB.boletoEmpresas.filter(x => x.id !== id);
+    renderContatosBoletosModal();
+    renderBoletos();
+    aviso('Empresa removida.');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível remover a empresa.');
   } finally {
     loading(false);
   }
