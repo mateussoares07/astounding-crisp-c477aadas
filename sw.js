@@ -1,6 +1,6 @@
 // Service Worker do PWA — cache apenas dos arquivos estáticos do aplicativo.
 // NUNCA faz cache de chamadas ao Supabase (dados financeiros vêm sempre ao vivo).
-const CACHE_NAME = 'gf-app-shell-v4';
+const CACHE_NAME = 'gf-app-shell-v5';
 const STATIC_ASSETS = [
   './manifest.webmanifest',
   './icons/apple-touch-icon.png',
@@ -105,12 +105,13 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const targetUrl = (event.notification && event.notification.data && event.notification.data.url) || './#boletos';
+  const targetPage = targetUrl.includes('#home') ? 'home' : 'boletos';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clis => {
       for (const client of clis) {
         if ('focus' in client) {
           client.focus();
-          try { client.postMessage({ type: 'OPEN_PAGE', page: 'boletos' }); } catch (_) {}
+          try { client.postMessage({ type: 'OPEN_PAGE', page: targetPage }); } catch (_) {}
           return;
         }
       }

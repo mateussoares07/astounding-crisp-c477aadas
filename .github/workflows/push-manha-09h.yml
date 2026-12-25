@@ -1,0 +1,36 @@
+name: Push Matinal 09h (João Paulo)
+
+on:
+  schedule:
+    # Todos os dias às 09:00 horário da Bahia/Brasília (12:00 UTC)
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+    inputs:
+      teste:
+        description: 'Enviar mesmo se não houver vencimentos hoje (com prefixo [Teste])'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  enviar-push-manha:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Acessar os arquivos do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Instalar web-push
+        run: npm install --no-save web-push@3.6.7
+
+      - name: Enviar notificação matinal no app (09h)
+        env:
+          SUPA_URL: ${{ secrets.SUPA_URL }}
+          SUPA_KEY: ${{ secrets.SUPA_KEY }}
+          PUSH_TESTE: ${{ github.event.inputs.teste || 'false' }}
+        run: node scripts/push-manha.js

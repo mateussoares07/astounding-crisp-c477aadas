@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.23.2">
+<meta name="app-version" content="2026.12.25.1">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1367,11 +1367,11 @@
   </div>
 </div>
 
-<!-- MODAL NOTIFICAÇÕES PUSH & SOM (LEMBRETE 21h — ADMIN) -->
+<!-- MODAL NOTIFICAÇÕES PUSH & SOM (LEMBRETES 09h / 21h — ADMIN) -->
 <div id="modal-push" class="modal-overlay hidden">
   <div class="modal modal-lg">
-    <h2>🔔 Lembrete de boletos (21h)</h2>
-    <p class="dica" style="margin:-8px 0 14px">Todo dia às <b>21:00</b>, este aparelho recebe uma notificação nativa com som avisando os boletos pendentes que vencem no dia e o resumo de atrasados — mesmo com o app fechado.</p>
+    <h2>🔔 Alertas e lembretes no app</h2>
+    <p class="dica" id="push-desc-horarios" style="margin:-8px 0 14px">Todo dia às <b>21:00</b>, este aparelho recebe uma notificação nativa com som avisando os boletos pendentes que vencem no dia e o resumo de atrasados — mesmo com o app fechado.</p>
     <div id="push-status-box" class="push-status-card">Verificando suporte deste aparelho...</div>
     <div id="push-ios-tip" class="push-status-card warn hidden">
       📱 <b>iPhone / iPad:</b> para receber notificações com som, primeiro instale este app na Tela de Início (<b>Compartilhar → Adicionar à Tela de Início</b>) e abra pelo ícone instalado.
@@ -6184,12 +6184,19 @@ async function abrirModalPush() {
 
 async function renderModalPush() {
   const box = elx('push-status-box');
+  const descEl = elx('push-desc-horarios');
   const iosTip = elx('push-ios-tip');
   const btnToggle = elx('push-btn-toggle');
   const btnTest = elx('push-btn-test');
   const meta = elx('push-meta-info');
   const chkSom = elx('push-som-chk');
   if (chkSom) chkSom.checked = somPushAtivo();
+  const ehChefe = authSession && normTextoBol(authSession.nome).includes('joao paulo');
+  if (descEl) {
+    descEl.innerHTML = ehChefe
+      ? 'Este aparelho recebe notificações nativas com som (mesmo com o app fechado):<br>• <b>09:00:</b> Resumo geral do dia (<b>Boletos, Empréstimos e Aluguéis</b>)<br>• <b>21:00:</b> Lembrete de <b>Boletos</b> vencendo no dia e atrasados'
+      : 'Todo dia às <b>21:00</b>, este aparelho recebe uma notificação nativa com som avisando os boletos pendentes que vencem no dia e o resumo de atrasados — mesmo com o app fechado.';
+  }
 
   const precisaInstalarIOS = ehIOS() && !estaNoModoApp();
   if (iosTip) iosTip.classList.toggle('hidden', !precisaInstalarIOS);
@@ -6217,7 +6224,9 @@ async function renderModalPush() {
     btnToggle.disabled = true;
   } else if (sub && perm === 'granted') {
     box.className = 'push-status-card ok';
-    box.innerHTML = '✅ <b>Ativo neste aparelho!</b> Você receberá o lembrete com som todos os dias às <b>21:00</b> quando houver boletos vencendo hoje ou atrasados.';
+    box.innerHTML = ehChefe
+      ? '✅ <b>Ativo neste aparelho!</b> Você receberá o resumo com som às <b>09:00</b> (Boletos, Empréstimos e Aluguéis) e o lembrete de boletos às <b>21:00</b>.'
+      : '✅ <b>Ativo neste aparelho!</b> Você receberá o lembrete com som todos os dias às <b>21:00</b> quando houver boletos vencendo hoje ou atrasados.';
     btnToggle.className = 'btn btn-danger btn-lg';
     btnToggle.textContent = 'Desativar neste aparelho';
   } else {
@@ -6231,10 +6240,10 @@ async function renderModalPush() {
     const minhas = await sbFetch('push_subscriptions?select=id,ativo&ativo=eq.true');
     const qtd = Array.isArray(minhas) ? minhas.length : 0;
     meta.textContent = qtd > 0
-      ? `Seus aparelhos ativos nesta conta: ${qtd} · Disparo automático diário às 21:00 (horário de Brasília/Bahia).`
+      ? `Seus aparelhos ativos nesta conta: ${qtd} · Disparo automático: ${ehChefe ? '09:00 e 21:00' : '21:00'} (horário de Brasília/Bahia).`
       : 'Nenhum aparelho cadastrado ainda nesta conta.';
   } catch (_) {
-    meta.textContent = 'Disparo automático diário às 21:00 (horário de Brasília/Bahia).';
+    meta.textContent = `Disparo automático: ${ehChefe ? '09:00 e 21:00' : '21:00'} (horário de Brasília/Bahia).`;
   }
   atualizarIndicadorPush();
 }
@@ -6375,7 +6384,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     atualizarUsuarioTela();
     await loadAll();
     alugMesFiltro = hojeISO().slice(0, 7);
-    const hashAlvo = location.hash === '#boletos' ? 'boletos' : paginaInicialPorPerfil();
+    const hashAlvo = location.hash === '#boletos' ? 'boletos' : (location.hash === '#home' && ehAdmin() ? 'home' : paginaInicialPorPerfil());
     goTo(hashAlvo);
     atualizarIndicadorPush();
     verificarLembreteNoAppPos21h();
