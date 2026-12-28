@@ -13,6 +13,10 @@ const TABELAS = [
   'imoveis',
   'alug_pags',
   'boletos',
+  'notas_fiscais',
+  'nota_fiscal_itens',
+  'boleto_fornecedores',
+  'boleto_empresas',
   'contas_consumo',
   'contas_unidades',
   'sync_logs'
@@ -86,8 +90,8 @@ async function run() {
   const consPagas = dados.contas_consumo.length - consPend;
 
   const payload = {
-    sistema: 'Gestão Financeira (Empréstimos, Aluguéis, Boletos e Água/Luz)',
-    versao_backup: 3,
+    sistema: 'Gestão Financeira (Empréstimos, Aluguéis, Boletos, Notas Fiscais e Água/Luz)',
+    versao_backup: 4,
     gerado_em: new Date().toISOString(),
     data_bahia: dataISO,
     totais,
@@ -106,6 +110,7 @@ async function run() {
     `🏠 Imóveis: ${totais.imoveis}`,
     `🧾 Pagamentos de aluguéis: ${totais.alug_pags}`,
     `📄 Boletos: ${totais.boletos} (pendentes: ${bolPend}, pagos: ${bolPagos})`,
+    `🧾 Notas Fiscais: ${totais.notas_fiscais} (${totais.nota_fiscal_itens} itens de materiais)`,
     `💡💧 Água e Luz: ${totais.contas_consumo} (pendentes: ${consPend}, pagas/quitadas: ${consPagas}) · ${totais.contas_unidades} unidades`,
     '',
     'Guarde este arquivo em local seguro.'

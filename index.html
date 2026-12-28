@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.28.1">
+<meta name="app-version" content="2026.12.28.2">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -165,6 +165,24 @@
   .bol-code-txt{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--text);word-break:break-all;line-height:1.35;flex:1;min-width:180px;user-select:all;-webkit-user-select:all}
   .bol-pago-tag{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--brand-text);background:var(--brand-soft);padding:3px 8px;border-radius:6px}
   .bol-cat-strip{margin-bottom:10px}
+  .bol-view-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:12px;width:fit-content;max-width:100%}
+  .bol-view-btn{border:0;background:transparent;color:var(--text-2);font-family:inherit;font-size:13.5px;font-weight:600;padding:7px 13px;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .14s;white-space:nowrap}
+  .bol-view-btn:hover{color:var(--text);background:var(--surface-hover)}
+  .bol-view-btn.active{background:var(--text);color:var(--bg)}
+  .bol-view-btn .tab-cnt{font-size:11px;padding:1px 6px;border-radius:99px;background:rgba(128,128,128,0.16)}
+  .bol-view-btn.active .tab-cnt{background:rgba(255,255,255,0.22)}
+  .nf-link-badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:7px;background:var(--amber-soft);color:var(--amber-text);border:1px solid var(--amber-border);cursor:pointer;font-family:inherit}
+  .nf-link-badge:hover{filter:brightness(.95)}
+  .nf-items-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+  .nf-items-table th,.nf-items-table td{padding:6px 7px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+  .nf-items-table th{font-size:11px;text-transform:uppercase;letter-spacing:.3px;color:var(--text-3);font-weight:700;background:var(--surface-subtle)}
+  .nf-items-table td.num,.nf-items-table th.num{text-align:right;white-space:nowrap}
+  .nf-item-edit-row{display:grid;grid-template-columns:1fr 68px 78px 92px 92px 32px;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}
+  @media(max-width:680px){.nf-item-edit-row{grid-template-columns:1fr 64px 72px;gap:6px}.nf-item-hdr{display:none!important}}
+  .nf-item-edit-row input{padding:6px 8px;font-size:13px;min-height:34px;border-radius:8px}
+  .nf-bol-check{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border:1px solid var(--border);border-radius:9px;background:var(--surface-subtle);font-size:12.5px;cursor:pointer}
+  .nf-bol-check input{width:17px;height:17px;margin-top:1px;accent-color:var(--brand);flex-shrink:0}
+  .nf-hist-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;border-top:1px dashed var(--border);font-size:12.5px;color:var(--text-2)}
   .bol-cat-badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--info-soft);color:var(--info-text);border:1px solid var(--info-border);flex-shrink:0}
   .bol-title-row{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap;min-width:0}
   .cons-head-top{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%}
@@ -649,27 +667,66 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
         Contatos
       </button>
+      <button class="btn btn-amber btn-sm" onclick="abrirLeitorNF()" title="Tirar foto ou enviar PDF de Nota Fiscal (DANFE)">
+        📄 Ler NF
+      </button>
       <button class="btn btn-info btn-sm" onclick="abrirLeitorBoleto()" title="Ler boleto por foto ou PDF">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        Foto/PDF
+        Boleto
       </button>
-      <button class="btn btn-brand btn-sm" onclick="abrirNovoBoleto()">+ Novo</button>
+      <button class="btn btn-brand btn-sm" id="bol-btn-novo" onclick="bolView==='notas'?abrirNovaNF():abrirNovoBoleto()">+ Novo</button>
     </div>
   </div>
-  <div class="tabs-strip bol-cat-strip" id="bol-cats"></div>
-  <div class="kpi-grid" id="bol-stats"></div>
-  <div class="tabs-strip" id="bol-tabs"></div>
-  <div class="bol-filters">
-    <select id="bol-mes" class="sel-pill" onchange="bolMesFiltro=this.value;renderBoletos()" aria-label="Filtrar por mês"></select>
-    <select id="bol-emp" class="sel-pill" onchange="bolEmpFiltro=this.value;renderBoletos()" aria-label="Filtrar por empresa"></select>
+  <div class="bol-view-bar" id="bol-view-bar"></div>
+  <div id="bol-sec-boletos">
+    <div class="tabs-strip bol-cat-strip" id="bol-cats"></div>
+    <div class="kpi-grid" id="bol-stats"></div>
+    <div class="tabs-strip" id="bol-tabs"></div>
+    <div class="bol-filters">
+      <select id="bol-mes" class="sel-pill" onchange="bolMesFiltro=this.value;renderBoletos()" aria-label="Filtrar por mês"></select>
+      <select id="bol-emp" class="sel-pill" onchange="bolEmpFiltro=this.value;renderBoletos()" aria-label="Filtrar por empresa"></select>
+    </div>
+    <div class="search-wrap">
+      <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-field" type="text" id="bol-search" placeholder="Buscar fornecedor, empresa, documento, NF, código ou quem pagou..." oninput="renderBoletos()">
+      <button type="button" class="search-clear" id="bol-search-clear" onclick="elx('bol-search').value='';renderBoletos()" aria-label="Limpar busca">×</button>
+    </div>
+    <div id="bol-subtotal" class="bol-subtotal"></div>
+    <div id="bol-list" class="list-stack"></div>
   </div>
-  <div class="search-wrap">
-    <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    <input class="search-field" type="text" id="bol-search" placeholder="Buscar fornecedor, empresa, documento, código ou quem pagou..." oninput="renderBoletos()">
-    <button type="button" class="search-clear" id="bol-search-clear" onclick="elx('bol-search').value='';renderBoletos()" aria-label="Limpar busca">×</button>
+  <div id="bol-sec-notas" class="hidden">
+    <div class="kpi-grid" id="nf-stats"></div>
+    <div class="bol-filters">
+      <select id="nf-forn-f" class="sel-pill" onchange="nfFornFiltro=this.value;renderNotasFiscais()" aria-label="Filtrar por fornecedor"></select>
+      <select id="nf-emp-f" class="sel-pill" onchange="nfEmpFiltro=this.value;renderNotasFiscais()" aria-label="Filtrar por empresa"></select>
+    </div>
+    <div class="search-wrap">
+      <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-field" type="text" id="nf-search" placeholder="Buscar nº NF, fornecedor, empresa, material/item ou chave..." oninput="renderNotasFiscais()">
+      <button type="button" class="search-clear" id="nf-search-clear" onclick="elx('nf-search').value='';renderNotasFiscais()" aria-label="Limpar busca">×</button>
+    </div>
+    <div id="nf-subtotal" class="bol-subtotal"></div>
+    <div id="nf-list" class="list-stack"></div>
   </div>
-  <div id="bol-subtotal" class="bol-subtotal"></div>
-  <div id="bol-list" class="list-stack"></div>
+  <div id="bol-sec-precos" class="hidden">
+    <div class="kpi-grid" id="mat-stats"></div>
+    <div class="bol-filters">
+      <select id="mat-forn-f" class="sel-pill" onchange="matFornFiltro=this.value;renderPrecosMateriais()" aria-label="Filtrar por fornecedor"></select>
+      <select id="mat-ordem" class="sel-pill" onchange="matOrdem=this.value;renderPrecosMateriais()" aria-label="Ordenar materiais">
+        <option value="recente">Mais recentes primeiro</option>
+        <option value="nome">Ordem alfabética (A–Z)</option>
+        <option value="gasto">Maior total gasto</option>
+        <option value="preco">Maior preço unitário</option>
+      </select>
+    </div>
+    <div class="search-wrap">
+      <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-field" type="text" id="mat-search" placeholder="Buscar material (ex: lona, papel, tinta, adesivo, malha)..." oninput="renderPrecosMateriais()">
+      <button type="button" class="search-clear" id="mat-search-clear" onclick="elx('mat-search').value='';renderPrecosMateriais()" aria-label="Limpar busca">×</button>
+    </div>
+    <div id="mat-subtotal" class="bol-subtotal"></div>
+    <div id="mat-list" class="list-stack"></div>
+  </div>
   <div id="bol-user" class="home-user js-boletos-only hidden" style="margin-top:20px"></div>
 </div>
 
@@ -1082,6 +1139,10 @@
       <input id="b-doc" type="text" autocomplete="off" placeholder="Ex: 3359903, FGTS">
     </div>
     <div class="field">
+      <label for="b-nf">Nota Fiscal vinculada <span style="font-weight:400;color:var(--text-2)">(opcional)</span></label>
+      <select id="b-nf" class="sel-pill" style="width:100%;min-height:42px"></select>
+    </div>
+    <div class="field">
       <label for="b-arquivo">Anexo do boleto (PDF ou imagem — opcional)</label>
       <input id="b-arquivo" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" style="padding:8px 10px">
       <div id="b-arquivo-atual" class="bol-file-box hidden"></div>
@@ -1094,6 +1155,126 @@
     <div class="modal-footer">
       <button class="btn btn-lg" onclick="closeModal('bol')">Cancelar</button>
       <button class="btn btn-brand btn-lg" id="b-salvar" onclick="salvarBoleto()">Salvar boleto</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LER NOTA FISCAL (FOTO / PDF VIA IA) -->
+<div id="modal-nf-ler" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <h2>📄 Ler Nota Fiscal (Foto ou PDF)</h2>
+    <input id="nf-inp-cam" type="file" accept="image/*" capture="environment" class="hidden" onchange="aoEscolherArquivoNF(this)">
+    <input id="nf-inp-file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" class="hidden" onchange="aoEscolherArquivoNF(this)">
+    <div id="nf-ler-inicio">
+      <p class="dica" style="margin:-6px 0 12px">Tire uma foto da <b>DANFE / Nota Fiscal</b> ou envie o PDF. A IA extrai automaticamente número da nota, fornecedor, empresa, <b>todos os materiais, quantidades e valores unitários</b>, e já encontra os boletos correspondentes para vincular.</p>
+      <div class="scan-grid">
+        <button type="button" class="scan-tile" onclick="dispararCapturaNF('camera')">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <strong>Tirar foto da Nota</strong>
+          <small>Abre a câmera do celular na recepção</small>
+        </button>
+        <button type="button" class="scan-tile" onclick="dispararCapturaNF('arquivo')">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <strong>Escolher PDF ou foto</strong>
+          <small>Aceita PDF da DANFE ou foto da galeria</small>
+        </button>
+      </div>
+      <div id="nf-ler-erro" class="banner-aviso hidden"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-lg" onclick="abrirNovaNF()">Cadastrar manual</button>
+        <button type="button" class="btn btn-lg" onclick="closeModal('nf-ler')">Fechar</button>
+      </div>
+    </div>
+    <div id="nf-ler-carregando" class="hidden" style="text-align:center;padding:28px 10px">
+      <div class="spinner" style="margin:0 auto 14px"></div>
+      <div id="nf-ler-status" style="font-weight:700;font-size:15px">Lendo Nota Fiscal e itens...</div>
+      <div class="dica" style="margin-top:6px">Extraindo fornecedor, materiais, quantidades e valores unitários.</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NOVO / EDITAR NOTA FISCAL -->
+<div id="modal-nf" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <h2 id="nf-modal-titulo">Nova Nota Fiscal</h2>
+    <div id="nf-scan-bar" class="scan-bar">
+      <span class="scan-bar-txt">Preencher automático via foto ou PDF da DANFE:</span>
+      <span style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn btn-amber btn-sm" onclick="dispararCapturaNF('camera')">📷 Foto NF</button>
+        <button type="button" class="btn btn-amber btn-sm" onclick="dispararCapturaNF('arquivo')">📄 PDF / Imagem</button>
+      </span>
+    </div>
+    <div id="nf-alerta" class="banner-aviso hidden"></div>
+    <div class="duas">
+      <div class="field">
+        <label for="nf-num">Número da NF *</label>
+        <input id="nf-num" type="text" autocomplete="off" placeholder="Ex: 3895, 35037" oninput="renderMatchesBoletosNF()">
+      </div>
+      <div class="field">
+        <label for="nf-emiss">Data de emissão *</label>
+        <input id="nf-emiss" type="date">
+      </div>
+    </div>
+    <div class="field">
+      <label for="nf-forn">Fornecedor / Emitente *</label>
+      <input id="nf-forn" type="text" list="bol-forn-list" autocomplete="off" placeholder="Ex: RHEIMAR COMERCIO LTDA, GOULD LASER..." oninput="renderMatchesBoletosNF()">
+    </div>
+    <div class="duas">
+      <div class="field">
+        <label for="nf-emp">Empresa compradora</label>
+        <input id="nf-emp" type="text" list="bol-emp-list" autocomplete="off" placeholder="Ex: JP SERVIÇOS GRAFICOS LTDA">
+      </div>
+      <div class="field">
+        <label for="nf-total">Valor total da NF (R$) *</label>
+        <input id="nf-total" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00">
+      </div>
+    </div>
+    <div class="duas">
+      <div class="field">
+        <label for="nf-serie">Série <span style="font-weight:400;color:var(--text-2)">(opcional)</span></label>
+        <input id="nf-serie" type="text" autocomplete="off" placeholder="Ex: 1">
+      </div>
+      <div class="field">
+        <label for="nf-chave">Chave de acesso (44 dígitos) <span style="font-weight:400;color:var(--text-2)">(opcional)</span></label>
+        <input id="nf-chave" type="text" autocomplete="off" placeholder="44 dígitos da NF-e">
+      </div>
+    </div>
+    <div class="field">
+      <label for="nf-arquivo">Foto ou PDF da Nota Fiscal (DANFE)</label>
+      <input id="nf-arquivo" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" style="padding:8px 10px">
+      <div id="nf-arquivo-atual" class="bol-file-box hidden"></div>
+    </div>
+    <div style="border-top:1px solid var(--border);margin:12px 0;padding-top:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <div style="font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--text-2)">📦 Materiais / Itens da Nota (Preço unitário)</div>
+        <button type="button" class="btn btn-info btn-xs" onclick="adicionarItemNFEditor()">+ Adicionar material</button>
+      </div>
+      <div id="nf-itens-editor"></div>
+      <div class="dica" id="nf-itens-soma" style="margin-top:6px"></div>
+    </div>
+    <div style="border-top:1px solid var(--border);margin:12px 0;padding-top:12px">
+      <div style="font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--text-2);margin-bottom:6px">🔗 Vincular aos boletos desta Nota</div>
+      <div id="nf-bol-matches" class="list-stack" style="gap:6px;max-height:22vh;overflow-y:auto"></div>
+    </div>
+    <div class="field">
+      <label for="nf-obs">Observação</label>
+      <input id="nf-obs" type="text" autocomplete="off" placeholder="Ex: Frete CIF, pedido nº...">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-lg" onclick="closeModal('nf')">Cancelar</button>
+      <button class="btn btn-brand btn-lg" id="nf-salvar" onclick="salvarNotaFiscal()">Salvar Nota Fiscal</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALHE DA NOTA FISCAL -->
+<div id="modal-nf-detalhe" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <h2 id="nfd-titulo">Nota Fiscal</h2>
+    <div id="nfd-body"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-lg" id="nfd-btn-editar">Editar NF</button>
+      <button type="button" class="btn btn-brand btn-lg" onclick="closeModal('nf-detalhe')">Fechar</button>
     </div>
   </div>
 </div>
@@ -1360,6 +1541,8 @@
         <button class="btn btn-sm js-admin-only" onclick="exportarBackupCSV('imoveis')">Imóveis</button>
         <button class="btn btn-sm js-admin-only" onclick="exportarBackupCSV('alug_pags')">Pagamentos aluguéis</button>
         <button class="btn btn-sm" onclick="exportarBackupCSV('boletos')">Boletos</button>
+        <button class="btn btn-sm" onclick="exportarBackupCSV('notas_fiscais')">Notas Fiscais</button>
+        <button class="btn btn-sm" onclick="exportarBackupCSV('nota_fiscal_itens')">Materiais / Preços NF</button>
         <button class="btn btn-sm js-admin-only" onclick="exportarBackupCSV('contas_consumo')">Água e Luz</button>
       </div>
     </div>
@@ -1490,9 +1673,10 @@ function aplicarVisibilidadePerfil() {
 function limparSessao() {
   authSession = null;
   try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (_) {}
-  DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], boletoFornecedores: [], boletoEmpresas: [], contasConsumo: [], contasUnidades: [], syncLogs: [], tabelasOk: false };
+  DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], notasFiscais: [], notaItens: [], boletoFornecedores: [], boletoEmpresas: [], contasConsumo: [], contasUnidades: [], syncLogs: [], tabelasOk: false };
   currentEmpId = null; currentAlugPagCtx = null; currentImovId = null;
   currentBolEditId = null; currentBolPagId = null;
+  currentNfEditId = null; nfRemoverAnexo = false; nfArquivoPendente = null; nfItensForm = [];
   currentConsEditId = null; currentConsPagId = null;
   bolArquivoPendente = null; bolLoteLido = [];
 }
@@ -1704,11 +1888,13 @@ async function sbDelete(table, id) { return sbFetch(table + '?id=eq.' + id, { me
 async function sbDeleteWhere(table, col, val) { return sbFetch(table + '?' + col + '=eq.' + val, { method: 'DELETE', prefer: 'return=minimal' }); }
 
 // ─── STATE ───
-let DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], boletoFornecedores: [], boletoEmpresas: [], contasConsumo: [], contasUnidades: [], syncLogs: [], tabelasOk: false };
+let DB = { emprestimos: [], imoveis: [], alugPags: [], meses: [], pagamentos: [], boletos: [], notasFiscais: [], notaItens: [], boletoFornecedores: [], boletoEmpresas: [], contasConsumo: [], contasUnidades: [], syncLogs: [], tabelasOk: false };
 let currentEmpId = null, currentAlugPagCtx = null, currentImovId = null;
 let currentBolEditId = null, currentBolPagId = null, bolRemoverAnexo = false;
+let currentNfEditId = null, nfRemoverAnexo = false, nfArquivoPendente = null, nfItensForm = [], nfFornecedorCnpjForm = '', nfEmpresaCnpjForm = '', nfFreteForm = 0, nfDescForm = 0;
 let currentConsEditId = null, currentConsPagId = null;
 let empFilter = 'ativos', alugFilter = 'imoveis', bolFilter = 'pendentes', consFilter = 'pendentes';
+let bolView = 'boletos', nfFornFiltro = '', nfEmpFiltro = '', matFornFiltro = '', matOrdem = 'recente';
 let alugMesFiltro = '', bolCatFiltro = 'todos', bolMesFiltro = '', bolEmpFiltro = '', consMesFiltro = '';
 let consEndFiltro = '', consTitularFiltro = '', consOrdem = 'endereco';
 
@@ -1738,7 +1924,7 @@ function reRenderPaginaAtual() {
   if (page === 'home') renderHome();
   else if (page === 'emprestimos') { renderEmpStats(); renderEmp(); }
   else if (page === 'alugueis') { renderAlugStats(); renderAlug(); }
-  else if (page === 'boletos') { renderBolStats(); renderBolFiltros(); renderBoletos(); }
+  else if (page === 'boletos') { renderBoletosPage(); }
   else if (page === 'consumo') { renderConsSyncBar(); renderConsStats(); renderConsFiltros(); renderConsumo(); }
   else if (page === 'emp-detail') {
     if (currentEmpId && DB.emprestimos.some(e => e.id === currentEmpId)) renderEmpDetail();
@@ -1755,8 +1941,10 @@ async function loadAll(opts = {}) {
   if (!silencioso) loading(true);
   try {
     if (!ehAdmin()) {
-      const [bols, bolForns, bolEmps] = await Promise.all([
+      const [bols, nfs, nfIts, bolForns, bolEmps] = await Promise.all([
         sbGetAll('boletos'),
+        sbGetAll('notas_fiscais').catch(() => []),
+        sbGetAll('nota_fiscal_itens').catch(() => []),
         sbGetAll('boleto_fornecedores').catch(() => []),
         sbGetAll('boleto_empresas').catch(() => [])
       ]);
@@ -1770,16 +1958,20 @@ async function loadAll(opts = {}) {
       DB.syncLogs = [];
       DB.tabelasOk = false;
       DB.boletos = Array.isArray(bols) ? bols : [];
+      DB.notasFiscais = Array.isArray(nfs) ? nfs : [];
+      DB.notaItens = Array.isArray(nfIts) ? nfIts : [];
       DB.boletoFornecedores = Array.isArray(bolForns) ? bolForns : [];
       DB.boletoEmpresas = Array.isArray(bolEmps) ? bolEmps : [];
       ultimoSyncMs = Date.now();
       return;
     }
-    const [emps, imovs, pags, bols, bolForns, bolEmps, cons, unids, logs] = await Promise.all([
+    const [emps, imovs, pags, bols, nfs, nfIts, bolForns, bolEmps, cons, unids, logs] = await Promise.all([
       sbGetAll('emprestimos'),
       sbGet('imoveis'),
       sbGet('alug_pags'),
       sbGetAll('boletos').catch(() => []),
+      sbGetAll('notas_fiscais').catch(() => []),
+      sbGetAll('nota_fiscal_itens').catch(() => []),
       sbGetAll('boleto_fornecedores').catch(() => []),
       sbGetAll('boleto_empresas').catch(() => []),
       sbGetAll('contas_consumo').catch(() => []),
@@ -1792,6 +1984,8 @@ async function loadAll(opts = {}) {
     DB.imoveis = imovs.map(i => ({ ...i, end: i.endereco }));
     DB.alugPags = pags.map(p => ({ ...p, imovelId: p.imovel_id, data: p.data_pag }));
     DB.boletos = Array.isArray(bols) ? bols : [];
+    DB.notasFiscais = Array.isArray(nfs) ? nfs : [];
+    DB.notaItens = Array.isArray(nfIts) ? nfIts : [];
     DB.boletoFornecedores = Array.isArray(bolForns) ? bolForns : [];
     DB.boletoEmpresas = Array.isArray(bolEmps) ? bolEmps : [];
     DB.contasConsumo = Array.isArray(cons) ? cons : [];
@@ -1848,7 +2042,7 @@ function goTo(page) {
   if (page === 'home') renderHome();
   if (page === 'emprestimos') { renderEmpStats(); renderEmp(); }
   if (page === 'alugueis') { renderAlugStats(); renderAlug(); }
-  if (page === 'boletos') { renderBolStats(); renderBolFiltros(); renderBoletos(); }
+  if (page === 'boletos') { renderBoletosPage(); }
   if (page === 'consumo') { renderConsSyncBar(); renderConsStats(); renderConsFiltros(); renderConsumo(); }
   if (page === 'emp-detail' && currentEmpId) renderEmpDetail();
   if (page === 'imov-detail' && currentImovId) renderImovDetail();
@@ -3976,8 +4170,14 @@ function renderBolFiltros() {
 }
 
 function preencherDatalistsBoletos() {
-  const forns = [...new Set(DB.boletos.map(b => (b.fornecedor || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  const emps = [...new Set(DB.boletos.map(b => (b.empresa || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const forns = [...new Set([
+    ...DB.boletos.map(b => (b.fornecedor || '').trim()),
+    ...(DB.notasFiscais || []).map(n => (n.fornecedor || '').trim())
+  ].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const emps = [...new Set([
+    ...DB.boletos.map(b => (b.empresa || '').trim()),
+    ...(DB.notasFiscais || []).map(n => (n.empresa || '').trim())
+  ].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const fl = elx('bol-forn-list');
   const el = elx('bol-emp-list');
   if (fl) fl.innerHTML = forns.map(v => `<option value="${esc(v)}">`).join('');
@@ -4026,7 +4226,9 @@ function renderBoletos() {
     const qDigits = q.replace(/\D/g, '');
     lista = lista.filter(b => {
       const catLbl = categoriaBoleto(b) === 'impostos' ? 'receita federal fgts impostos das darf' : 'fornecedores';
-      const hay = [b.fornecedor, b.empresa, catLbl, b.numero_documento, b.parcela, b.codigo_barras, b.codigo_pix, b.pago_por_nome, b.pago_por_email, b.observacao, fmtDate(b.vencimento), b.data_emissao ? fmtDate(b.data_emissao) : '']
+      const nfVinc = b.nota_fiscal_id ? (DB.notasFiscais || []).find(n => n.id === b.nota_fiscal_id) : null;
+      const nfTxt = nfVinc ? ('nf ' + (nfVinc.numero_nf || '') + ' ' + (nfVinc.chave_acesso || '')) : '';
+      const hay = [b.fornecedor, b.empresa, catLbl, b.numero_documento, b.parcela, nfTxt, b.codigo_barras, b.codigo_pix, b.pago_por_nome, b.pago_por_email, b.observacao, fmtDate(b.vencimento), b.data_emissao ? fmtDate(b.data_emissao) : '']
         .join(' ').toLowerCase();
       if (hay.includes(q)) return true;
       if (qDigits && String(b.codigo_barras || '').replace(/\D/g, '').includes(qDigits)) return true;
@@ -4072,12 +4274,17 @@ function renderBoletos() {
       }
     }
 
+    const nfVinc = b.nota_fiscal_id ? (DB.notasFiscais || []).find(n => n.id === b.nota_fiscal_id) : null;
+    const nfTag = nfVinc
+      ? `<button type="button" class="nf-link-badge" onclick="abrirDetalheNF('${nfVinc.id}')" title="Abrir Nota Fiscal e itens">📄 NF ${esc(nfVinc.numero_nf || 'S/N')}</button>`
+      : '';
     const infoParts = [];
     if (b.empresa) infoParts.push(`<span>${esc(b.empresa)}</span>`);
     if (b.data_emissao) infoParts.push(`<span>Emiss. <strong>${fmtDate(b.data_emissao)}</strong></span>`);
     infoParts.push(`<span>Venc. <strong>${fmtDate(b.vencimento)}</strong></span>`);
     if (b.numero_documento) infoParts.push(`<span>Doc. <strong>${esc(b.numero_documento)}</strong></span>`);
     if (b.parcela) infoParts.push(`<span>Parc. <strong>${esc(b.parcela)}</strong></span>`);
+    if (nfTag) infoParts.push(nfTag);
 
     let pagoTag = '';
     if (pago) {
@@ -4171,6 +4378,7 @@ function abrirNovoBoleto() {
   elx('b-salvar').textContent = 'Salvar boleto';
   ['b-cod', 'b-pix', 'b-forn', 'b-emp', 'b-emiss', 'b-val', 'b-doc', 'b-parc', 'b-obs'].forEach(id => { elx(id).value = ''; });
   elx('b-cat').value = bolCatFiltro === 'impostos' ? 'impostos' : 'fornecedores';
+  preencherSelectNFBoleto('');
   elx('b-venc').value = hojeISO();
   elx('b-arquivo').value = '';
   elx('b-cod-dica').className = 'dica';
@@ -4198,6 +4406,7 @@ function abrirEditarBoleto(id) {
   elx('b-venc').value = String(b.vencimento || '').slice(0, 10);
   elx('b-val').value = Number(b.valor || 0).toFixed(2);
   elx('b-doc').value = b.numero_documento || '';
+  preencherSelectNFBoleto(b.nota_fiscal_id || '');
   elx('b-parc').value = b.parcela || '';
   elx('b-obs').value = b.observacao || '';
   elx('b-arquivo').value = '';
@@ -4332,6 +4541,8 @@ function abrirFormComBoletoLido(item, arquivo) {
     elx('b-venc').value = item.vencimento || String(b.vencimento || '').slice(0, 10);
     elx('b-val').value = Number(item.valor || b.valor || 0).toFixed(2);
     elx('b-doc').value = b.numero_documento || item.numero_documento || '';
+    const nfAuto = b.nota_fiscal_id || encontrarNFCompativelParaBoleto({ numero_documento: b.numero_documento || item.numero_documento, fornecedor: b.fornecedor || item.fornecedor });
+    preencherSelectNFBoleto(nfAuto || '');
     elx('b-parc').value = b.parcela || item.parcela || '';
     elx('b-cat').value = b.categoria === 'impostos' || item.categoria === 'impostos' ? 'impostos' : 'fornecedores';
     elx('b-cod').value = item.codigo_barras || '';
@@ -4348,6 +4559,8 @@ function abrirFormComBoletoLido(item, arquivo) {
     elx('b-venc').value = item.vencimento || hojeISO();
     elx('b-val').value = Number(item.valor || 0) > 0 ? Number(item.valor).toFixed(2) : '';
     elx('b-doc').value = item.numero_documento || '';
+    const nfAuto = encontrarNFCompativelParaBoleto(item);
+    preencherSelectNFBoleto(nfAuto || '');
     elx('b-parc').value = item.parcela || '';
     elx('b-cat').value = item.categoria === 'impostos' ? 'impostos' : (bolCatFiltro === 'impostos' ? 'impostos' : 'fornecedores');
     elx('b-cod').value = item.codigo_barras || '';
@@ -4448,6 +4661,7 @@ async function salvarLoteBoletosLidos() {
           vencimento: it.vencimento || matchAt.vencimento,
           valor: Number(it.valor || matchAt.valor || 0),
           numero_documento: matchAt.numero_documento || it.numero_documento || '',
+          nota_fiscal_id: matchAt.nota_fiscal_id || encontrarNFCompativelParaBoleto({ numero_documento: matchAt.numero_documento || it.numero_documento, fornecedor: matchAt.fornecedor || it.fornecedor }) || null,
           parcela: matchAt.parcela || it.parcela || '',
           observacao: matchAt.observacao || it.observacao || ''
         };
@@ -4468,6 +4682,7 @@ async function salvarLoteBoletosLidos() {
           vencimento: it.vencimento || hojeISO(),
           valor: r2(it.valor || 0),
           numero_documento: it.numero_documento || '',
+          nota_fiscal_id: encontrarNFCompativelParaBoleto(it) || null,
           parcela: it.parcela || '',
           codigo_barras: it.codigo_barras || '',
           codigo_pix: it.codigo_pix || '',
@@ -4539,6 +4754,7 @@ async function salvarBoleto() {
   const vencimento = elx('b-venc').value;
   const valor = r2(elx('b-val').value);
   const numero_documento = elx('b-doc').value.trim();
+  const nota_fiscal_id = (elx('b-nf') && elx('b-nf').value) ? elx('b-nf').value : null;
   const parcela = elx('b-parc').value.trim();
   const codigo_barras = elx('b-cod').value.trim();
   const codigo_pix = elx('b-pix').value.trim();
@@ -4560,7 +4776,7 @@ async function salvarBoleto() {
     let saved = null;
 
     if (existing) {
-      const patch = { categoria, fornecedor, empresa, data_emissao, vencimento, valor, numero_documento, parcela, codigo_barras, codigo_pix, observacao };
+      const patch = { categoria, fornecedor, empresa, data_emissao, vencimento, valor, numero_documento, nota_fiscal_id, parcela, codigo_barras, codigo_pix, observacao };
       if (bolRemoverAnexo && !file) {
         if (existing.arquivo_path) await sbStorageDelete(existing.arquivo_path);
         patch.arquivo_path = '';
@@ -4571,7 +4787,7 @@ async function salvarBoleto() {
       saved = (rows && rows[0]) || { ...existing, ...patch };
     } else {
       const novo = {
-        categoria, fornecedor, empresa, data_emissao, vencimento, valor, numero_documento, parcela, codigo_barras, codigo_pix, observacao,
+        categoria, fornecedor, empresa, data_emissao, vencimento, valor, numero_documento, nota_fiscal_id, parcela, codigo_barras, codigo_pix, observacao,
         status: 'PENDENTE', origem: 'MANUAL'
       };
       const rows = await sbInsert('boletos', novo);
@@ -4780,6 +4996,1065 @@ async function excluirEmpresaCnpj(id) {
     aviso('Empresa removida.');
   } catch (e) {
     erroAmigavel(e, 'Não foi possível remover a empresa.');
+  } finally {
+    loading(false);
+  }
+}
+
+// ─── NOTAS FISCAIS (DANFE) & PREÇOS DE MATERIAIS ───
+let nfBolSelIds = new Set();
+let nfMostrarOutrosBol = false;
+
+function fmtUnit(v) {
+  const n = Number(v || 0);
+  if (!Number.isFinite(n)) return 'R$ 0,00';
+  const r2v = Math.round(n * 100) / 100;
+  const temSubCent = Math.abs(n - r2v) > 0.00005;
+  return 'R$ ' + n.toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: temSubCent ? 4 : 2
+  });
+}
+
+function fmtQtd(v) {
+  const n = Number(v || 0);
+  if (!Number.isFinite(n)) return '0';
+  return n.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+}
+
+function nfNumeroLimpo(s) {
+  const raw = String(s || '').trim();
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return raw.toUpperCase();
+  const stripped = digits.replace(/^0+/, '');
+  return stripped || '0';
+}
+
+function fornecedoresCompativeis(a, b) {
+  const na = normTextoBol(a);
+  const nb = normTextoBol(b);
+  if (!na || !nb) return true;
+  if (na.includes(nb) || nb.includes(na)) return true;
+  const stop = new Set(['ltda', 'eireli', 'me', 'epp', 'sa', 'comercio', 'industria', 'servicos', 'distribuidora', 'distribuicao', 'distrib', 'materiais', 'de', 'do', 'da', 'dos', 'das', 'e', 'para', 'p']);
+  const toksA = na.split(' ').filter(t => t.length >= 3 && !stop.has(t));
+  const toksB = new Set(nb.split(' ').filter(t => t.length >= 3 && !stop.has(t)));
+  return toksA.some(t => toksB.has(t));
+}
+
+function boletoCombinaComNF(b, numNf, fornecedorNf) {
+  const num = nfNumeroLimpo(numNf);
+  if (!num || num.length < 3) return false;
+  const hay = [b.numero_documento, b.observacao].filter(Boolean).join(' ');
+  if (!hay) return false;
+  const escNum = num.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp('(?:^|\\D)0*' + escNum + '(?:\\D|$)');
+  if (!re.test(hay)) return false;
+  if (fornecedorNf && b.fornecedor && !fornecedoresCompativeis(b.fornecedor, fornecedorNf)) return false;
+  return true;
+}
+
+function encontrarNFCompativelParaBoleto(item) {
+  if (!item || !Array.isArray(DB.notasFiscais) || !DB.notasFiscais.length) return '';
+  const match = DB.notasFiscais.find(n => boletoCombinaComNF(item, n.numero_nf, n.fornecedor));
+  return match ? match.id : '';
+}
+
+function preencherSelectNFBoleto(selectedId) {
+  const sel = elx('b-nf');
+  if (!sel) return;
+  const nfs = (DB.notasFiscais || []).slice().sort((a, b) =>
+    String(b.data_emissao || '').localeCompare(String(a.data_emissao || '')) ||
+    String(b.numero_nf || '').localeCompare(String(a.numero_nf || ''), 'pt-BR')
+  );
+  sel.innerHTML = `<option value="">(Nenhuma Nota Fiscal vinculada)</option>` + nfs.map(n => {
+    const lbl = `NF ${n.numero_nf || 'S/N'} · ${n.fornecedor || 'Sem fornecedor'}${n.data_emissao ? ' · ' + fmtDate(n.data_emissao) : ''} (${fmt(n.valor_total)})`;
+    return `<option value="${esc(n.id)}"${selectedId === n.id ? ' selected' : ''}>${esc(lbl)}</option>`;
+  }).join('');
+}
+
+function renderBolViewBar() {
+  const el = elx('bol-view-bar');
+  if (!el) return;
+  const qtdBol = DB.boletos.filter(b => b.status !== 'PAGO').length;
+  const qtdNf = (DB.notasFiscais || []).length;
+  const matKeys = new Set((DB.notaItens || []).map(it => normTextoBol(it.descricao) + '|' + String(it.unidade || 'UN').trim().toUpperCase()).filter(k => !k.startsWith('|')));
+  const views = [
+    ['boletos', '🧾 Boletos', qtdBol],
+    ['notas', '📄 Notas Fiscais', qtdNf],
+    ['precos', '📦 Preços de Materiais', matKeys.size]
+  ];
+  el.innerHTML = views.map(([id, lbl, cnt]) =>
+    `<button type="button" class="bol-view-btn ${bolView === id ? 'active' : ''}" onclick="setBolView('${id}')">${lbl}<span class="tab-cnt">${cnt}</span></button>`
+  ).join('');
+  const btnNovo = elx('bol-btn-novo');
+  if (btnNovo) btnNovo.textContent = bolView === 'notas' ? '+ Nova NF' : '+ Novo';
+}
+
+function setBolView(v) {
+  bolView = (v === 'notas' || v === 'precos') ? v : 'boletos';
+  renderBoletosPage();
+}
+
+function renderBoletosPage() {
+  renderBolViewBar();
+  const sBol = elx('bol-sec-boletos');
+  const sNf = elx('bol-sec-notas');
+  const sMat = elx('bol-sec-precos');
+  if (sBol) sBol.classList.toggle('hidden', bolView !== 'boletos');
+  if (sNf) sNf.classList.toggle('hidden', bolView !== 'notas');
+  if (sMat) sMat.classList.toggle('hidden', bolView !== 'precos');
+
+  if (bolView === 'notas') {
+    renderNFStats();
+    renderNFFiltros();
+    renderNotasFiscais();
+  } else if (bolView === 'precos') {
+    renderMatStats();
+    renderMatFiltros();
+    renderPrecosMateriais();
+  } else {
+    renderBolStats();
+    renderBolFiltros();
+    renderBoletos();
+  }
+}
+
+function renderNFStats() {
+  const el = elx('nf-stats');
+  if (!el) return;
+  const nfs = DB.notasFiscais || [];
+  const itens = DB.notaItens || [];
+  const somaTotal = r2(nfs.reduce((s, n) => s + Number(n.valor_total || 0), 0));
+  const bolVinc = DB.boletos.filter(b => b.nota_fiscal_id && nfs.some(n => n.id === b.nota_fiscal_id)).length;
+  const matUnicos = new Set(itens.map(it => normTextoBol(it.descricao) + '|' + String(it.unidade || 'UN').trim().toUpperCase()).filter(k => !k.startsWith('|'))).size;
+  el.innerHTML = `
+    <div class="kpi">
+      <div class="kpi-label">Notas Fiscais</div>
+      <div class="kpi-val">${nfs.length}</div>
+      <div class="kpi-sub">cadastradas</div>
+    </div>
+    <div class="kpi brand">
+      <div class="kpi-label">Total em Notas</div>
+      <div class="kpi-val">${fmt(somaTotal)}</div>
+      <div class="kpi-sub">soma das DANFEs</div>
+    </div>
+    <div class="kpi info">
+      <div class="kpi-label">Itens / Materiais</div>
+      <div class="kpi-val">${itens.length}</div>
+      <div class="kpi-sub">${matUnicos} material${matUnicos === 1 ? '' : 'is'} distinto${matUnicos === 1 ? '' : 's'}</div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-label">Boletos vinculados</div>
+      <div class="kpi-val">${bolVinc}</div>
+      <div class="kpi-sub">ligados a uma NF</div>
+    </div>`;
+}
+
+function renderNFFiltros() {
+  const nfs = DB.notasFiscais || [];
+  const fornMap = new Map();
+  const empMap = new Map();
+  nfs.forEach(n => {
+    const f = (n.fornecedor || '').trim();
+    const e = (n.empresa || '').trim();
+    if (f) fornMap.set(f, (fornMap.get(f) || 0) + 1);
+    if (e) empMap.set(e, (empMap.get(e) || 0) + 1);
+  });
+  if (nfFornFiltro && !fornMap.has(nfFornFiltro)) nfFornFiltro = '';
+  if (nfEmpFiltro && !empMap.has(nfEmpFiltro)) nfEmpFiltro = '';
+
+  const selF = elx('nf-forn-f');
+  if (selF) {
+    const forns = [...fornMap.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    selF.innerHTML = `<option value="">Todos os fornecedores</option>` +
+      forns.map(f => `<option value="${esc(f)}"${nfFornFiltro === f ? ' selected' : ''}>${esc(f)} (${fornMap.get(f)})</option>`).join('');
+  }
+  const selE = elx('nf-emp-f');
+  if (selE) {
+    const emps = [...empMap.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    selE.innerHTML = `<option value="">Todas as empresas</option>` +
+      emps.map(e => `<option value="${esc(e)}"${nfEmpFiltro === e ? ' selected' : ''}>${esc(e)} (${empMap.get(e)})</option>`).join('');
+  }
+}
+
+function renderNotasFiscais() {
+  const nfs = DB.notasFiscais || [];
+  const itensPorNf = new Map();
+  (DB.notaItens || []).forEach(it => {
+    const arr = itensPorNf.get(it.nota_fiscal_id) || [];
+    arr.push(it);
+    itensPorNf.set(it.nota_fiscal_id, arr);
+  });
+  const bolsPorNf = new Map();
+  DB.boletos.forEach(b => {
+    if (!b.nota_fiscal_id) return;
+    const arr = bolsPorNf.get(b.nota_fiscal_id) || [];
+    arr.push(b);
+    bolsPorNf.set(b.nota_fiscal_id, arr);
+  });
+
+  const qEl = elx('nf-search');
+  const q = (qEl ? qEl.value : '').trim().toLowerCase();
+  const clr = elx('nf-search-clear');
+  if (clr) clr.classList.toggle('show', q.length > 0);
+
+  let lista = nfs.slice();
+  if (nfFornFiltro) lista = lista.filter(n => (n.fornecedor || '').trim() === nfFornFiltro);
+  if (nfEmpFiltro) lista = lista.filter(n => (n.empresa || '').trim() === nfEmpFiltro);
+  if (q) {
+    lista = lista.filter(n => {
+      const its = itensPorNf.get(n.id) || [];
+      const hay = [
+        n.numero_nf, n.serie, n.chave_acesso, n.fornecedor, n.empresa, n.observacao,
+        n.cadastrado_por_nome, fmtDate(n.data_emissao),
+        ...its.map(it => (it.descricao || '') + ' ' + (it.codigo_produto || ''))
+      ].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  lista.sort((a, b) =>
+    String(b.data_emissao || '').localeCompare(String(a.data_emissao || '')) ||
+    String(b.criado_em || '').localeCompare(String(a.criado_em || ''))
+  );
+
+  const totalLista = r2(lista.reduce((s, n) => s + Number(n.valor_total || 0), 0));
+  const subEl = elx('nf-subtotal');
+  if (subEl) {
+    subEl.innerHTML = `<span>Exibindo <strong>${lista.length}</strong> nota${lista.length === 1 ? '' : 's'}</span><span>Soma exibida: <strong>${fmt(totalLista)}</strong></span>`;
+  }
+
+  const cont = elx('nf-list');
+  if (!cont) return;
+  if (!lista.length) {
+    cont.innerHTML = `<div class="empty"><div class="empty-icon">📄</div>Nenhuma Nota Fiscal cadastrada ainda.<br><button type="button" class="btn btn-amber btn-sm" style="margin-top:10px" onclick="abrirLeitorNF()">📷 Ler primeira Nota Fiscal (Foto/PDF)</button></div>`;
+    return;
+  }
+
+  cont.innerHTML = lista.map(n => {
+    const its = (itensPorNf.get(n.id) || []).slice().sort((a, b) => Number(a.ordem || 0) - Number(b.ordem || 0));
+    const bols = (bolsPorNf.get(n.id) || []).slice().sort((a, b) => String(a.vencimento || '').localeCompare(String(b.vencimento || '')));
+    const ehPdf = String(n.arquivo_mime || '').includes('pdf') || /\.pdf$/i.test(n.arquivo_nome || '');
+
+    const infoParts = [];
+    if (n.empresa) infoParts.push(`<span>${esc(n.empresa)}</span>`);
+    if (n.data_emissao) infoParts.push(`<span>Emiss. <strong>${fmtDate(n.data_emissao)}</strong></span>`);
+    if (n.serie) infoParts.push(`<span>Série <strong>${esc(n.serie)}</strong></span>`);
+    infoParts.push(`<span><strong>${its.length}</strong> ${its.length === 1 ? 'material' : 'materiais'}</span>`);
+    if (n.cadastrado_por_nome) infoParts.push(`<span>Por ${esc(n.cadastrado_por_nome)}</span>`);
+
+    const bolsHtml = bols.length
+      ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">${bols.map(b => {
+          const pago = b.status === 'PAGO';
+          return `<span class="chip ${pago ? 'chip-green' : 'chip-blue'}" title="Boleto vinculado">${pago ? '✓' : '🧾'} Venc. ${fmtDate(b.vencimento)} · ${fmt(b.valor)}${b.parcela ? ' (' + esc(b.parcela) + ')' : ''}</span>`;
+        }).join('')}</div>`
+      : `<div style="margin-top:5px"><span class="chip chip-gray">Sem boleto vinculado</span></div>`;
+
+    const prevIts = its.slice(0, 3);
+    const itensPreviewHtml = prevIts.length
+      ? `<div style="margin-top:7px;padding:7px 9px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:9px;font-size:12.5px">
+          ${prevIts.map(it => `<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0">
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>${fmtQtd(it.quantidade)} ${esc(it.unidade || 'UN')}</strong> · ${esc(it.descricao)}</span>
+            <span style="white-space:nowrap;color:var(--text-2)">${fmtUnit(it.valor_unitario)}/${esc(it.unidade || 'UN')} · <strong style="color:var(--text)">${fmt(it.valor_total)}</strong></span>
+          </div>`).join('')}
+          ${its.length > 3 ? `<div style="color:var(--info-text);font-weight:600;font-size:12px;margin-top:3px">+ ${its.length - 3} material(is)... clique em "Ver itens"</div>` : ''}
+        </div>`
+      : '';
+
+    return `<div class="entity-card no-click bol-card">
+      <div class="bol-head">
+        <div class="bol-title-wrap">
+          <div class="bol-title-row">
+            <span class="nf-link-badge" style="cursor:default">📄 NF ${esc(n.numero_nf || 'S/N')}</span>
+            <div class="bol-name" title="${esc(n.fornecedor)}">${esc(n.fornecedor)}</div>
+          </div>
+        </div>
+        <div class="bol-right">
+          <span class="bol-val" style="color:var(--text)">${fmt(n.valor_total)}</span>
+        </div>
+      </div>
+      <div class="bol-subline">${infoParts.join('<span class="bol-dot">·</span>')}</div>
+      ${n.observacao ? `<div class="bol-obs">Obs.: ${esc(n.observacao)}</div>` : ''}
+      ${bolsHtml}
+      ${itensPreviewHtml}
+      <div class="bol-foot" style="margin-top:8px">
+        <div class="bol-btns" style="margin-left:auto">
+          <button type="button" class="btn btn-info btn-xs" onclick="abrirDetalheNF('${n.id}')">Ver itens / NF</button>
+          ${n.arquivo_path ? `<button type="button" class="btn btn-amber btn-xs" onclick="abrirAnexoNF('${n.id}')">📎 ${ehPdf ? 'PDF' : 'Foto'}</button>` : ''}
+          <button type="button" class="btn btn-xs" onclick="abrirEditarNF('${n.id}')">Editar</button>
+          <button type="button" class="btn btn-danger btn-xs" onclick="excluirNotaFiscal('${n.id}')">Excluir</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderMatStats() {
+  const el = elx('mat-stats');
+  if (!el) return;
+  const itens = DB.notaItens || [];
+  const nfs = DB.notasFiscais || [];
+  const keys = new Set(itens.map(it => normTextoBol(it.descricao) + '|' + String(it.unidade || 'UN').trim().toUpperCase()).filter(k => !k.startsWith('|')));
+  const totalGasto = r2(itens.reduce((s, it) => s + Number(it.valor_total || 0), 0));
+  const forns = new Set(nfs.map(n => normTextoBol(n.fornecedor)).filter(Boolean)).size;
+  el.innerHTML = `
+    <div class="kpi">
+      <div class="kpi-label">Materiais únicos</div>
+      <div class="kpi-val">${keys.size}</div>
+      <div class="kpi-sub">com histórico de preço</div>
+    </div>
+    <div class="kpi info">
+      <div class="kpi-label">Registros de compra</div>
+      <div class="kpi-val">${itens.length}</div>
+      <div class="kpi-sub">itens lançados em NFs</div>
+    </div>
+    <div class="kpi brand">
+      <div class="kpi-label">Total em materiais</div>
+      <div class="kpi-val">${fmt(totalGasto)}</div>
+      <div class="kpi-sub">soma dos itens das NFs</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Fornecedores</div>
+      <div class="kpi-val">${forns}</div>
+      <div class="kpi-sub">com notas registradas</div>
+    </div>`;
+}
+
+function renderMatFiltros() {
+  const nfs = DB.notasFiscais || [];
+  const fornSet = new Set(nfs.map(n => (n.fornecedor || '').trim()).filter(Boolean));
+  if (matFornFiltro && !fornSet.has(matFornFiltro)) matFornFiltro = '';
+  const sel = elx('mat-forn-f');
+  if (sel) {
+    const forns = [...fornSet].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    sel.innerHTML = `<option value="">Todos os fornecedores</option>` +
+      forns.map(f => `<option value="${esc(f)}"${matFornFiltro === f ? ' selected' : ''}>${esc(f)}</option>`).join('');
+  }
+}
+
+function renderPrecosMateriais() {
+  const nfMap = new Map((DB.notasFiscais || []).map(n => [n.id, n]));
+  const qEl = elx('mat-search');
+  const q = (qEl ? qEl.value : '').trim().toLowerCase();
+  const clr = elx('mat-search-clear');
+  if (clr) clr.classList.toggle('show', q.length > 0);
+
+  const grupos = new Map();
+  (DB.notaItens || []).forEach(it => {
+    const nf = nfMap.get(it.nota_fiscal_id);
+    if (!nf) return;
+    if (matFornFiltro && (nf.fornecedor || '').trim() !== matFornFiltro) return;
+    const desc = String(it.descricao || '').trim();
+    if (!desc) return;
+    const unid = String(it.unidade || 'UN').trim().toUpperCase() || 'UN';
+    const key = normTextoBol(desc) + '|' + unid;
+    let g = grupos.get(key);
+    if (!g) {
+      g = { key, descricao: desc, unidade: unid, registros: [], totalQtd: 0, totalGasto: 0, fornecedores: new Set() };
+      grupos.set(key, g);
+    }
+    g.registros.push({
+      item: it,
+      nf,
+      data: String(nf.data_emissao || nf.criado_em || '').slice(0, 10),
+      unit: Number(it.valor_unitario || 0),
+      qtd: Number(it.quantidade || 0),
+      total: Number(it.valor_total || 0)
+    });
+    g.totalQtd += Number(it.quantidade || 0);
+    g.totalGasto = r2(g.totalGasto + Number(it.valor_total || 0));
+    if (nf.fornecedor) g.fornecedores.add(nf.fornecedor.trim());
+  });
+
+  let lista = [...grupos.values()].map(g => {
+    g.registros.sort((a, b) => String(b.data).localeCompare(String(a.data)) || String(b.nf.criado_em || '').localeCompare(String(a.nf.criado_em || '')));
+    const precos = g.registros.map(r => r.unit).filter(v => v > 0);
+    g.ultimoPreco = g.registros[0] ? g.registros[0].unit : 0;
+    g.ultimaData = g.registros[0] ? g.registros[0].data : '';
+    g.precoAnterior = g.registros[1] ? g.registros[1].unit : null;
+    g.minPreco = precos.length ? Math.min(...precos) : 0;
+    g.maxPreco = precos.length ? Math.max(...precos) : 0;
+    g.mediaPond = g.totalQtd > 0 ? (g.totalGasto / g.totalQtd) : g.ultimoPreco;
+    return g;
+  });
+
+  if (q) {
+    lista = lista.filter(g => {
+      const hay = [g.descricao, g.unidade, ...g.fornecedores, ...g.registros.map(r => r.nf.numero_nf || '')].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  if (matOrdem === 'nome') lista.sort((a, b) => a.descricao.localeCompare(b.descricao, 'pt-BR'));
+  else if (matOrdem === 'gasto') lista.sort((a, b) => b.totalGasto - a.totalGasto);
+  else if (matOrdem === 'preco') lista.sort((a, b) => b.ultimoPreco - a.ultimoPreco);
+  else lista.sort((a, b) => String(b.ultimaData).localeCompare(String(a.ultimaData)) || a.descricao.localeCompare(b.descricao, 'pt-BR'));
+
+  const totalGastoExibido = r2(lista.reduce((s, g) => s + g.totalGasto, 0));
+  const subEl = elx('mat-subtotal');
+  if (subEl) {
+    subEl.innerHTML = `<span>Exibindo <strong>${lista.length}</strong> material${lista.length === 1 ? '' : 'is'}</span><span>Total comprado: <strong>${fmt(totalGastoExibido)}</strong></span>`;
+  }
+
+  const cont = elx('mat-list');
+  if (!cont) return;
+  if (!lista.length) {
+    cont.innerHTML = `<div class="empty"><div class="empty-icon">📦</div>Nenhum histórico de material ainda.<br>Cadastre ou fotografe uma Nota Fiscal em <b>📄 Ler NF</b> para acompanhar preços unitários e quantidades.</div>`;
+    return;
+  }
+
+  cont.innerHTML = lista.map(g => {
+    let varBadge = '';
+    if (g.precoAnterior && g.precoAnterior > 0 && g.ultimoPreco > 0) {
+      const pct = ((g.ultimoPreco - g.precoAnterior) / g.precoAnterior) * 100;
+      if (Math.abs(pct) < 0.2) varBadge = `<span class="chip chip-gray">Estável</span>`;
+      else if (pct > 0) varBadge = `<span class="chip chip-red">▲ +${pct.toFixed(1).replace('.', ',')}%</span>`;
+      else varBadge = `<span class="chip chip-green">▼ ${pct.toFixed(1).replace('.', ',')}%</span>`;
+    }
+    const fornsArr = [...g.fornecedores];
+    const histHtml = g.registros.slice(0, 8).map(r => `
+      <div class="nf-hist-row">
+        <span style="min-width:0">
+          <strong>${fmtDate(r.data)}</strong> · ${esc(r.nf.fornecedor || '')}
+          <button type="button" class="nf-link-badge" style="margin-left:4px;font-size:11px;padding:1px 6px" onclick="abrirDetalheNF('${r.nf.id}')">NF ${esc(r.nf.numero_nf || 'S/N')}</button>
+        </span>
+        <span style="white-space:nowrap">
+          ${fmtQtd(r.qtd)} ${esc(g.unidade)} × <strong style="color:var(--text)">${fmtUnit(r.unit)}</strong> = ${fmt(r.total)}
+        </span>
+      </div>`).join('');
+
+    return `<div class="entity-card no-click bol-card">
+      <div class="bol-head">
+        <div class="bol-title-wrap">
+          <div class="bol-title-row">
+            <span class="chip chip-blue">${esc(g.unidade)}</span>
+            <div class="bol-name" style="white-space:normal" title="${esc(g.descricao)}">${esc(g.descricao)}</div>
+          </div>
+        </div>
+        <div class="bol-right">
+          ${varBadge}
+          <span class="bol-val" style="color:var(--text)">${fmtUnit(g.ultimoPreco)}<small style="font-size:11px;font-weight:500;color:var(--text-2)">/${esc(g.unidade)}</small></span>
+        </div>
+      </div>
+      <div class="bol-subline">
+        <span>Última compra: <strong>${fmtDate(g.ultimaData)}</strong></span>
+        <span class="bol-dot">·</span>
+        <span>Qtd. total: <strong>${fmtQtd(g.totalQtd)} ${esc(g.unidade)}</strong></span>
+        <span class="bol-dot">·</span>
+        <span>Total gasto: <strong>${fmt(g.totalGasto)}</strong></span>
+        ${g.registros.length > 1 ? `<span class="bol-dot">·</span><span>Mín <strong>${fmtUnit(g.minPreco)}</strong> / Máx <strong>${fmtUnit(g.maxPreco)}</strong></span>` : ''}
+        ${fornsArr.length ? `<span class="bol-dot">·</span><span>${esc(fornsArr.join(', '))}</span>` : ''}
+      </div>
+      <div style="margin-top:6px">${histHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── LEITOR AUTOMÁTICO DE NOTA FISCAL (FOTO / PDF VIA EDGE FUNCTION + GEMINI) ───
+function abrirLeitorNF(msgErro) {
+  elx('nf-ler-inicio').classList.remove('hidden');
+  elx('nf-ler-carregando').classList.add('hidden');
+  const errBox = elx('nf-ler-erro');
+  errBox.textContent = msgErro || '';
+  errBox.classList.toggle('hidden', !msgErro);
+  elx('nf-inp-cam').value = '';
+  elx('nf-inp-file').value = '';
+  openModal('nf-ler');
+}
+
+function dispararCapturaNF(modo) {
+  const inp = elx(modo === 'camera' ? 'nf-inp-cam' : 'nf-inp-file');
+  if (!inp) return;
+  inp.value = '';
+  inp.click();
+}
+
+async function chamarLeitorNFIA(file, tentouRefresh = false) {
+  let token;
+  try {
+    token = await renovarSessao(false);
+  } catch (e) {
+    if (e && e.message === 'AUTH_REQUIRED') mostrarTelaLogin('Sua sessão expirou. Entre novamente.');
+    throw e;
+  }
+  const empresas = [...new Set([
+    ...DB.boletos.map(b => (b.empresa || '').trim()),
+    ...(DB.boletoEmpresas || []).map(e => (e.empresa || '').trim())
+  ].filter(Boolean))].slice(0, 20);
+  const fd = new FormData();
+  fd.append('file', file, file.name || 'nota-fiscal');
+  if (empresas.length) fd.append('empresas', empresas.join(', '));
+
+  const res = await fetch(SUPA_URL + '/functions/v1/ler-nota-fiscal', {
+    method: 'POST',
+    headers: {
+      'apikey': SUPA_KEY,
+      'Authorization': 'Bearer ' + token
+    },
+    body: fd
+  });
+  if (res.status === 401 && !tentouRefresh) {
+    await renovarSessao(true);
+    return chamarLeitorNFIA(file, true);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || ('Falha ao ler Nota Fiscal (HTTP ' + res.status + ').'));
+  }
+  return data;
+}
+
+async function aoEscolherArquivoNF(inputEl) {
+  const origFile = inputEl && inputEl.files && inputEl.files[0] ? inputEl.files[0] : null;
+  if (!origFile) return;
+  if (origFile.size > 15 * 1024 * 1024) {
+    abrirLeitorNF('Arquivo maior que 15 MB. Tente enviar um arquivo menor.');
+    return;
+  }
+  closeModal('nf');
+  elx('nf-ler-inicio').classList.add('hidden');
+  elx('nf-ler-carregando').classList.remove('hidden');
+  elx('nf-ler-status').textContent = 'Preparando imagem/PDF da Nota Fiscal...';
+  openModal('nf-ler');
+
+  try {
+    const file = await prepararArquivoParaLeitura(origFile);
+    elx('nf-ler-status').textContent = 'Extraindo dados e lista de materiais...';
+    const resp = await chamarLeitorNFIA(file);
+    if (!resp || !resp.nota) {
+      abrirLeitorNF('Não foi possível identificar uma Nota Fiscal neste arquivo. Tente uma foto mais nítida ou o PDF.');
+      return;
+    }
+    abrirFormComNFLida(resp.nota, file);
+  } catch (e) {
+    abrirLeitorNF((e && e.message) ? e.message : 'Não foi possível ler a Nota Fiscal. Tente novamente.');
+  }
+}
+
+function mostrarAlertaNF(msg) {
+  const box = elx('nf-alerta');
+  if (!box) return;
+  box.textContent = msg || '';
+  box.classList.toggle('hidden', !msg);
+}
+
+function renderAnexoAtualNFModal(nf) {
+  const box = elx('nf-arquivo-atual');
+  if (!box) return;
+  if (nfArquivoPendente) {
+    box.classList.remove('hidden');
+    box.innerHTML = `
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0">📎 <b>${esc(nfArquivoPendente.name)}</b> (será anexado ao salvar)</span>
+      <button type="button" class="btn btn-danger btn-sm" onclick="nfArquivoPendente=null;renderAnexoAtualNFModal(currentNfEditId?DB.notasFiscais.find(x=>x.id===currentNfEditId):null)">Cancelar anexo</button>`;
+    return;
+  }
+  if (!nf || !nf.arquivo_path || nfRemoverAnexo) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0">📎 ${esc(nf.arquivo_nome || 'Arquivo anexado')}</span>
+    <span style="display:flex;gap:6px;flex-shrink:0">
+      <button type="button" class="btn btn-sm" onclick="abrirAnexoNF('${nf.id}')">Ver</button>
+      <button type="button" class="btn btn-danger btn-sm" onclick="nfRemoverAnexo=true;renderAnexoAtualNFModal(null)">Remover</button>
+    </span>`;
+}
+
+function abrirNovaNF() {
+  closeModal('nf-ler');
+  currentNfEditId = null;
+  nfRemoverAnexo = false;
+  nfArquivoPendente = null;
+  nfFornecedorCnpjForm = '';
+  nfEmpresaCnpjForm = '';
+  nfFreteForm = 0;
+  nfDescForm = 0;
+  nfBolSelIds = new Set();
+  nfMostrarOutrosBol = false;
+  nfItensForm = [{ codigo_produto: '', descricao: '', ncm: '', unidade: 'UN', quantidade: 1, valor_unitario: 0, valor_total: 0 }];
+  preencherDatalistsBoletos();
+  elx('nf-modal-titulo').textContent = 'Nova Nota Fiscal';
+  elx('nf-salvar').textContent = 'Salvar Nota Fiscal';
+  ['nf-num', 'nf-forn', 'nf-emp', 'nf-total', 'nf-serie', 'nf-chave', 'nf-obs'].forEach(id => { elx(id).value = ''; });
+  elx('nf-emiss').value = hojeISO();
+  elx('nf-arquivo').value = '';
+  mostrarAlertaNF('');
+  renderAnexoAtualNFModal(null);
+  renderItensNFEditor();
+  renderMatchesBoletosNF();
+  openModal('nf');
+}
+
+function abrirEditarNF(id) {
+  const n = (DB.notasFiscais || []).find(x => x.id === id);
+  if (!n) return;
+  closeModal('nf-detalhe');
+  currentNfEditId = n.id;
+  nfRemoverAnexo = false;
+  nfArquivoPendente = null;
+  nfFornecedorCnpjForm = n.fornecedor_cnpj || '';
+  nfEmpresaCnpjForm = n.empresa_cnpj || '';
+  nfFreteForm = Number(n.valor_frete || 0);
+  nfDescForm = Number(n.valor_desconto || 0);
+  nfMostrarOutrosBol = false;
+  nfBolSelIds = new Set(DB.boletos.filter(b => b.nota_fiscal_id === n.id).map(b => b.id));
+  nfItensForm = (DB.notaItens || [])
+    .filter(it => it.nota_fiscal_id === n.id)
+    .sort((a, b) => Number(a.ordem || 0) - Number(b.ordem || 0))
+    .map(it => ({
+      codigo_produto: it.codigo_produto || '',
+      descricao: it.descricao || '',
+      ncm: it.ncm || '',
+      unidade: it.unidade || 'UN',
+      quantidade: Number(it.quantidade || 0),
+      valor_unitario: Number(it.valor_unitario || 0),
+      valor_total: Number(it.valor_total || 0)
+    }));
+  if (!nfItensForm.length) {
+    nfItensForm = [{ codigo_produto: '', descricao: '', ncm: '', unidade: 'UN', quantidade: 1, valor_unitario: 0, valor_total: 0 }];
+  }
+  preencherDatalistsBoletos();
+  elx('nf-modal-titulo').textContent = 'Editar Nota Fiscal';
+  elx('nf-salvar').textContent = 'Salvar alterações';
+  elx('nf-num').value = n.numero_nf || '';
+  elx('nf-emiss').value = String(n.data_emissao || '').slice(0, 10);
+  elx('nf-forn').value = n.fornecedor || '';
+  elx('nf-emp').value = n.empresa || '';
+  elx('nf-total').value = Number(n.valor_total || 0).toFixed(2);
+  elx('nf-serie').value = n.serie || '';
+  elx('nf-chave').value = n.chave_acesso || '';
+  elx('nf-obs').value = n.observacao || '';
+  elx('nf-arquivo').value = '';
+  mostrarAlertaNF('');
+  renderAnexoAtualNFModal(n);
+  renderItensNFEditor();
+  renderMatchesBoletosNF();
+  openModal('nf');
+}
+
+function abrirFormComNFLida(nota, file) {
+  closeModal('nf-ler');
+  currentNfEditId = null;
+  nfRemoverAnexo = false;
+  nfArquivoPendente = file || null;
+  nfFornecedorCnpjForm = nota.fornecedor_cnpj || '';
+  nfEmpresaCnpjForm = nota.empresa_cnpj || '';
+  nfFreteForm = Number(nota.valor_frete || 0);
+  nfDescForm = Number(nota.valor_desconto || 0);
+  nfMostrarOutrosBol = false;
+  preencherDatalistsBoletos();
+
+  const numLimpo = nfNumeroLimpo(nota.numero_nf);
+  const chaveLimpa = String(nota.chave_acesso || '').replace(/\D/g, '');
+  const duplicada = (DB.notasFiscais || []).find(n =>
+    (chaveLimpa.length === 44 && String(n.chave_acesso || '').replace(/\D/g, '') === chaveLimpa) ||
+    (numLimpo && numLimpo.length >= 2 && nfNumeroLimpo(n.numero_nf) === numLimpo && fornecedoresCompativeis(n.fornecedor, nota.fornecedor))
+  );
+
+  elx('nf-modal-titulo').textContent = 'Conferir Nota Fiscal lida';
+  elx('nf-salvar').textContent = 'Salvar Nota Fiscal';
+  elx('nf-num').value = nota.numero_nf || '';
+  elx('nf-emiss').value = String(nota.data_emissao || hojeISO()).slice(0, 10);
+  elx('nf-forn').value = nota.fornecedor || '';
+  elx('nf-emp').value = nota.empresa || '';
+  elx('nf-total').value = Number(nota.valor_total || 0) > 0 ? Number(nota.valor_total).toFixed(2) : '';
+  elx('nf-serie').value = nota.serie || '';
+  elx('nf-chave').value = chaveLimpa;
+  elx('nf-obs').value = nota.observacao || '';
+  elx('nf-arquivo').value = '';
+
+  const itens = Array.isArray(nota.itens) ? nota.itens : [];
+  nfItensForm = itens.length
+    ? itens.map(it => ({
+        codigo_produto: it.codigo_produto || '',
+        descricao: it.descricao || '',
+        ncm: it.ncm || '',
+        unidade: it.unidade || 'UN',
+        quantidade: Number(it.quantidade || 0),
+        valor_unitario: Number(it.valor_unitario || 0),
+        valor_total: Number(it.valor_total || 0)
+      }))
+    : [{ codigo_produto: '', descricao: '', ncm: '', unidade: 'UN', quantidade: 1, valor_unitario: 0, valor_total: 0 }];
+
+  // Auto-seleciona boletos cujo documento corresponde ao nº desta NF
+  const autoBols = DB.boletos.filter(b => !b.nota_fiscal_id && boletoCombinaComNF(b, nota.numero_nf, nota.fornecedor));
+  nfBolSelIds = new Set(autoBols.map(b => b.id));
+
+  let alerta = '';
+  if (duplicada) {
+    alerta = `⚠️ Atenção: já existe uma Nota Fiscal NF ${duplicada.numero_nf} de ${duplicada.fornecedor} cadastrada (${fmtDate(duplicada.data_emissao)} · ${fmt(duplicada.valor_total)}).`;
+  } else if (autoBols.length) {
+    alerta = `✓ ${itens.length} material(is) extraído(s) e ${autoBols.length} boleto(s) desta NF identificado(s) automaticamente abaixo.`;
+  } else if (itens.length) {
+    alerta = `✓ ${itens.length} material(is) extraído(s) da Nota Fiscal. Confira e clique em Salvar.`;
+  }
+  mostrarAlertaNF(alerta);
+  renderAnexoAtualNFModal(null);
+  renderItensNFEditor();
+  renderMatchesBoletosNF();
+  openModal('nf');
+}
+
+function atualizarSomaItensNF() {
+  const box = elx('nf-itens-soma');
+  if (!box) return;
+  const validos = nfItensForm.filter(it => String(it.descricao || '').trim());
+  const soma = r2(validos.reduce((s, it) => s + Number(it.valor_total || 0), 0));
+  box.innerHTML = `${validos.length} material${validos.length === 1 ? '' : 'is'} · Soma dos itens: <strong>${fmt(soma)}</strong>`;
+}
+
+function renderItensNFEditor() {
+  const cont = elx('nf-itens-editor');
+  if (!cont) return;
+  if (!nfItensForm.length) {
+    cont.innerHTML = `<div class="dica">Nenhum material listado. Clique em "+ Adicionar material" se quiser registrar os preços unitários.</div>`;
+    atualizarSomaItensNF();
+    return;
+  }
+  cont.innerHTML = `
+    <div style="font-size:11px;font-weight:700;color:var(--text-3);display:grid;grid-template-columns:1fr 68px 78px 92px 92px 32px;gap:6px;padding:0 0 4px" class="nf-item-hdr">
+      <span>Material / Descrição</span><span>Unid.</span><span>Qtd.</span><span>V. Unit.</span><span>Total</span><span></span>
+    </div>` + nfItensForm.map((it, idx) => `
+    <div class="nf-item-edit-row">
+      <input type="text" placeholder="Descrição do material" value="${esc(it.descricao || '')}" oninput="atualizarItemNF(${idx},'descricao',this.value)">
+      <input type="text" placeholder="UN" value="${esc(it.unidade || 'UN')}" oninput="atualizarItemNF(${idx},'unidade',this.value)">
+      <input type="number" inputmode="decimal" step="any" min="0" placeholder="Qtd" value="${it.quantidade || ''}" oninput="atualizarItemNF(${idx},'quantidade',this.value)">
+      <input type="number" inputmode="decimal" step="any" min="0" placeholder="V. Unit." value="${it.valor_unitario || ''}" oninput="atualizarItemNF(${idx},'valor_unitario',this.value)">
+      <input type="number" inputmode="decimal" step="0.01" min="0" placeholder="Total" id="nf-it-tot-${idx}" value="${it.valor_total ? Number(it.valor_total).toFixed(2) : ''}" oninput="atualizarItemNF(${idx},'valor_total',this.value)">
+      <button type="button" class="btn btn-danger btn-xs" title="Remover item" onclick="removerItemNFEditor(${idx})" style="padding:6px 0;justify-content:center">×</button>
+    </div>`).join('');
+  atualizarSomaItensNF();
+}
+
+function adicionarItemNFEditor() {
+  nfItensForm.push({ codigo_produto: '', descricao: '', ncm: '', unidade: 'UN', quantidade: 1, valor_unitario: 0, valor_total: 0 });
+  renderItensNFEditor();
+}
+
+function removerItemNFEditor(idx) {
+  nfItensForm.splice(idx, 1);
+  renderItensNFEditor();
+}
+
+function atualizarItemNF(idx, campo, val) {
+  const it = nfItensForm[idx];
+  if (!it) return;
+  if (campo === 'descricao' || campo === 'unidade') {
+    it[campo] = campo === 'unidade' ? String(val || '').toUpperCase().slice(0, 12) : String(val || '');
+  } else {
+    const n = Number(String(val || '').replace(',', '.'));
+    it[campo] = Number.isFinite(n) && n >= 0 ? n : 0;
+    if (campo === 'quantidade' || campo === 'valor_unitario') {
+      if (it.quantidade > 0 && it.valor_unitario > 0) {
+        it.valor_total = r2(it.quantidade * it.valor_unitario);
+        const totEl = elx('nf-it-tot-' + idx);
+        if (totEl) totEl.value = it.valor_total.toFixed(2);
+      }
+    } else if (campo === 'valor_total' && it.quantidade > 0 && it.valor_total > 0 && !(it.valor_unitario > 0)) {
+      it.valor_unitario = Math.round((it.valor_total / it.quantidade) * 10000) / 10000;
+    }
+  }
+  atualizarSomaItensNF();
+}
+
+function toggleBolMatchNF(bolId, checked) {
+  if (checked) nfBolSelIds.add(bolId);
+  else nfBolSelIds.delete(bolId);
+}
+
+function renderMatchesBoletosNF() {
+  const cont = elx('nf-bol-matches');
+  if (!cont) return;
+  const num = (elx('nf-num') ? elx('nf-num').value : '').trim();
+  const forn = (elx('nf-forn') ? elx('nf-forn').value : '').trim();
+
+  const sugeridos = DB.boletos.filter(b =>
+    nfBolSelIds.has(b.id) ||
+    (currentNfEditId && b.nota_fiscal_id === currentNfEditId) ||
+    boletoCombinaComNF(b, num, forn)
+  );
+  const sugIds = new Set(sugeridos.map(b => b.id));
+
+  let extras = [];
+  if (nfMostrarOutrosBol) {
+    extras = DB.boletos
+      .filter(b => !sugIds.has(b.id) && (!b.nota_fiscal_id || b.nota_fiscal_id === currentNfEditId))
+      .filter(b => !forn || fornecedoresCompativeis(b.fornecedor, forn) || b.status !== 'PAGO')
+      .sort((a, b) => Number(a.status === 'PAGO') - Number(b.status === 'PAGO') || String(b.vencimento || '').localeCompare(String(a.vencimento || '')))
+      .slice(0, 30);
+  }
+
+  const todos = [...sugeridos.sort((a, b) => String(a.vencimento || '').localeCompare(String(b.vencimento || ''))), ...extras];
+  const toggleBtn = `<button type="button" class="btn btn-xs" style="align-self:flex-start" onclick="nfMostrarOutrosBol=!nfMostrarOutrosBol;renderMatchesBoletosNF()">${nfMostrarOutrosBol ? 'Ocultar outros boletos' : '+ Buscar outros boletos para vincular'}</button>`;
+
+  if (!todos.length) {
+    cont.innerHTML = `<div class="dica" style="margin:0 0 6px">Nenhum boleto encontrado com o documento desta NF ainda. Você pode vincular agora ou depois ao cadastrar o boleto.</div>${toggleBtn}`;
+    return;
+  }
+
+  cont.innerHTML = todos.map(b => {
+    const checked = nfBolSelIds.has(b.id);
+    const outroVinculo = b.nota_fiscal_id && b.nota_fiscal_id !== currentNfEditId;
+    return `<label class="nf-bol-check">
+      <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleBolMatchNF('${b.id}',this.checked)">
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <strong>${esc(b.fornecedor)}</strong>
+          <strong>${fmt(b.valor)}</strong>
+        </div>
+        <div style="color:var(--text-2);font-size:12px">
+          Venc. ${fmtDate(b.vencimento)}${b.numero_documento ? ' · Doc. ' + esc(b.numero_documento) : ''}${b.parcela ? ' · Parc. ' + esc(b.parcela) : ''}${b.status === 'PAGO' ? ' · ✓ Pago' : ''}${outroVinculo ? ' · (já vinculado a outra NF)' : ''}
+        </div>
+      </div>
+    </label>`;
+  }).join('') + toggleBtn;
+}
+
+async function salvarNotaFiscal() {
+  const numero_nf = elx('nf-num').value.trim();
+  const data_emissao = elx('nf-emiss').value || null;
+  const fornecedor = elx('nf-forn').value.trim();
+  const empresa = elx('nf-emp').value.trim();
+  const valor_total = r2(elx('nf-total').value);
+  const serie = elx('nf-serie').value.trim();
+  const chave_acesso = elx('nf-chave').value.replace(/\D/g, '');
+  const observacao = elx('nf-obs').value.trim();
+  const fileInput = elx('nf-arquivo');
+  const file = (fileInput && fileInput.files && fileInput.files[0]) || nfArquivoPendente || null;
+
+  if (!numero_nf || !fornecedor || !data_emissao) {
+    return aviso('Preencha número da NF, data de emissão e fornecedor.', 'erro');
+  }
+  if (file) {
+    if (file.size > 15 * 1024 * 1024) return aviso('Arquivo muito grande. Limite máximo: 15 MB.', 'erro');
+    if (file.type && !BOL_MIME_OK.includes(file.type)) return aviso('Use PDF, JPG, PNG ou WEBP.', 'erro');
+  }
+
+  const itensValidos = nfItensForm
+    .filter(it => String(it.descricao || '').trim())
+    .map((it, idx) => {
+      const qtd = Number(it.quantidade || 0);
+      let unit = Number(it.valor_unitario || 0);
+      let tot = r2(it.valor_total || 0);
+      if (qtd > 0 && unit > 0 && !(tot > 0)) tot = r2(qtd * unit);
+      if (qtd > 0 && tot > 0 && !(unit > 0)) unit = Math.round((tot / qtd) * 10000) / 10000;
+      return {
+        ordem: idx + 1,
+        codigo_produto: String(it.codigo_produto || '').trim(),
+        descricao: String(it.descricao || '').trim(),
+        ncm: String(it.ncm || '').replace(/\D/g, ''),
+        unidade: String(it.unidade || 'UN').trim().toUpperCase() || 'UN',
+        quantidade: qtd,
+        valor_unitario: unit,
+        valor_total: tot
+      };
+    });
+
+  const valorFinal = valor_total > 0 ? valor_total : r2(itensValidos.reduce((s, it) => s + it.valor_total, 0));
+
+  loading(true);
+  try {
+    const existing = currentNfEditId ? (DB.notasFiscais || []).find(x => x.id === currentNfEditId) : null;
+    let saved = null;
+
+    if (existing) {
+      const patch = {
+        numero_nf, serie, chave_acesso, data_emissao, fornecedor,
+        fornecedor_cnpj: nfFornecedorCnpjForm || existing.fornecedor_cnpj || '',
+        empresa,
+        empresa_cnpj: nfEmpresaCnpjForm || existing.empresa_cnpj || '',
+        valor_total: valorFinal,
+        valor_frete: nfFreteForm,
+        valor_desconto: nfDescForm,
+        observacao,
+        atualizado_em: new Date().toISOString()
+      };
+      if (nfRemoverAnexo && !file) {
+        if (existing.arquivo_path) await sbStorageDelete(existing.arquivo_path);
+        patch.arquivo_path = '';
+        patch.arquivo_nome = '';
+        patch.arquivo_mime = '';
+      }
+      const rows = await sbUpdate('notas_fiscais', existing.id, patch);
+      saved = (rows && rows[0]) || { ...existing, ...patch };
+    } else {
+      const novo = {
+        numero_nf, serie, chave_acesso, data_emissao, fornecedor,
+        fornecedor_cnpj: nfFornecedorCnpjForm || '',
+        empresa,
+        empresa_cnpj: nfEmpresaCnpjForm || '',
+        valor_total: valorFinal,
+        valor_frete: nfFreteForm,
+        valor_desconto: nfDescForm,
+        observacao,
+        cadastrado_por_nome: nomeUsuarioLogado(),
+        cadastrado_por_email: (authSession && authSession.email) || ''
+      };
+      const rows = await sbInsert('notas_fiscais', novo);
+      saved = rows && rows[0];
+    }
+
+    if (file && saved && saved.id) {
+      const ymDir = String(data_emissao || hojeISO()).slice(0, 7);
+      const storagePath = `nf/${ymDir}/${saved.id}-${sanitizarNomeArquivo(file.name)}`;
+      await sbStorageUpload(storagePath, file);
+      if (existing && existing.arquivo_path && existing.arquivo_path !== storagePath) {
+        await sbStorageDelete(existing.arquivo_path);
+      }
+      const upRows = await sbUpdate('notas_fiscais', saved.id, {
+        arquivo_path: storagePath,
+        arquivo_nome: file.name,
+        arquivo_mime: file.type || 'application/pdf',
+        atualizado_em: new Date().toISOString()
+      });
+      saved = (upRows && upRows[0]) || { ...saved, arquivo_path: storagePath, arquivo_nome: file.name, arquivo_mime: file.type || 'application/pdf' };
+    }
+
+    // Salva/substitui itens da NF
+    if (saved && saved.id) {
+      if (existing) {
+        await sbDeleteWhere('nota_fiscal_itens', 'nota_fiscal_id', saved.id);
+      }
+      let novosItens = [];
+      if (itensValidos.length) {
+        const payload = itensValidos.map(it => ({ ...it, nota_fiscal_id: saved.id }));
+        const ins = await sbInsert('nota_fiscal_itens', payload);
+        novosItens = Array.isArray(ins) ? ins : [];
+      }
+      DB.notaItens = (DB.notaItens || []).filter(it => it.nota_fiscal_id !== saved.id).concat(novosItens);
+
+      // Atualiza vínculos de boletos marcados / desmarcados
+      const antesVinc = DB.boletos.filter(b => b.nota_fiscal_id === saved.id);
+      for (const b of antesVinc) {
+        if (!nfBolSelIds.has(b.id)) {
+          await sbUpdate('boletos', b.id, { nota_fiscal_id: null });
+          b.nota_fiscal_id = null;
+        }
+      }
+      for (const bolId of nfBolSelIds) {
+        const b = DB.boletos.find(x => x.id === bolId);
+        if (b && b.nota_fiscal_id !== saved.id) {
+          await sbUpdate('boletos', b.id, { nota_fiscal_id: saved.id });
+          b.nota_fiscal_id = saved.id;
+        }
+      }
+    }
+
+    if (existing) {
+      Object.assign(existing, saved);
+    } else if (saved) {
+      DB.notasFiscais.push(saved);
+    }
+
+    nfArquivoPendente = null;
+    closeModal('nf');
+    renderBoletosPage();
+    aviso(existing ? 'Nota Fiscal atualizada!' : `Nota Fiscal NF ${saved.numero_nf} salva com ${itensValidos.length} material(is)!`);
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível salvar a Nota Fiscal.');
+  } finally {
+    loading(false);
+  }
+}
+
+async function excluirNotaFiscal(id) {
+  const n = (DB.notasFiscais || []).find(x => x.id === id);
+  if (!n) return;
+  if (!confirm(`Excluir a Nota Fiscal NF ${n.numero_nf} (${n.fornecedor} · ${fmt(n.valor_total)})?\n\nOs itens de preço desta nota serão removidos e os boletos vinculados continuarão salvos normalmente.`)) return;
+  loading(true);
+  try {
+    if (n.arquivo_path) await sbStorageDelete(n.arquivo_path);
+    await sbDelete('notas_fiscais', n.id);
+    DB.notasFiscais = (DB.notasFiscais || []).filter(x => x.id !== n.id);
+    DB.notaItens = (DB.notaItens || []).filter(it => it.nota_fiscal_id !== n.id);
+    DB.boletos.forEach(b => { if (b.nota_fiscal_id === n.id) b.nota_fiscal_id = null; });
+    closeModal('nf-detalhe');
+    renderBoletosPage();
+    aviso('Nota Fiscal excluída.');
+  } catch (e) {
+    erroAmigavel(e, 'Não foi possível excluir a Nota Fiscal.');
+  } finally {
+    loading(false);
+  }
+}
+
+function abrirDetalheNF(id) {
+  const n = (DB.notasFiscais || []).find(x => x.id === id);
+  if (!n) return;
+  const its = (DB.notaItens || [])
+    .filter(it => it.nota_fiscal_id === n.id)
+    .sort((a, b) => Number(a.ordem || 0) - Number(b.ordem || 0));
+  const bols = DB.boletos
+    .filter(b => b.nota_fiscal_id === n.id)
+    .sort((a, b) => String(a.vencimento || '').localeCompare(String(b.vencimento || '')));
+  const ehPdf = String(n.arquivo_mime || '').includes('pdf') || /\.pdf$/i.test(n.arquivo_nome || '');
+
+  elx('nfd-titulo').textContent = `📄 Nota Fiscal Nº ${n.numero_nf || 'S/N'}`;
+  const btnEd = elx('nfd-btn-editar');
+  if (btnEd) btnEd.onclick = () => abrirEditarNF(n.id);
+
+  const bolsHtml = bols.length
+    ? bols.map(b => {
+        const pago = b.status === 'PAGO';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface-subtle);font-size:13px">
+          <span>Venc. <strong>${fmtDate(b.vencimento)}</strong>${b.numero_documento ? ' · Doc. ' + esc(b.numero_documento) : ''}${b.parcela ? ' · Parc. ' + esc(b.parcela) : ''}</span>
+          <span style="display:flex;align-items:center;gap:6px">
+            <span class="chip ${pago ? 'chip-green' : 'chip-amber'}">${pago ? '✓ Pago' : 'Pendente'}</span>
+            <strong>${fmt(b.valor)}</strong>
+          </span>
+        </div>`;
+      }).join('')
+    : `<div class="dica">Nenhum boleto vinculado a esta Nota Fiscal. Clique em "Editar NF" para vincular.</div>`;
+
+  const itensHtml = its.length
+    ? `<div style="overflow-x:auto"><table class="nf-items-table">
+        <thead><tr><th>Material / Descrição</th><th class="num">Qtd.</th><th>Unid.</th><th class="num">V. Unit.</th><th class="num">Total</th></tr></thead>
+        <tbody>${its.map(it => `<tr>
+          <td>${esc(it.descricao)}${it.codigo_produto ? `<div style="font-size:11px;color:var(--text-3)">Cód: ${esc(it.codigo_produto)}</div>` : ''}</td>
+          <td class="num">${fmtQtd(it.quantidade)}</td>
+          <td>${esc(it.unidade || 'UN')}</td>
+          <td class="num"><strong>${fmtUnit(it.valor_unitario)}</strong></td>
+          <td class="num">${fmt(it.valor_total)}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>`
+    : `<div class="dica">Nenhum material cadastrado nesta Nota Fiscal.</div>`;
+
+  elx('nfd-body').innerHTML = `
+    <div style="padding:10px 12px;border-radius:11px;background:var(--surface-subtle);border:1px solid var(--border);margin-bottom:12px;font-size:13.5px;line-height:1.5">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+        <strong style="font-size:15px">${esc(n.fornecedor)}</strong>
+        <strong style="font-size:16px;color:var(--brand-text)">${fmt(n.valor_total)}</strong>
+      </div>
+      <div style="color:var(--text-2);font-size:12.5px;margin-top:3px">
+        ${n.empresa ? 'Comprador: <b>' + esc(n.empresa) + '</b> · ' : ''}Emissão: <b>${fmtDate(n.data_emissao)}</b>${n.serie ? ' · Série ' + esc(n.serie) : ''}
+        ${n.cadastrado_por_nome ? ' · Registrada por ' + esc(n.cadastrado_por_nome) : ''}
+      </div>
+      ${n.chave_acesso ? `<div style="font-family:monospace;font-size:11px;color:var(--text-3);margin-top:4px;word-break:break-all">Chave: ${esc(n.chave_acesso)}</div>` : ''}
+      ${n.observacao ? `<div style="font-size:12.5px;margin-top:4px">Obs.: ${esc(n.observacao)}</div>` : ''}
+      ${n.arquivo_path ? `<div style="margin-top:8px"><button type="button" class="btn btn-amber btn-sm" onclick="abrirAnexoNF('${n.id}')">📎 Abrir ${ehPdf ? 'PDF' : 'Foto'} da Nota Fiscal</button></div>` : ''}
+    </div>
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--text-3);margin-bottom:6px">🔗 Boletos vinculados (${bols.length})</div>
+    <div class="list-stack" style="gap:6px;margin-bottom:14px">${bolsHtml}</div>
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--text-3);margin-bottom:4px">📦 Materiais da Nota (${its.length})</div>
+    ${itensHtml}
+  `;
+  openModal('nf-detalhe');
+}
+
+async function abrirAnexoNF(id) {
+  const n = (DB.notasFiscais || []).find(x => x.id === id);
+  if (!n || !n.arquivo_path) return;
+  const win = window.open('', '_blank');
+  loading(true);
+  try {
+    const url = await sbStorageSignedUrl(n.arquivo_path, 300);
+    if (win && !win.closed) win.location.href = url;
+    else window.location.href = url;
+  } catch (e) {
+    if (win && !win.closed) win.close();
+    erroAmigavel(e, 'Não foi possível abrir o arquivo da Nota Fiscal.');
   } finally {
     loading(false);
   }
@@ -5643,21 +6918,27 @@ function abrirBackup() {
 
 async function coletarDadosBackup() {
   if (!ehAdmin()) {
-    const boletos = await sbGetAll('boletos');
-    return { boletos };
+    const [boletos, notas_fiscais, nota_fiscal_itens] = await Promise.all([
+      sbGetAll('boletos'),
+      sbGetAll('notas_fiscais').catch(() => []),
+      sbGetAll('nota_fiscal_itens').catch(() => [])
+    ]);
+    return { boletos, notas_fiscais, nota_fiscal_itens };
   }
-  const [emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags, boletos, contas_consumo, contas_unidades, sync_logs] = await Promise.all([
+  const [emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags, boletos, notas_fiscais, nota_fiscal_itens, contas_consumo, contas_unidades, sync_logs] = await Promise.all([
     sbGetAll('emprestimos'),
     sbGetAll('emprestimo_meses'),
     sbGetAll('emprestimo_pagamentos'),
     sbGetAll('imoveis'),
     sbGetAll('alug_pags'),
     sbGetAll('boletos').catch(() => []),
+    sbGetAll('notas_fiscais').catch(() => []),
+    sbGetAll('nota_fiscal_itens').catch(() => []),
     sbGetAll('contas_consumo').catch(() => []),
     sbGetAll('contas_unidades').catch(() => []),
-    sbGetAll('sync_logs').catch(() => [])
+    sbFetch('sync_logs?select=*&order=executado_em.desc&limit=500').catch(() => [])
   ]);
-  return { emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags, boletos, contas_consumo, contas_unidades, sync_logs };
+  return { emprestimos, emprestimo_meses, emprestimo_pagamentos, imoveis, alug_pags, boletos, notas_fiscais, nota_fiscal_itens, contas_consumo, contas_unidades, sync_logs };
 }
 
 function baixarArquivo(nome, conteudo, tipoMime) {
@@ -5702,18 +6983,20 @@ async function exportarBackupJSON() {
         imoveis: dados.imoveis.length,
         alug_pags: dados.alug_pags.length,
         boletos: dados.boletos.length,
+        notas_fiscais: dados.notas_fiscais.length,
+        nota_fiscal_itens: dados.nota_fiscal_itens.length,
         contas_consumo: dados.contas_consumo.length,
         contas_unidades: dados.contas_unidades.length,
         sync_logs: dados.sync_logs.length
       },
       tabelas: dados
     } : {
-      sistema: 'Boletos (Contas a Pagar)',
-      versao_backup: 2,
+      sistema: 'Boletos e Notas Fiscais (Contas a Pagar)',
+      versao_backup: 3,
       gerado_em: new Date().toISOString(),
       data_local: dataStr,
-      totais: { boletos: dados.boletos.length },
-      tabelas: { boletos: dados.boletos }
+      totais: { boletos: dados.boletos.length, notas_fiscais: dados.notas_fiscais.length, nota_fiscal_itens: dados.nota_fiscal_itens.length },
+      tabelas: { boletos: dados.boletos, notas_fiscais: dados.notas_fiscais, nota_fiscal_itens: dados.nota_fiscal_itens }
     };
     baixarArquivo(admin ? `backup-gestao-financeira-${dataStr}.json` : `backup-boletos-${dataStr}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
     const info = elx('backup-info');
@@ -5831,6 +7114,41 @@ async function exportarBackupCSV(tipo) {
         { titulo: 'arquivo_nome', valor: r => r.arquivo_nome || '' },
         { titulo: 'observacao', valor: r => r.observacao || '' },
         { titulo: 'origem', valor: r => r.origem || '' }
+      ];
+    } else if (tipo === 'notas_fiscais') {
+      linhas = await sbGetAll('notas_fiscais');
+      colunas = [
+        { titulo: 'id', valor: r => r.id },
+        { titulo: 'numero_nf', valor: r => r.numero_nf || '' },
+        { titulo: 'serie', valor: r => r.serie || '' },
+        { titulo: 'data_emissao', valor: r => r.data_emissao || '' },
+        { titulo: 'fornecedor', valor: r => r.fornecedor || '' },
+        { titulo: 'fornecedor_cnpj', valor: r => r.fornecedor_cnpj || '' },
+        { titulo: 'empresa', valor: r => r.empresa || '' },
+        { titulo: 'empresa_cnpj', valor: r => r.empresa_cnpj || '' },
+        { titulo: 'valor_total', valor: r => r.valor_total },
+        { titulo: 'valor_frete', valor: r => r.valor_frete },
+        { titulo: 'valor_desconto', valor: r => r.valor_desconto },
+        { titulo: 'chave_acesso', valor: r => r.chave_acesso || '' },
+        { titulo: 'cadastrado_por', valor: r => r.cadastrado_por_nome || r.cadastrado_por_email || '' },
+        { titulo: 'observacao', valor: r => r.observacao || '' }
+      ];
+    } else if (tipo === 'nota_fiscal_itens') {
+      const [its, nfs] = await Promise.all([sbGetAll('nota_fiscal_itens'), sbGetAll('notas_fiscais')]);
+      const nfMap = new Map(nfs.map(n => [n.id, n]));
+      linhas = its;
+      colunas = [
+        { titulo: 'data_emissao', valor: r => (nfMap.get(r.nota_fiscal_id) || {}).data_emissao || '' },
+        { titulo: 'numero_nf', valor: r => (nfMap.get(r.nota_fiscal_id) || {}).numero_nf || '' },
+        { titulo: 'fornecedor', valor: r => (nfMap.get(r.nota_fiscal_id) || {}).fornecedor || '' },
+        { titulo: 'empresa', valor: r => (nfMap.get(r.nota_fiscal_id) || {}).empresa || '' },
+        { titulo: 'codigo_produto', valor: r => r.codigo_produto || '' },
+        { titulo: 'descricao', valor: r => r.descricao || '' },
+        { titulo: 'ncm', valor: r => r.ncm || '' },
+        { titulo: 'unidade', valor: r => r.unidade || '' },
+        { titulo: 'quantidade', valor: r => r.quantidade },
+        { titulo: 'valor_unitario', valor: r => r.valor_unitario },
+        { titulo: 'valor_total', valor: r => r.valor_total }
       ];
     } else if (tipo === 'contas_consumo') {
       linhas = await sbGetAll('contas_consumo');
