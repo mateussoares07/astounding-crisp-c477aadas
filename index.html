@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026.12.28.2">
+<meta name="app-version" content="2026.12.28.3">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#F4F4F1" id="meta-theme-color">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1208,25 +1208,25 @@
     <div class="duas">
       <div class="field">
         <label for="nf-num">Número da NF *</label>
-        <input id="nf-num" type="text" autocomplete="off" placeholder="Ex: 3895, 35037" oninput="renderMatchesBoletosNF()">
+        <input id="nf-num" type="text" autocomplete="off" placeholder="Ex: 3895, 35037" oninput="atualizarAutoMatchBoletosNF()">
       </div>
       <div class="field">
         <label for="nf-emiss">Data de emissão *</label>
-        <input id="nf-emiss" type="date">
+        <input id="nf-emiss" type="date" onchange="atualizarAutoMatchBoletosNF()">
       </div>
     </div>
     <div class="field">
       <label for="nf-forn">Fornecedor / Emitente *</label>
-      <input id="nf-forn" type="text" list="bol-forn-list" autocomplete="off" placeholder="Ex: RHEIMAR COMERCIO LTDA, GOULD LASER..." oninput="renderMatchesBoletosNF()">
+      <input id="nf-forn" type="text" list="bol-forn-list" autocomplete="off" placeholder="Ex: RHEIMAR COMERCIO LTDA, GOULD LASER..." oninput="atualizarAutoMatchBoletosNF()">
     </div>
     <div class="duas">
       <div class="field">
         <label for="nf-emp">Empresa compradora</label>
-        <input id="nf-emp" type="text" list="bol-emp-list" autocomplete="off" placeholder="Ex: JP SERVIÇOS GRAFICOS LTDA">
+        <input id="nf-emp" type="text" list="bol-emp-list" autocomplete="off" placeholder="Ex: JP SERVIÇOS GRAFICOS LTDA" oninput="atualizarAutoMatchBoletosNF()">
       </div>
       <div class="field">
         <label for="nf-total">Valor total da NF (R$) *</label>
-        <input id="nf-total" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00">
+        <input id="nf-total" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00" oninput="atualizarAutoMatchBoletosNF()">
       </div>
     </div>
     <div class="duas">
@@ -5003,6 +5003,9 @@ async function excluirEmpresaCnpj(id) {
 
 // ─── NOTAS FISCAIS (DANFE) & PREÇOS DE MATERIAIS ───
 let nfBolSelIds = new Set();
+let nfBolAutoIds = new Set();
+let nfBolDesmarcados = new Set();
+let nfDuplicatasForm = [];
 let nfMostrarOutrosBol = false;
 
 function fmtUnit(v) {
@@ -5030,15 +5033,159 @@ function nfNumeroLimpo(s) {
   return stripped || '0';
 }
 
+function resolverGrupoFornecedorNF(nome) {
+  const n = normTextoBol(nome);
+  if (!n) return '';
+  if (/gould|modeba|pedro william/.test(n)) return '__gould__';
+  if (/rheimar|lp tintas/.test(n)) return '__rheimar__';
+  for (const f of (DB.boletoFornecedores || [])) {
+    const fn = normTextoBol(f.fornecedor);
+    const kws = String(f.palavras_chave || '').split(',').map(x => normTextoBol(x)).filter(Boolean);
+    if ((fn && (n.includes(fn) || fn.includes(n))) || kws.some(k => k.length >= 3 && n.includes(k))) {
+      return 'forn:' + (f.id || fn);
+    }
+  }
+  return '';
+}
+
 function fornecedoresCompativeis(a, b) {
   const na = normTextoBol(a);
   const nb = normTextoBol(b);
   if (!na || !nb) return true;
   if (na.includes(nb) || nb.includes(na)) return true;
-  const stop = new Set(['ltda', 'eireli', 'me', 'epp', 'sa', 'comercio', 'industria', 'servicos', 'distribuidora', 'distribuicao', 'distrib', 'materiais', 'de', 'do', 'da', 'dos', 'das', 'e', 'para', 'p']);
+  const ga = resolverGrupoFornecedorNF(a);
+  const gb = resolverGrupoFornecedorNF(b);
+  if (ga && gb && ga === gb) return true;
+  const stop = new Set(['ltda', 'eireli', 'me', 'epp', 'sa', 'comercio', 'industria', 'servicos', 'distribuidora', 'distribuicao', 'distrib', 'materiais', 'de', 'do', 'da', 'dos', 'das', 'e', 'para', 'p', 'atacadista', 'suprimentos']);
   const toksA = na.split(' ').filter(t => t.length >= 3 && !stop.has(t));
   const toksB = new Set(nb.split(' ').filter(t => t.length >= 3 && !stop.has(t)));
   return toksA.some(t => toksB.has(t));
+}
+
+function empresasCompativeisNF(a, b) {
+  const na = normTextoBol(a);
+  const nb = normTextoBol(b);
+  if (!na || !nb) return true;
+  if (na.includes(nb) || nb.includes(na)) return true;
+  const stop = new Set(['ltda', 'eireli', 'me', 'epp', 'sa', 'comercio', 'servicos', 'graficos', 'grafica', 'de', 'do', 'da', 'e']);
+  const toksA = na.split(' ').filter(t => t.length >= 2 && !stop.has(t));
+  const toksB = new Set(nb.split(' ').filter(t => t.length >= 2 && !stop.has(t)));
+  return toksA.some(t => toksB.has(t));
+}
+
+function docContemNumeroNF(texto, numLimpo, permitirConcat) {
+  if (!texto || !numLimpo || numLimpo.length < 3) return false;
+  const escNum = numLimpo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // 1) Número isolado ou com zeros à esquerda / pontuação (ex: 4040-1, 35037-01, 0000030772, 47030.1, 10/302196/SP11G-1, NF 1046)
+  if (new RegExp('(?:^|\\D)0*' + escNum + '(?:\\D|$)').test(texto)) return true;
+  // 2) Formatos brasileiros sem separador entre nº da NF e parcela (ex: 015/01487803, 3359902, 1029332503)
+  if (permitirConcat && numLimpo.length >= 4) {
+    if (new RegExp('(?:^|\\D)(?:\\d{1,3}\\/)?0*' + escNum + '\\d{1,2}(?:\\D|$)').test(texto)) return true;
+    if (numLimpo.length >= 5 && new RegExp('(?:^|\\D)10' + escNum + '\\d{1,2}(?:\\D|$)').test(texto)) return true;
+  }
+  return false;
+}
+
+function avaliarMatchesBoletosParaNF(nfCtx) {
+  const num = nfNumeroLimpo(nfCtx.numero_nf);
+  const forn = String(nfCtx.fornecedor || '').trim();
+  const emp = String(nfCtx.empresa || '').trim();
+  const emiss = String(nfCtx.data_emissao || '').slice(0, 10);
+  const valTotal = r2(nfCtx.valor_total || 0);
+  const dups = Array.isArray(nfCtx.duplicatas) ? nfCtx.duplicatas : [];
+  const editId = nfCtx.editId || null;
+
+  const motivosMap = new Map(); // bolId -> { score, motivo }
+  const registrar = (bolId, score, motivo) => {
+    const prev = motivosMap.get(bolId);
+    if (!prev || score > prev.score) motivosMap.set(bolId, { score, motivo });
+  };
+
+  // Sinal 1 e 2: Nº da NF no doc/obs e Duplicatas (vencimento + valor) da DANFE
+  for (const b of DB.boletos) {
+    const fornOk = !forn || !b.fornecedor || fornecedoresCompativeis(b.fornecedor, forn);
+    const empOk = !emp || !b.empresa || empresasCompativeisNF(b.empresa, emp);
+    const hay = [b.numero_documento, b.observacao].filter(Boolean).join(' ');
+
+    if (num && num.length >= 3 && hay) {
+      if (fornOk && docContemNumeroNF(hay, num, true)) {
+        registrar(b.id, 100, 'Nº da NF no doc.');
+      } else if (num.length >= 5 && empOk && docContemNumeroNF(hay, num, false)) {
+        registrar(b.id, 96, 'Nº da NF (mesma empresa)');
+      }
+    }
+
+    if (dups.length && (fornOk || empOk)) {
+      const bVenc = String(b.vencimento || '').slice(0, 10);
+      const bVal = Number(b.valor || 0);
+      for (const d of dups) {
+        const dVenc = String(d.vencimento || '').slice(0, 10);
+        const dVal = Number(d.valor || 0);
+        if (dVenc && bVenc && dVal > 0 && Math.abs(bVal - dVal) <= 0.15) {
+          const diff = Math.abs(diasEntreISO(dVenc, bVenc));
+          if (diff <= 3) {
+            registrar(b.id, 95, 'Fatura/venc. da DANFE');
+            break;
+          }
+        }
+        const dNum = nfNumeroLimpo(d.numero);
+        if (fornOk && dNum && dNum.length >= 4 && hay && docContemNumeroNF(hay, dNum, true)) {
+          registrar(b.id, 92, 'Nº da duplicata');
+          break;
+        }
+      }
+    }
+  }
+
+  // Sinal 3: Mesmo fornecedor + mesma data de emissão + soma das parcelas bate com valor total da NF
+  if (emiss && forn && valTotal > 0) {
+    const mesmosDia = DB.boletos.filter(b =>
+      (!b.nota_fiscal_id || b.nota_fiscal_id === editId) &&
+      String(b.data_emissao || '').slice(0, 10) === emiss &&
+      fornecedoresCompativeis(b.fornecedor, forn)
+    );
+    if (mesmosDia.length) {
+      const somaDia = r2(mesmosDia.reduce((s, b) => s + Number(b.valor || 0), 0));
+      if (Math.abs(somaDia - valTotal) <= 0.50) {
+        mesmosDia.forEach(b => registrar(b.id, 90, mesmosDia.length > 1 ? 'Emissão + soma da NF' : 'Emissão + valor da NF'));
+      } else {
+        // Tenta subgrupos pelo mesmo radical de numero_documento
+        const porRad = new Map();
+        mesmosDia.forEach(b => {
+          const rad = String(b.numero_documento || '').replace(/[-./]\d+$/, '').trim();
+          if (!rad) return;
+          const arr = porRad.get(rad) || [];
+          arr.push(b);
+          porRad.set(rad, arr);
+        });
+        for (const arr of porRad.values()) {
+          const somaArr = r2(arr.reduce((s, b) => s + Number(b.valor || 0), 0));
+          if (Math.abs(somaArr - valTotal) <= 0.50) {
+            arr.forEach(b => registrar(b.id, 89, 'Emissão + parcelas da NF'));
+          }
+        }
+      }
+    }
+  }
+
+  // Sinal 4: Mesmo fornecedor + valor total idêntico (NF à vista / parcela única) próximo à emissão
+  if (forn && valTotal > 0 && motivosMap.size === 0) {
+    const candUnico = DB.boletos.filter(b => {
+      if (b.nota_fiscal_id && b.nota_fiscal_id !== editId) return false;
+      if (!fornecedoresCompativeis(b.fornecedor, forn)) return false;
+      if (Math.abs(Number(b.valor || 0) - valTotal) > 0.10) return false;
+      if (emiss && b.vencimento) {
+        const diff = diasEntreISO(emiss, b.vencimento);
+        if (diff < -5 || diff > 95) return false;
+      }
+      return true;
+    });
+    if (candUnico.length === 1) {
+      registrar(candUnico[0].id, 82, 'Fornecedor + valor exato');
+    }
+  }
+
+  return motivosMap;
 }
 
 function boletoCombinaComNF(b, numNf, fornecedorNf) {
@@ -5046,17 +5193,26 @@ function boletoCombinaComNF(b, numNf, fornecedorNf) {
   if (!num || num.length < 3) return false;
   const hay = [b.numero_documento, b.observacao].filter(Boolean).join(' ');
   if (!hay) return false;
-  const escNum = num.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp('(?:^|\\D)0*' + escNum + '(?:\\D|$)');
-  if (!re.test(hay)) return false;
   if (fornecedorNf && b.fornecedor && !fornecedoresCompativeis(b.fornecedor, fornecedorNf)) return false;
-  return true;
+  return docContemNumeroNF(hay, num, true);
 }
 
 function encontrarNFCompativelParaBoleto(item) {
   if (!item || !Array.isArray(DB.notasFiscais) || !DB.notasFiscais.length) return '';
-  const match = DB.notasFiscais.find(n => boletoCombinaComNF(item, n.numero_nf, n.fornecedor));
-  return match ? match.id : '';
+  const porDoc = DB.notasFiscais.find(n => boletoCombinaComNF(item, n.numero_nf, n.fornecedor));
+  if (porDoc) return porDoc.id;
+  // Fallback por mesmo fornecedor + data de emissão + valor <= valor_total da NF
+  const emiss = String(item.data_emissao || '').slice(0, 10);
+  const val = Number(item.valor || 0);
+  if (emiss && item.fornecedor && val > 0) {
+    const porEmiss = DB.notasFiscais.find(n =>
+      String(n.data_emissao || '').slice(0, 10) === emiss &&
+      fornecedoresCompativeis(n.fornecedor, item.fornecedor) &&
+      (Math.abs(Number(n.valor_total || 0) - val) <= 0.15 || Number(n.valor_total || 0) >= val - 0.15)
+    );
+    if (porEmiss) return porEmiss.id;
+  }
+  return '';
 }
 
 function preencherSelectNFBoleto(selectedId) {
@@ -5572,6 +5728,9 @@ function abrirNovaNF() {
   nfFreteForm = 0;
   nfDescForm = 0;
   nfBolSelIds = new Set();
+  nfBolAutoIds = new Set();
+  nfBolDesmarcados = new Set();
+  nfDuplicatasForm = [];
   nfMostrarOutrosBol = false;
   nfItensForm = [{ codigo_produto: '', descricao: '', ncm: '', unidade: 'UN', quantidade: 1, valor_unitario: 0, valor_total: 0 }];
   preencherDatalistsBoletos();
@@ -5598,8 +5757,11 @@ function abrirEditarNF(id) {
   nfEmpresaCnpjForm = n.empresa_cnpj || '';
   nfFreteForm = Number(n.valor_frete || 0);
   nfDescForm = Number(n.valor_desconto || 0);
+  nfDuplicatasForm = [];
   nfMostrarOutrosBol = false;
   nfBolSelIds = new Set(DB.boletos.filter(b => b.nota_fiscal_id === n.id).map(b => b.id));
+  nfBolAutoIds = new Set();
+  nfBolDesmarcados = new Set();
   nfItensForm = (DB.notaItens || [])
     .filter(it => it.nota_fiscal_id === n.id)
     .sort((a, b) => Number(a.ordem || 0) - Number(b.ordem || 0))
@@ -5643,6 +5805,10 @@ function abrirFormComNFLida(nota, file) {
   nfEmpresaCnpjForm = nota.empresa_cnpj || '';
   nfFreteForm = Number(nota.valor_frete || 0);
   nfDescForm = Number(nota.valor_desconto || 0);
+  nfDuplicatasForm = Array.isArray(nota.duplicatas) ? nota.duplicatas : [];
+  nfBolSelIds = new Set();
+  nfBolAutoIds = new Set();
+  nfBolDesmarcados = new Set();
   nfMostrarOutrosBol = false;
   preencherDatalistsBoletos();
 
@@ -5678,22 +5844,20 @@ function abrirFormComNFLida(nota, file) {
       }))
     : [{ codigo_produto: '', descricao: '', ncm: '', unidade: 'UN', quantidade: 1, valor_unitario: 0, valor_total: 0 }];
 
-  // Auto-seleciona boletos cujo documento corresponde ao nº desta NF
-  const autoBols = DB.boletos.filter(b => !b.nota_fiscal_id && boletoCombinaComNF(b, nota.numero_nf, nota.fornecedor));
-  nfBolSelIds = new Set(autoBols.map(b => b.id));
+  // Auto-identifica e já marca todos os boletos compatíveis (por nº NF, duplicatas/vencimentos ou emissão+valor)
+  const autoQtd = atualizarAutoMatchBoletosNF(true);
 
   let alerta = '';
   if (duplicada) {
     alerta = `⚠️ Atenção: já existe uma Nota Fiscal NF ${duplicada.numero_nf} de ${duplicada.fornecedor} cadastrada (${fmtDate(duplicada.data_emissao)} · ${fmt(duplicada.valor_total)}).`;
-  } else if (autoBols.length) {
-    alerta = `✓ ${itens.length} material(is) extraído(s) e ${autoBols.length} boleto(s) desta NF identificado(s) automaticamente abaixo.`;
+  } else if (autoQtd > 0) {
+    alerta = `✓ ${itens.length} material(is) extraído(s) e ${autoQtd} boleto(s) já cadastrado(s) identificado(s) e vinculado(s) automaticamente abaixo!`;
   } else if (itens.length) {
-    alerta = `✓ ${itens.length} material(is) extraído(s) da Nota Fiscal. Confira e clique em Salvar.`;
+    alerta = `✓ ${itens.length} material(is) extraído(s) da Nota Fiscal. Nenhum boleto correspondente foi encontrado ainda — quando o boleto for cadastrado, o sistema também sugere o vínculo.`;
   }
   mostrarAlertaNF(alerta);
   renderAnexoAtualNFModal(null);
   renderItensNFEditor();
-  renderMatchesBoletosNF();
   openModal('nf');
 }
 
@@ -5760,20 +5924,70 @@ function atualizarItemNF(idx, campo, val) {
 }
 
 function toggleBolMatchNF(bolId, checked) {
-  if (checked) nfBolSelIds.add(bolId);
-  else nfBolSelIds.delete(bolId);
+  if (checked) {
+    nfBolSelIds.add(bolId);
+    nfBolDesmarcados.delete(bolId);
+  } else {
+    nfBolSelIds.delete(bolId);
+    nfBolDesmarcados.add(bolId);
+  }
+  nfBolAutoIds.delete(bolId);
+  renderMatchesBoletosNF();
 }
 
-function renderMatchesBoletosNF() {
+function contextoAtualNFForm() {
+  return {
+    numero_nf: (elx('nf-num') ? elx('nf-num').value : '').trim(),
+    data_emissao: (elx('nf-emiss') ? elx('nf-emiss').value : '').trim(),
+    fornecedor: (elx('nf-forn') ? elx('nf-forn').value : '').trim(),
+    empresa: (elx('nf-emp') ? elx('nf-emp').value : '').trim(),
+    valor_total: r2(elx('nf-total') ? elx('nf-total').value : 0),
+    duplicatas: nfDuplicatasForm,
+    editId: currentNfEditId
+  };
+}
+
+function atualizarAutoMatchBoletosNF(silencioso = false) {
+  const ctx = contextoAtualNFForm();
+  const motivosMap = avaliarMatchesBoletosParaNF(ctx);
+
+  // Remove seleções que tinham sido automáticas mas deixaram de combinar após edição do nº/fornecedor
+  for (const id of [...nfBolAutoIds]) {
+    if (!motivosMap.has(id)) {
+      nfBolSelIds.delete(id);
+      nfBolAutoIds.delete(id);
+    }
+  }
+
+  // Marca automaticamente boletos livres compatíveis (respeitando se o usuário desmarcou manualmente)
+  let autoCount = 0;
+  for (const [id] of motivosMap.entries()) {
+    const b = DB.boletos.find(x => x.id === id);
+    if (!b) continue;
+    const disponivel = !b.nota_fiscal_id || b.nota_fiscal_id === currentNfEditId;
+    if (disponivel && !nfBolDesmarcados.has(id)) {
+      if (!nfBolSelIds.has(id)) {
+        nfBolSelIds.add(id);
+        nfBolAutoIds.add(id);
+      }
+      autoCount++;
+    }
+  }
+
+  renderMatchesBoletosNF(motivosMap);
+  return autoCount;
+}
+
+function renderMatchesBoletosNF(motivosPreCalc) {
   const cont = elx('nf-bol-matches');
   if (!cont) return;
-  const num = (elx('nf-num') ? elx('nf-num').value : '').trim();
-  const forn = (elx('nf-forn') ? elx('nf-forn').value : '').trim();
+  const ctx = contextoAtualNFForm();
+  const motivosMap = motivosPreCalc || avaliarMatchesBoletosParaNF(ctx);
 
   const sugeridos = DB.boletos.filter(b =>
     nfBolSelIds.has(b.id) ||
     (currentNfEditId && b.nota_fiscal_id === currentNfEditId) ||
-    boletoCombinaComNF(b, num, forn)
+    motivosMap.has(b.id)
   );
   const sugIds = new Set(sugeridos.map(b => b.id));
 
@@ -5781,7 +5995,7 @@ function renderMatchesBoletosNF() {
   if (nfMostrarOutrosBol) {
     extras = DB.boletos
       .filter(b => !sugIds.has(b.id) && (!b.nota_fiscal_id || b.nota_fiscal_id === currentNfEditId))
-      .filter(b => !forn || fornecedoresCompativeis(b.fornecedor, forn) || b.status !== 'PAGO')
+      .filter(b => !ctx.fornecedor || fornecedoresCompativeis(b.fornecedor, ctx.fornecedor) || b.status !== 'PAGO')
       .sort((a, b) => Number(a.status === 'PAGO') - Number(b.status === 'PAGO') || String(b.vencimento || '').localeCompare(String(a.vencimento || '')))
       .slice(0, 30);
   }
@@ -5790,18 +6004,26 @@ function renderMatchesBoletosNF() {
   const toggleBtn = `<button type="button" class="btn btn-xs" style="align-self:flex-start" onclick="nfMostrarOutrosBol=!nfMostrarOutrosBol;renderMatchesBoletosNF()">${nfMostrarOutrosBol ? 'Ocultar outros boletos' : '+ Buscar outros boletos para vincular'}</button>`;
 
   if (!todos.length) {
-    cont.innerHTML = `<div class="dica" style="margin:0 0 6px">Nenhum boleto encontrado com o documento desta NF ainda. Você pode vincular agora ou depois ao cadastrar o boleto.</div>${toggleBtn}`;
+    cont.innerHTML = `<div class="dica" style="margin:0 0 6px">Nenhum boleto correspondente encontrado no sistema para esta NF ainda. Você pode vincular manualmente abaixo ou ao cadastrar o boleto.</div>${toggleBtn}`;
     return;
   }
 
-  cont.innerHTML = todos.map(b => {
+  const selBols = todos.filter(b => nfBolSelIds.has(b.id));
+  const somaSel = r2(selBols.reduce((s, b) => s + Number(b.valor || 0), 0));
+  const resumoAuto = selBols.length
+    ? `<div style="padding:7px 10px;border-radius:9px;background:var(--brand-soft);border:1px solid var(--brand-border);color:var(--brand-text);font-size:12.5px;font-weight:600">✓ ${selBols.length} boleto${selBols.length === 1 ? '' : 's'} identificado${selBols.length === 1 ? '' : 's'} e marcado${selBols.length === 1 ? '' : 's'} para vínculo · Soma: ${fmt(somaSel)}</div>`
+    : '';
+
+  cont.innerHTML = resumoAuto + todos.map(b => {
     const checked = nfBolSelIds.has(b.id);
     const outroVinculo = b.nota_fiscal_id && b.nota_fiscal_id !== currentNfEditId;
+    const matchInfo = motivosMap.get(b.id);
+    const badgeMotivo = matchInfo ? `<span class="chip chip-green" style="font-size:10.5px;padding:1px 6px">✓ ${esc(matchInfo.motivo)}</span>` : '';
     return `<label class="nf-bol-check">
       <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleBolMatchNF('${b.id}',this.checked)">
       <div style="flex:1;min-width:0">
-        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-          <strong>${esc(b.fornecedor)}</strong>
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+          <strong style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap">${esc(b.fornecedor)} ${badgeMotivo}</strong>
           <strong>${fmt(b.valor)}</strong>
         </div>
         <div style="color:var(--text-2);font-size:12px">
